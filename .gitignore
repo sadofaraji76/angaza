@@ -1,0 +1,32 @@
+# dependencies / env
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+*.sqlite3
+
+# build artifacts
+dist/
+build/
+.next/
+.turbo/
+*.egg-info/
+.alembic/pytest_cache/
+.coverage
+htmlcov/
+.pytest_cache/
+
+# embedded dev postgres (sandbox) + runtime state
+.pgdata/
+.pgserver.json
+.pgserver.pid
+
+# tooling
+.DS_Store
+*.log
+.idea/
+.vscode/
