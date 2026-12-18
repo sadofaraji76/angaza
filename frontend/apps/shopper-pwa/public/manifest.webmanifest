@@ -1,0 +1,25 @@
+{
+  "name": "Angaza — See Products. Shop Live.",
+  "short_name": "Angaza",
+  "description": "See the Shelf. Order Live. — Angaza lets customers walk inside your store from their phone (Swahili + English).",
+  "lang": "sw",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B1626",
+  "theme_color": "#0B1626",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
