@@ -30,3 +30,4 @@ htmlcov/
 *.log
 .idea/
 .vscode/
+frontend/apps/shopper-pwa/.vite/
