@@ -19,6 +19,7 @@ sys.path.insert(0, str(SRC))
 
 from angaza.core.config import get_settings  # noqa: E402
 from angaza.db.models import Base  # noqa: E402
+from angaza.modules.cameras.models import Camera, CameraPreset  # noqa: E402,F401
 
 config = context.config
 if config.config_file_name is not None:
