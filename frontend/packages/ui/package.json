@@ -1,0 +1,30 @@
+{
+  "name": "@angaza/ui",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Shared UI primitives for the Angaza apps (ARCHITECTURE.md: packages: ui). Extracted from the approved landing page design tokens.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:run": "vitest run"
+  },
+  "dependencies": {
+    "@angaza/shared": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.0",
+    "@types/react": "^19.1.0",
+    "jsdom": "^26.1.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "~5.9.0",
+    "vitest": "~3.2.0"
+  }
+}

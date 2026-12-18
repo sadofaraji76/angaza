@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# pnpm 12: allow esbuild's postinstall (binary validation); nothing else.
+allowBuilds:
+  esbuild: true

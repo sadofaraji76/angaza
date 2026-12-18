@@ -1,0 +1,19 @@
+{
+  "name": "@angaza/api-client",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Typed HTTP client for the ANGAZA REST API (/api/v1), pinned to the backend OpenAPI (see openapi/openapi.json).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:run": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.0",
+    "vitest": "~3.2.0"
+  }
+}

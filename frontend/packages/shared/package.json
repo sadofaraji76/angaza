@@ -1,0 +1,19 @@
+{
+  "name": "@angaza/shared",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Shared frontend foundations: i18n dictionaries (Swahili/English), Money (TZS), per ARCHITECTURE.md (packages: shared — i18n, Money, permissions map).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:run": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.0",
+    "vitest": "~3.2.0"
+  }
+}
