@@ -8,6 +8,7 @@ import { defineConfig } from "vitest/config";
  * http://localhost:5173 (core/config.py).
  */
 export default defineConfig({
+  base: "/angaza/",
   plugins: [react()],
   server: {
     port: 5173,
