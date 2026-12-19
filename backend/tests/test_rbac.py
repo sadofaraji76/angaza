@@ -26,7 +26,11 @@ from angaza.modules.rbac.catalog import (
 from tests.conftest import Factory
 
 PASSWORD = "correct-horse-battery"
-PERMISSIONS_MD = (Path(__file__).resolve().parents[2] / "PERMISSIONS.md").read_text(encoding="utf-8")
+PERMISSIONS_MD = (
+    (Path(__file__).resolve().parents[2] / "PERMISSIONS.md").read_text(
+        encoding="utf-8"
+    )
+)
 
 
 class TestCatalogParity:

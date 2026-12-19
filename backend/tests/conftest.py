@@ -9,6 +9,7 @@ provisioned for isolation probes (TESTING.md §4 factories tenant-A/B pair).
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import uuid
 from pathlib import Path
@@ -19,15 +20,22 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-os.environ.setdefault("ANGAZA_DB_HOST", "/home/z/my-project/angaza/backend/.pgdata")
+os.environ.setdefault("ANGAZA_DB_HOST", str(Path(__file__).resolve().parents[1] / ".pgdata"))
 os.environ.setdefault("ANGAZA_DB_USER", "angaza")
 os.environ.setdefault("ANGAZA_DB_PASSWORD", "angaza-dev-only")
 os.environ.setdefault("ANGAZA_DB_NAME", "angaza_test")
 
 BACKEND = Path(__file__).resolve().parents[1]
-PSQL = "/home/z/.venv/lib/python3.12/site-packages/pgserver/pginstall/bin/psql"
-PG_HOST = "/home/z/my-project/angaza/backend/.pgdata"
-ADMIN_URI = f"postgresql://postgres:@/postgres?host={PG_HOST}"
+
+PSQL = os.environ.get("ANGAZA_TEST_PSQL") or shutil.which("psql")
+if not PSQL:
+    raise RuntimeError("psql haijapatikana. Sakinisha PostgreSQL kwanza.")
+PG_HOST = os.environ.get("ANGAZA_DB_HOST", str(BACKEND / ".pgdata"))
+ADMIN_USER = os.environ.get("ANGAZA_TEST_PGUSER", os.environ.get("USER", "postgres"))
+ADMIN_URI = os.environ.get(
+    "ANGAZA_TEST_ADMIN_URI",
+    f"postgresql://{ADMIN_USER}:@/postgres?host={PG_HOST}"
+)
 TEST_DB = "angaza_test"
 
 

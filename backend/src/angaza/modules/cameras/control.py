@@ -4,12 +4,10 @@ from __future__ import annotations
 
 import math
 from typing import Any
-from uuid import UUID
 
 from .models import Camera, CameraPreset
 from .providers.base import CameraHealth, CameraProvider, CameraSettings
 from .providers.factory import get_camera_provider
-
 
 _SENSITIVE_KEY_PARTS = (
     "password", "passwd", "secret", "token", "credential", "authorization",

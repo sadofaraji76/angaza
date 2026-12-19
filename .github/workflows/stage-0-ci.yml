@@ -1,0 +1,79 @@
+name: Angaza Stage 0 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      ANGAZA_DB_HOST: 127.0.0.1
+      ANGAZA_DB_USER: angaza
+      ANGAZA_DB_PASSWORD: angaza-ci-password
+      ANGAZA_DB_NAME: angaza_test
+      ANGAZA_TEST_PGUSER: postgres
+      ANGAZA_TEST_ADMIN_URI: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Create database role
+        run: |
+          PGPASSWORD=postgres psql \
+            "postgresql://postgres:postgres@127.0.0.1:5432/postgres" \
+            -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE angaza LOGIN PASSWORD 'angaza-ci-password' CREATEDB;"
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,lint]"
+
+      - name: Ruff
+        run: ruff check src tests
+
+      - name: Mypy
+        run: mypy src/angaza
+
+      - name: Run CI gates
+        run: make ci
+
+      - name: Migration roundtrip
+        run: |
+          alembic downgrade base
+          alembic upgrade head

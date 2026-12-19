@@ -4,7 +4,6 @@ import unittest
 from uuid import uuid4
 
 from angaza.modules.media.resilience import (
-    BandwidthProfile,
     MediaLayer,
     MediaResilienceEngine,
     MediaStatus,

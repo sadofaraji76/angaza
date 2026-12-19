@@ -1,4 +1,4 @@
-.PHONY: install dev fmt lint typecheck test coverage migrate seed run up down
+.PHONY: install dev fmt lint typecheck test coverage migrate seed run up down ci
 
 install:  ## install runtime + dev dependencies
 	pip install -e ".[dev]"
@@ -35,3 +35,6 @@ down:  ## stop dev services
 
 run:  ## uvicorn on :8000
 	uvicorn angaza.main:app --reload --port 8000
+
+
+ci: lint typecheck coverage  ## complete Stage 0 CI gates

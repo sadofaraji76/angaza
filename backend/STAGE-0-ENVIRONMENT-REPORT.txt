@@ -1,0 +1,298 @@
+===== PYTHON ENVIRONMENT =====
+The program which is not installed. Install it by executing:
+ pkg install which
+Python 3.14.10
+The program which is not installed. Install it by executing:
+ pkg install which
+The program which is not installed. Install it by executing:
+ pkg install which
+
+===== DATABASE TOOLS =====
+The program which is not installed. Install it by executing:
+ pkg install which
+psql (PostgreSQL) 18.7
+
+===== PYTHON DEPENDENCIES =====
+WARNING: Package(s) not found: pgserver, psycopg
+Name: SQLAlchemy
+Version: 2.1.10
+Summary: Database Abstraction Library
+Home-page: https://www.sqlalchemy.org
+Author: 
+Author-email: Mike Bayer <mike_mp@zzzcomputing.com>
+License-Expression: MIT
+Location: /data/data/com.termux/files/usr/lib/python3.14/site-packages
+Requires: typing-extensions
+Required-by: alembic, angaza-backend
+
+===== TEST DATABASE CONFIGURATION =====
+"""Shared fixtures: embedded PG (real server), app client, tenant factories.
+
+The suite runs against the real PostgreSQL 16 instance (unix socket) with a
+dedicated test database (angaza_test) — migration-run + seed per session,
+transaction-rollback per test where practical. Two tenants (org A/B) are
+provisioned for isolation probes (TESTING.md §4 factories tenant-A/B pair).
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import uuid
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+import pytest_asyncio
+from fastapi import FastAPI
+
+os.environ.setdefault("ANGAZA_DB_HOST", "/home/z/my-project/angaza/backend/.pgdata")
+os.environ.setdefault("ANGAZA_DB_USER", "angaza")
+os.environ.setdefault("ANGAZA_DB_PASSWORD", "angaza-dev-only")
+os.environ.setdefault("ANGAZA_DB_NAME", "angaza_test")
+
+BACKEND = Path(__file__).resolve().parents[1]
+PSQL = "/home/z/.venv/lib/python3.12/site-packages/pgserver/pginstall/bin/psql"
+PG_HOST = "/home/z/my-project/angaza/backend/.pgdata"
+ADMIN_URI = f"postgresql://postgres:@/postgres?host={PG_HOST}"
+TEST_DB = "angaza_test"
+
+
+def psql_admin(sql: str) -> str:
+    r = subprocess.run([PSQL, ADMIN_URI, "-c", sql], capture_output=True, text=True)
+    return r.stdout or r.stderr
+
+
+@pytest.fixture(scope="session", autouse=True)
+def provision_test_db() -> Any:
+    out = psql_admin(f"SELECT 1 FROM pg_database WHERE datname='{TEST_DB}';")
+    if "1 row" not in out:
+        psql_admin(f"CREATE DATABASE {TEST_DB} OWNER angaza;")
+    # migration + seed on the test DB
+    env = os.environ.copy()
+    env["ANGAZA_DB_NAME"] = TEST_DB
+    env["PYTHONPATH"] = str(BACKEND / "src")
+    for cmd in (["alembic", "upgrade", "head"],):
+        r = subprocess.run(cmd, cwd=BACKEND, env=env, capture_output=True, text=True)
+        if r.returncode != 0:
+            raise RuntimeError(f"{' '.join(cmd)} failed:\nSTDOUT:{r.stdout}\nSTDERR:{r.stderr}")
+    r = subprocess.run(
+        ["python3", "-m", "angaza.scripts.seed"],
+        cwd=BACKEND,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    if r.returncode != 0:
+        raise RuntimeError(f"seed failed:\n{r.stdout}\n{r.stderr}")
+    yield
+
+
+@pytest.fixture()
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+from angaza.core.config import Settings  # noqa: E402
+from angaza.db.engine import dispose_engine, get_sessionmaker, init_engine  # noqa: E402
+from angaza.main import create_app  # noqa: E402
+
+
+@pytest_asyncio.fixture()
+async def app(db: Any) -> FastAPI:
+    settings = Settings()
+    app = create_app(settings)
+    # engine is provisioned/truncated by the db fixture (dependency above)
+    yield app
+    await dispose_engine()
+
+
+@pytest_asyncio.fixture()
+async def client(app: FastAPI) -> Any:
+    transport = httpx.ASGITransport(app=app)  # type: ignore[arg-type]
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as c:
+        yield c
+
+
+@pytest_asyncio.fixture()
+async def db() -> Any:
+    """Session per test + tenant-data TRUNCATE (keeps the RBAC seed).
+
+    The app fixture depends on this one so both share ONE engine per test
+    (no re-init race, no cross-loop pooled connections).
+    """
+    settings = Settings()
+    await dispose_engine()
+    init_engine(settings)
+    maker = get_sessionmaker()
+    async with maker() as session:
+        from sqlalchemy import text as _text
+
+        for table in (
+            "audit_logs",
+            "guest_identities",
+            "refresh_tokens",
+            "store_settings",
+            "store_users",
+            "org_users",
+            "users",
+            "stores",
+            "organizations",
+        ):
+            await session.execute(_text(f"TRUNCATE TABLE {table} CASCADE"))
+        await session.commit()
+        yield session
+        await session.rollback()
+    await dispose_engine()
+
+
+# --------------------------------------------------------------------------
+# Factories (tenant-A / tenant-B pairs, TESTING.md §4)
+# --------------------------------------------------------------------------
+
+
+from angaza.db.models import (  # noqa: E402
+    Organization,
+    OrgUser,
+    Role,
+    Store,
+    StoreSetting,
+    StoreUser,
+    User,
+)
+from angaza.modules.identity.passwords import hash_password  # noqa: E402
+
+
+async def _role_id(session: Any, code: str) -> uuid.UUID:
+    return (await session.execute(Role.__table__.select().where(Role.code == code))).scalar_one()
+
+
+class Factory:
+    """Direct-row factories for cross-tenant isolation fixtures."""
+
+    def __init__(self, session: Any) -> None:
+        self.session = session
+
+    async def org(self, name: str) -> Organization:
+        org = Organization(
+            id=uuid.uuid4(),
+            name=name,
+            slug=f"{name.lower()}-{uuid.uuid4().hex[:8]}",
+        )
+        self.session.add(org)
+        await self.session.flush()
+        return org
+
+    async def store(self, org: Organization, name: str, code: str) -> Store:
+        store = Store(
+            id=uuid.uuid4(),
+            organization_id=org.id,
+            name=name,
+            slug=f"{name.lower()}-{uuid.uuid4().hex[:8]}",
+            store_code=code,
+        )
+        self.session.add(store)
+        await self.session.flush()
+        self.session.add(StoreSetting(store_id=store.id))
+        await self.session.flush()
+        return store
+
+    async def user(self, email: str, password: str | None = "correct-horse-battery") -> User:
+        from sqlalchemy import select as _sel
+
+        existing = (
+            await self.session.execute(_sel(User).where(User.email == email))
+        ).scalar_one_or_none()
+        if existing is not None:
+            return existing
+
+===== PROJECT DEPENDENCIES =====
+[project]
+name = "angaza-backend"
+version = "0.2.0"
+description = "ANGAZA — See the Shelf. Order Live. (M1 backend foundation)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.128",
+    "uvicorn[standard]>=0.44",
+    "sqlalchemy[asyncio]>=2.1",
+    "alembic>=1.20",
+    "asyncpg>=0.32",
+    "argon2-cffi>=25.1",
+    "pyjwt>=2.12",
+    "pydantic>=2.12",
+    "pydantic-settings>=2.6",
+    "redis>=5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=1.3",
+    "pytest-cov>=7",
+    "httpx>=0.28",
+    "ruff>=0.17",
+    "mypy>=2.5",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "--strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "ASYNC", "RUF"]
+# S101 asserted inside tests; S105/S106 token strings live in token service
+# (hashed at rest); ASYNC109 handled at the engine boundary.
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "S101",   # asserts are the point
+    "S105",   # token strings in fixtures
+    "S106",   # token strings in fixtures
+    "B008",
+    "S603",   # sandbox harness: fixed psql/alembic paths
+    "S607",   # partial path: alembic on PATH by design
+    "S608",   # TRUNCATE of a constant table list (no user input)
+    "S107",   # fixed factory default password
+]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+explicit_package_bases = true
+# M1 CI gate: `mypy --strict src/angaza` (exact command in review evidence).
+# strict = true covers disallow_untyped_defs, disallow_any_generics,
+# warn_return_any, no_implicit_optional, strict_equality and the rest of the
+# strict family; the old hand-picked subset missed disallow_any_generics.
+strict = true
+
+[tool.coverage.run]
+source = ["src/angaza"]
+omit = ["*/migrations/*"]
+concurrency = ["greenlet", "thread"]
+# SQLAlchemy async runs coroutines over greenlets; the default tracer drops
+# those frames unless concurrency is declared.
+
+[tool.coverage.report]
+precision = 1
+show_missing = false
+
+===== POSTGRESQL DATA DIRECTORY =====
+ls: cannot access '.pgdata': No such file or directory

@@ -72,7 +72,11 @@ class ConflictError(AppError):
 class ServiceUnavailableError(AppError):
     'A required provider service is not configured or unavailable.'
 
-    def __init__(self, code: str = 'SERVICE_UNAVAILABLE', message: str = 'The requested service is not currently available.') -> None:
+    def __init__(
+        self,
+        code: str = 'SERVICE_UNAVAILABLE',
+        message: str = 'The requested service is not currently available.',
+    ) -> None:
         super().__init__(status=503, code=code, message=message)
 
 
