@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -9,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from angaza.core.errors import ConflictError, NotFoundError
 from angaza.db.models import Store
+
 from .models import Camera, CameraPreset
 from .schemas import (
     CameraCreate,

@@ -9,9 +9,10 @@ session recipients before delivering events.
 from __future__ import annotations
 
 import inspect
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Awaitable, Callable, Protocol
+from typing import Protocol
 from uuid import UUID
 
 
