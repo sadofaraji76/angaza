@@ -16,13 +16,15 @@ import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.errors import NotFoundError
 from ..core.tenant import TenantContext
-from ..db.models import Store
+from ..db.models import Store, StoreSetting
 from ..db.repository import AuditRepository, OrgRepository, UserRepository
+from ..modules.tenancy.store_code import generate_store_code
 from .deps import StaffPrincipal, get_db, require_permission
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -144,9 +146,6 @@ async def list_store_users(
 
 
 # --- Stage 1A: Store CRUD ------------------------------------------------
-from pydantic import BaseModel, Field
-from ..db.models import StoreSetting
-from ..modules.tenancy.store_code import generate_store_code
 
 
 class StoreCreate(BaseModel):
