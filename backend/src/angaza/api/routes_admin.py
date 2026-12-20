@@ -13,6 +13,7 @@ audit probe row (BR-01).
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
@@ -23,10 +24,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.errors import ConflictError, NotFoundError
 from ..core.tenant import TenantContext
-from ..db.models import Store, StoreSetting
+from ..db.models import OrgUser, Role, StaffInvitation, Store, StoreSetting, StoreUser
 from ..db.repository import AuditRepository, OrgRepository, UserRepository
+from ..modules.tenancy.invitations import default_expiry, generate_token, hash_token
 from ..modules.tenancy.store_code import generate_store_code
-from .deps import StaffPrincipal, get_db, require_permission
+from .deps import StaffPrincipal, get_db, require_permission, staff_principal
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -392,3 +394,191 @@ async def delete_store(
     store.is_active = False
     await _record_store_audit(db, request, "store.delete", store.organization_id, store.id)
     await db.commit()
+
+
+# --- Stage 1B: Staff Invitations ----------------------------------------
+class InvitationCreate(BaseModel):
+    invitee_email: str = Field(..., min_length=3, max_length=320)
+    role_code: str = Field(..., min_length=2, max_length=50)
+    store_id: uuid.UUID | None = None
+
+
+class InvitationAccept(BaseModel):
+    token: str = Field(..., min_length=10, max_length=200)
+
+
+async def _resolve_role(db: AsyncSession, role_code: str) -> Role:
+    role = await db.scalar(select(Role).where(Role.code == role_code))
+    if role is None:
+        raise NotFoundError()
+    return role
+
+
+@router.post("/invitations", status_code=201)
+async def create_invitation(
+    payload: InvitationCreate,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("users:manage"))],
+) -> dict[str, Any]:
+    org_id = await _resolve_caller_org(db, principal, None)
+    role = await _resolve_role(db, payload.role_code)
+
+    if payload.store_id is not None:
+        store = await db.get(Store, payload.store_id)
+        if store is None or store.organization_id != org_id or not store.is_active:
+            raise NotFoundError()
+
+    raw_token, token_hash = generate_token()
+    inv = StaffInvitation(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        store_id=payload.store_id,
+        role_id=role.id,
+        invitee_email=payload.invitee_email.strip().lower(),
+        token_hash=token_hash,
+        invited_by=principal.user.id,
+        expires_at=default_expiry(),
+    )
+    db.add(inv)
+    await db.flush()
+
+    audit = AuditRepository(db)
+    await audit.add(
+        action="invitation.create",
+        actor_type="user",
+        organization_id=org_id,
+        store_id=payload.store_id,
+        target_type="invitation",
+        target_id=inv.id,
+        request_id=getattr(request.state, "request_id", None),
+        ip=request.client.host if request.client else None,
+    )
+    await db.commit()
+    await db.refresh(inv)
+    return {
+        "id": str(inv.id),
+        "invitee_email": inv.invitee_email,
+        "role_code": role.code,
+        "store_id": str(inv.store_id) if inv.store_id else None,
+        "token": raw_token,
+        "expires_at": inv.expires_at.isoformat(),
+    }
+
+
+@router.get("/invitations")
+async def list_invitations(
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("users:manage"))],
+) -> dict[str, Any]:
+    try:
+        org_id = await _resolve_caller_org(db, principal, None)
+    except NotFoundError:
+        raise
+    rows = (
+        await db.execute(
+            select(StaffInvitation, Role.code)
+            .join(Role, Role.id == StaffInvitation.role_id)
+            .where(StaffInvitation.organization_id == org_id)
+            .order_by(StaffInvitation.created_at.desc())
+        )
+    ).all()
+    return {
+        "organization_id": str(org_id),
+        "invitations": [
+            {
+                "id": str(inv.id),
+                "invitee_email": inv.invitee_email,
+                "role_code": code,
+                "store_id": str(inv.store_id) if inv.store_id else None,
+                "expires_at": inv.expires_at.isoformat(),
+                "accepted_at": inv.accepted_at.isoformat() if inv.accepted_at else None,
+                "revoked_at": inv.revoked_at.isoformat() if inv.revoked_at else None,
+            }
+            for inv, code in rows
+        ],
+    }
+
+
+@router.delete("/invitations/{invitation_id}", status_code=204)
+async def revoke_invitation(
+    invitation_id: uuid.UUID,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("users:manage"))],
+) -> None:
+    inv = await db.get(StaffInvitation, invitation_id)
+    if inv is None or inv.organization_id is None:
+        raise NotFoundError()
+    try:
+        await _resolve_org_scope(db, principal, inv.organization_id)
+    except NotFoundError:
+        await _audit_probe(db, request, inv.organization_id, "invitation")
+        raise
+    inv.revoked_at = datetime.now(UTC)
+    await db.commit()
+
+
+@router.post("/invitations/accept")
+async def accept_invitation(
+    payload: InvitationAccept,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(staff_principal)],
+) -> dict[str, Any]:
+    digest = hash_token(payload.token)
+    inv = await db.scalar(
+        select(StaffInvitation).where(StaffInvitation.token_hash == digest)
+    )
+    if inv is None:
+        raise NotFoundError()
+    now = datetime.now(UTC)
+    if inv.revoked_at is not None:
+        raise ConflictError("INVITATION_REVOKED", "Invitation has been revoked")
+    if inv.accepted_at is not None:
+        raise ConflictError("INVITATION_ALREADY_ACCEPTED", "Invitation already accepted")
+    if inv.expires_at < now:
+        raise ConflictError("INVITATION_EXPIRED", "Invitation has expired")
+    if principal.user.email and principal.user.email.lower() != inv.invitee_email:
+        raise ConflictError("INVITATION_EMAIL_MISMATCH", "Invitation belongs to another email")
+
+    if inv.store_id is not None:
+        existing_store = await db.scalar(
+            select(StoreUser.id).where(
+                StoreUser.store_id == inv.store_id,
+                StoreUser.user_id == principal.user.id,
+                StoreUser.revoked_at.is_(None),
+            )
+        )
+        if existing_store is None:
+            db.add(
+                StoreUser(
+                    id=uuid.uuid4(),
+                    store_id=inv.store_id,
+                    user_id=principal.user.id,
+                    role_id=inv.role_id,
+                )
+            )
+    else:
+        existing_org = await db.scalar(
+            select(OrgUser.id).where(
+                OrgUser.organization_id == inv.organization_id,
+                OrgUser.user_id == principal.user.id,
+                OrgUser.revoked_at.is_(None),
+            )
+        )
+        if existing_org is None:
+            db.add(
+                OrgUser(
+                    id=uuid.uuid4(),
+                    organization_id=inv.organization_id,
+                    user_id=principal.user.id,
+                    role_id=inv.role_id,
+                )
+            )
+
+    inv.accepted_at = now
+    inv.accepted_by = principal.user.id
+    await db.commit()
+    return {"accepted": True, "invitation_id": str(inv.id)}

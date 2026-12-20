@@ -113,6 +113,7 @@ async def db() -> Any:
             "audit_logs",
             "guest_identities",
             "refresh_tokens",
+            "staff_invitations",
             "store_settings",
             "store_users",
             "org_users",
