@@ -1130,3 +1130,102 @@ button {
     text-align: left;
   }
 }
+
+/* === Mobile nav (added) ================================================ */
+
+.ang-nav-burger {
+  display: none;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #e8eef8;
+  font-size: 22px;
+  line-height: 1;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.ang-nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+}
+
+.ang-nav-right a,
+.ang-nav-right button {
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .ang-nav-row {
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 16px 0;
+  }
+
+  .ang-nav-burger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+  }
+
+  .ang-nav {
+    position: relative;
+    gap: 8px;
+  }
+
+  .ang-nav-links {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    left: auto;
+    min-width: 220px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 10px;
+    background: rgba(15, 20, 28, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    z-index: 50;
+  }
+
+  .ang-nav-links.is-open {
+    display: flex;
+  }
+
+  .ang-nav-links a {
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 15px;
+  }
+
+  .ang-nav-right {
+    gap: 8px;
+  }
+
+  .ang-lang-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .ang-nav-right a,
+  .ang-nav-right button {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
+
+/* Portrait phones: hide header CTA (hero CTA is enough) */
+@media (max-width: 767px) {
+  .ang-nav-right a {
+    display: none;
+  }
+  .ang-nav-right {
+    gap: 0;
+  }
+}

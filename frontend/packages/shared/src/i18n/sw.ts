@@ -5,14 +5,14 @@
  * ("Angaza landing page - Angaza — Landing page.html", sections tatizo /
  * jinsi / vifurushi / mpango / wasiliana + hero and footer), except the hero
  * headline and document title, which use the official approved Swahili
- * headline: "Angaza — Tazama Bidhaa. Nunua Moja kwa Moja."
+ * headline: "Angaza — Tazama Bidhaa. Nunua Live."
  * (The supplied page's headline was "Ona rafu. / Agiza mubashara.")
  */
 
 export const sw = {
   meta: {
     /** Official Swahili headline (approved brand copy). */
-    title: "Angaza — Tazama Bidhaa. Nunua Moja kwa Moja.",
+    title: "Angaza — Tazama Bidhaa. Nunua Live.",
     description:
       "Angaza inawawezesha wateja kutembea ndani ya duka lako kupitia simu — Virtual Walk-In, Opereta mmoja, kamera za PTZ, na oda papo hapo.",
   },
@@ -42,7 +42,7 @@ export const sw = {
     badge: "Pilot inaandaliwa Dar es Salaam · Desemba 2026",
     /** Approved Swahili headline; rendered on two lines, second line in gold. */
     titleTop: "Tazama Bidhaa.",
-    titleGold: "Nunua Moja kwa Moja.",
+    titleGold: "Nunua Live.",
     body:
       "Angaza inawawezesha wateja kutembea ndani ya duka lako kupitia simu. Opereta mmoja, kamera za PTZ darini, na bidhaa zinaingia kwenye kikapu cha oda papo hapo. Mteja halazimiki kufika dukani.",
     ctaPrimary: "Omba Demo kwa WhatsApp",

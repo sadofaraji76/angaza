@@ -31,7 +31,7 @@ describe("landing page — required content sections", () => {
     // 1. Hero + value proposition (approved Swahili headline)
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(h1.textContent).toContain("Tazama Bidhaa.");
-    expect(h1.textContent).toContain("Nunua Moja kwa Moja.");
+    expect(h1.textContent).toContain("Nunua Live.");
     expect(screen.getByText(/Angaza inawawezesha wateja/)).toBeTruthy();
 
     // 2. The online commerce problems (TATIZO, 3 cards)
@@ -102,7 +102,7 @@ describe("language switching", () => {
   it("defaults to Swahili and sets <html lang> and the official title", () => {
     renderApp();
     expect(document.documentElement.lang).toBe("sw");
-    expect(document.title).toBe("Angaza — Tazama Bidhaa. Nunua Moja kwa Moja.");
+    expect(document.title).toBe("Angaza — Tazama Bidhaa. Nunua Live.");
   });
 
   it("starts in English when the visitor's browser is English (detection)", () => {

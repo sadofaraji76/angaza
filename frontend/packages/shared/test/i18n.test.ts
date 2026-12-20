@@ -32,10 +32,10 @@ describe("landing dictionaries", () => {
   });
 
   it("keeps the approved official headlines", () => {
-    expect(sw.meta.title).toBe("Angaza — Tazama Bidhaa. Nunua Moja kwa Moja.");
+    expect(sw.meta.title).toBe("Angaza — Tazama Bidhaa. Nunua Live.");
     expect(en.meta.title).toBe("Angaza — See Products. Shop Live.");
     expect(sw.hero.titleTop).toBe("Tazama Bidhaa.");
-    expect(sw.hero.titleGold).toBe("Nunua Moja kwa Moja.");
+    expect(sw.hero.titleGold).toBe("Nunua Live.");
     expect(en.hero.titleTop).toBe("See Products.");
     expect(en.hero.titleGold).toBe("Shop Live.");
   });
