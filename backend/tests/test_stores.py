@@ -13,7 +13,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
-from angaza.db.models import Store, StoreSetting, User
+from angaza.db.models import AuditLog, Store, StoreSetting, User
 from tests.conftest import Factory
 
 PASSWORD = "correct-horse-battery"
@@ -256,3 +256,119 @@ class TestStoreCode:
         assert settings.postpaid_require_acceptance is True
         assert settings.payment_resubmit_max_attempts == 3
         assert settings.queue_max_waiting == 25
+
+
+# --- Stage 1A+ tests -----------------------------------------------------
+@pytest.mark.asyncio
+class TestStoreSlugValidation:
+    async def test_create_store_duplicate_slug_conflict(
+        self, client: AsyncClient, factory: Factory
+    ) -> None:
+        """T-S1-13: slug collision → 409."""
+        headers, _ = await _org_manager_headers(client, factory, "s1-13@tenant-a.test")
+        r1 = await client.post(
+            "/api/v1/admin/stores",
+            headers=headers,
+            json={"name": "Duka Moja", "slug": "duka-moja"},
+        )
+        assert r1.status_code == 201, r1.text
+
+        r2 = await client.post(
+            "/api/v1/admin/stores",
+            headers=headers,
+            json={"name": "Duka Mbili", "slug": "duka-moja"},
+        )
+        assert r2.status_code == 409
+
+    async def test_create_store_invalid_slug_rejected(
+        self, client: AsyncClient, factory: Factory
+    ) -> None:
+        """T-S1-14: invalid slug format → 400."""
+        headers, _ = await _org_manager_headers(client, factory, "s1-14@tenant-a.test")
+        for bad_slug in ("Duka Kuu", "duka_kuu", "-duka", "duka-", "duka--moja"):
+            r = await client.post(
+                "/api/v1/admin/stores",
+                headers=headers,
+                json={"name": "Duka", "slug": bad_slug},
+            )
+            assert r.status_code == 400, (bad_slug, r.status_code, r.text)
+
+
+@pytest.mark.asyncio
+class TestStoreListAndSoftDelete:
+    async def test_list_stores_excludes_inactive(
+        self, client: AsyncClient, db: Any, factory: Factory
+    ) -> None:
+        """T-S1-15: GET /admin/stores lists active stores of caller's org."""
+        headers, org = await _org_manager_headers(client, factory, "s1-15@tenant-a.test")
+        active_store = await factory.store(org, "Active Store", "ACT00001")
+        inactive_store = await factory.store(org, "Inactive Store", "INA00002")
+        inactive_store.is_active = False
+        await factory.commit()
+
+        r = await client.get("/api/v1/admin/stores", headers=headers)
+        assert r.status_code == 200, r.text
+        data = r.json()
+        assert data["organization_id"] == str(org.id)
+        ids = {s["id"] for s in data["stores"]}
+        assert str(active_store.id) in ids
+        assert str(inactive_store.id) not in ids
+
+    async def test_get_soft_deleted_store_returns_404(
+        self, client: AsyncClient, db: Any, factory: Factory
+    ) -> None:
+        """T-S1-16: GET after soft-delete → 404."""
+        headers, org = await _org_manager_headers(client, factory, "s1-16@tenant-a.test")
+        store = await factory.store(org, "To Delete", "DEL00003")
+        await factory.commit()
+
+        r_del = await client.delete(
+            f"/api/v1/admin/stores/{store.id}", headers=headers
+        )
+        assert r_del.status_code == 204
+
+        r_get = await client.get(
+            f"/api/v1/admin/stores/{store.id}", headers=headers
+        )
+        assert r_get.status_code == 404
+
+
+@pytest.mark.asyncio
+class TestStoreAudit:
+    async def test_store_crud_writes_audit_rows(
+        self, client: AsyncClient, db: Any, factory: Factory
+    ) -> None:
+        """T-S1-17: create/update/delete write audit_logs rows."""
+        headers, _ = await _org_manager_headers(client, factory, "s1-17@tenant-a.test")
+
+        r_create = await client.post(
+            "/api/v1/admin/stores",
+            headers=headers,
+            json={"name": "Audit Store", "slug": "audit-store"},
+        )
+        assert r_create.status_code == 201, r_create.text
+        store_id = uuid.UUID(r_create.json()["id"])
+
+        r_update = await client.patch(
+            f"/api/v1/admin/stores/{store_id}",
+            headers=headers,
+            json={"name": "Audit Store Updated"},
+        )
+        assert r_update.status_code == 200
+
+        r_delete = await client.delete(
+            f"/api/v1/admin/stores/{store_id}", headers=headers
+        )
+        assert r_delete.status_code == 204
+
+        rows = (
+            await db.execute(
+                select(AuditLog).where(
+                    AuditLog.action.in_(
+                        ["store.create", "store.update", "store.delete"]
+                    )
+                )
+            )
+        ).scalars().all()
+        actions = {row.action for row in rows}
+        assert actions == {"store.create", "store.update", "store.delete"}
