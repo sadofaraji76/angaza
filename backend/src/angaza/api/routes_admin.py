@@ -156,7 +156,7 @@ class StoreCreate(BaseModel):
     gps_lng: float | None = None
     phone: str | None = None
     whatsapp: str | None = None
-    opening_hours: dict | None = None
+    opening_hours: dict[str, Any] | None = None
     welcome_text: str | None = None
     banner_url: str | None = None
     announcement: str | None = None
@@ -169,7 +169,7 @@ class StoreUpdate(BaseModel):
     gps_lng: float | None = None
     phone: str | None = None
     whatsapp: str | None = None
-    opening_hours: dict | None = None
+    opening_hours: dict[str, Any] | None = None
     welcome_text: str | None = None
     banner_url: str | None = None
     announcement: str | None = None
