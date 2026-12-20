@@ -13,7 +13,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
-from angaza.db.models import AuditLog, Store, StoreSetting, User
+from angaza.db.models import Store, StoreSetting, User
 from tests.conftest import Factory
 
 PASSWORD = "correct-horse-battery"
@@ -32,7 +32,9 @@ async def _staff_headers(client: AsyncClient, factory: Factory, email: str) -> d
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
 
-async def _org_manager_headers(client: AsyncClient, factory: Factory, email: str, org_name: str = "TenantA"):
+async def _org_manager_headers(
+    client: AsyncClient, factory: Factory, email: str, org_name: str = "TenantA"
+):
     """Create org + user + org_manager membership; return headers + org."""
     org = await factory.org(org_name)
     user = await factory.user(email)
@@ -129,7 +131,7 @@ class TestStoreRead:
         self, client: AsyncClient, db: Any, factory: Factory
     ) -> None:
         """T-S1-06: GET /admin/stores/{id} — cross-tenant → 404 + audit probe."""
-        headers, org_a = await _org_manager_headers(client, factory, "s1-06@tenant-a.test")
+        headers, _org_a = await _org_manager_headers(client, factory, "s1-06@tenant-a.test")
         org_b = await factory.org("TenantB")
         store_b = await factory.store(org_b, "Duka La B", "B0000001")
         await factory.commit()
@@ -159,7 +161,9 @@ class TestStoreUpdate:
 
         # verify persisted
         from sqlalchemy import select as _sel
-        refreshed = await db.scalar(_sel(Store).where(Store.id == store.id).execution_options(populate_existing=True))
+        refreshed = await db.scalar(
+            _sel(Store).where(Store.id == store.id).execution_options(populate_existing=True)
+        )
         assert refreshed.name == "Duka Jipya"
         assert refreshed.phone == "+255700000000"
         assert refreshed.store_code == "DUK00001"  # immutable (D-1)
@@ -195,7 +199,9 @@ class TestStoreDelete:
         assert r.status_code == 204
 
         from sqlalchemy import select as _sel
-        refreshed = await db.scalar(_sel(Store).where(Store.id == store.id).execution_options(populate_existing=True))
+        refreshed = await db.scalar(
+            _sel(Store).where(Store.id == store.id).execution_options(populate_existing=True)
+        )
         assert refreshed is not None  # row bado ipo
         assert refreshed.is_active is False
 
