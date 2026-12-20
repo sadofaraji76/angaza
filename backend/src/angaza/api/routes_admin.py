@@ -141,3 +141,141 @@ async def list_store_users(
         "store_id": str(store_id),
         "users": [{"id": str(u.id), "email": u.email, "full_name": u.full_name} for u in staff],
     }
+
+
+# --- Stage 1A: Store CRUD ------------------------------------------------
+from pydantic import BaseModel, Field
+from ..db.models import StoreSetting
+from ..modules.tenancy.store_code import generate_store_code
+
+
+class StoreCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=200)
+    slug: str = Field(..., min_length=2, max_length=100)
+    address: str | None = None
+    gps_lat: float | None = None
+    gps_lng: float | None = None
+    phone: str | None = None
+    whatsapp: str | None = None
+    opening_hours: dict | None = None
+    welcome_text: str | None = None
+    banner_url: str | None = None
+    announcement: str | None = None
+
+
+class StoreUpdate(BaseModel):
+    name: str | None = Field(None, min_length=2, max_length=200)
+    address: str | None = None
+    gps_lat: float | None = None
+    gps_lng: float | None = None
+    phone: str | None = None
+    whatsapp: str | None = None
+    opening_hours: dict | None = None
+    welcome_text: str | None = None
+    banner_url: str | None = None
+    announcement: str | None = None
+    is_active: bool | None = None
+
+
+@router.post("/stores", status_code=201)
+async def create_store(
+    payload: StoreCreate,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("stores:manage"))],
+) -> dict[str, Any]:
+    from ..db.models import OrgUser
+    org_id = await db.scalar(
+        select(OrgUser.organization_id).where(
+            OrgUser.user_id == principal.user.id,
+            OrgUser.revoked_at.is_(None),
+        ).limit(1)
+    )
+    if org_id is None:
+        raise NotFoundError()
+    org_id = await _resolve_org_scope(db, principal, org_id)
+    code = await generate_store_code(db)
+    store = Store(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        name=payload.name,
+        slug=payload.slug,
+        store_code=code,
+        address=payload.address,
+        gps_lat=payload.gps_lat,
+        gps_lng=payload.gps_lng,
+        phone=payload.phone,
+        whatsapp=payload.whatsapp,
+        opening_hours=payload.opening_hours,
+        welcome_text=payload.welcome_text,
+        banner_url=payload.banner_url,
+        announcement=payload.announcement,
+        is_active=True,
+    )
+    db.add(store)
+    db.add(StoreSetting(store_id=store.id))
+    await db.commit()
+    await db.refresh(store)
+    return {
+        "id": str(store.id),
+        "organization_id": str(store.organization_id),
+        "name": store.name,
+        "slug": store.slug,
+        "store_code": store.store_code,
+        "is_active": store.is_active,
+    }
+
+
+@router.get("/stores/{store_id}")
+async def get_store(
+    store_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("stores:manage"))],
+) -> dict[str, Any]:
+    store = await db.get(Store, store_id)
+    if store is None:
+        raise NotFoundError()
+    await _resolve_org_scope(db, principal, store.organization_id)
+    return {
+        "id": str(store.id),
+        "organization_id": str(store.organization_id),
+        "name": store.name,
+        "slug": store.slug,
+        "store_code": store.store_code,
+        "address": store.address,
+        "phone": store.phone,
+        "whatsapp": store.whatsapp,
+        "is_active": store.is_active,
+    }
+
+
+@router.patch("/stores/{store_id}")
+async def update_store(
+    store_id: uuid.UUID,
+    payload: StoreUpdate,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("stores:manage"))],
+) -> dict[str, Any]:
+    store = await db.get(Store, store_id)
+    if store is None:
+        raise NotFoundError()
+    await _resolve_org_scope(db, principal, store.organization_id)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(store, field, value)
+    await db.commit()
+    await db.refresh(store)
+    return {"id": str(store.id), "store_code": store.store_code, "name": store.name}
+
+
+@router.delete("/stores/{store_id}", status_code=204)
+async def delete_store(
+    store_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("stores:manage"))],
+) -> None:
+    store = await db.get(Store, store_id)
+    if store is None:
+        raise NotFoundError()
+    await _resolve_org_scope(db, principal, store.organization_id)
+    store.is_active = False
+    await db.commit()
