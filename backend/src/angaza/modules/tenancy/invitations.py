@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 INVITATION_TTL_HOURS = 72
 
@@ -20,4 +20,4 @@ def hash_token(raw: str) -> bytes:
 
 
 def default_expiry() -> datetime:
-    return datetime.now(timezone.utc) + timedelta(hours=INVITATION_TTL_HOURS)
+    return datetime.now(UTC) + timedelta(hours=INVITATION_TTL_HOURS)
