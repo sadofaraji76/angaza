@@ -31,3 +31,4 @@ htmlcov/
 .idea/
 .vscode/
 frontend/apps/shopper-pwa/.vite/
+*.zip
