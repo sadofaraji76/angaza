@@ -12,6 +12,7 @@ from __future__ import annotations
 import enum
 import uuid
 from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (
@@ -365,10 +366,8 @@ class StaffInvitation(Base):
 # Hardware assets (Stage 2 — partnership strategy)
 # ---------------------------------------------------------------------------
 
-from enum import Enum as _PyEnum  # noqa: E402
 
-
-class HardwareAssetStatus(str, _PyEnum):
+class HardwareAssetStatus(StrEnum):
     in_stock = "in_stock"
     in_transit = "in_transit"
     deployed = "deployed"
