@@ -359,3 +359,71 @@ class StaffInvitation(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+# ---------------------------------------------------------------------------
+# Hardware assets (Stage 2 — partnership strategy)
+# ---------------------------------------------------------------------------
+
+from enum import Enum as _PyEnum  # noqa: E402
+
+
+class HardwareAssetStatus(str, _PyEnum):
+    in_stock = "in_stock"
+    in_transit = "in_transit"
+    deployed = "deployed"
+    returned = "returned"
+    retired = "retired"
+
+
+class HardwareAsset(Base):
+    __tablename__ = "hardware_assets"
+    __table_args__ = (
+        Index("ix_hw_assets_store", "store_id"),
+        Index("ix_hw_assets_status", "status"),
+        CheckConstraint(
+            "status IN ('in_stock','in_transit','deployed','returned','retired')",
+            name="ck_hw_asset_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(postgresql.UUID(as_uuid=True), primary_key=True)
+    serial_number: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    model: Mapped[str] = mapped_column(Text, nullable=False)
+    manufacturer: Mapped[str] = mapped_column(Text, nullable=False)
+
+    store_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stores.id"), nullable=True
+    )
+    camera_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("cameras.id", ondelete="SET NULL"), nullable=True
+    )
+
+    purchased_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cost_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, server_default="TZS")
+    warranty_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    status: Mapped[str] = mapped_column(String(20), default="in_stock", nullable=False)
+
+    financed_to_store_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stores.id"), nullable=True
+    )
+    financed_amount_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    financed_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    financing_terms: Mapped[dict[str, Any] | None] = mapped_column(
+        postgresql.JSONB, nullable=True
+    )
+
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
