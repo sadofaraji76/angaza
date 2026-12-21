@@ -936,7 +936,7 @@ async def pair_hardware_asset(
     camera = await db.get(Camera, payload.camera_id)
     if camera is None:
         raise NotFoundError()
-    if getattr(camera, "store_id", None) != asset.store_id:
+    if camera.store_id != asset.store_id:
         raise ConflictError(
             "HARDWARE_CAMERA_STORE_MISMATCH",
             "Camera does not belong to the asset's store",

@@ -137,6 +137,48 @@ cameras behind the frozen provider interface**, PDPA legal sign-off items
 timed; staging serves the full demo; D-2/D-3 decisions recorded as new ADRs
 by the Project Owner.
 
+## Delivery status & Stage mapping (updated 2026-12-21)
+
+The partnership strategy (China–Tanzania–East Africa corridor) is mapped to the phase plan.
+See `docs/PARTNERSHIP_ARCHITECTURE.md` and `docs/stage-2/DEVICE_PROVISIONING_PROPOSAL.md`.
+
+| Stage | Scope | Maps to | Status |
+| --- | --- | --- | --- |
+| Stage 1A | Store CRUD, `store_code` (D-1), slug validation/conflict, list, soft-delete, audit | Phase 1 | Delivered — T-S1-01..17 |
+| Stage 1B | Staff invitations (create/list/revoke/accept; hashed token, 72h expiry, single-use) | Phase 1 | Delivered — T-S1B-01..10 |
+| Stage 1C | Role assignment endpoints + scope enforcement (org vs store roles) | Phase 1 | Next |
+| Stage 2 preview | HardwareAsset registry (model, migrations 0005/0006), CRUD + deploy/return/retire/pair, financing fields, `hardware:manage` | Phase 2 | Delivered — T-HW-01..10 |
+| Stage 2 | Catalog, inventory, reservations, payment channel config, store-admin app | Phase 2 | Planned |
+| Stage 3 | `HardwareCameraProvider` for partner cameras (blocked by D-2), QR pairing | Phase 3 | Planned |
+| Stage 5 | Per-country payment channel config (wiring) | Phase 5 | Planned |
+| Stage 7 | Partner/reseller RBAC tier (`partner_admin`, `partner_support`) | Phase 7 | Planned |
+| Stage 8 | Multi-entity billing, partner API, warranty RMA | Phase 8 | Planned |
+
+### Phase 2 scope additions (partnership strategy)
+
+- **HardwareAsset registry** — `hardware_assets` table:
+  `serial_number` (unique), `model`, `manufacturer`, `organization_id`, `store_id`,
+  `camera_id` (nullable FK to cameras), `purchased_at`, `cost_cents`, `currency`,
+  `warranty_expires_at`, `status` (`in_stock`/`in_transit`/`deployed`/`returned`/`retired`),
+  financing fields (`financed_to_store_id`, `financed_amount_cents`, `financed_until`,
+  `financing_terms` JSONB), `notes`, `created_at`, `updated_at`, `deleted_at`.
+  Delivered as Stage 2 preview (migrations 0005, 0006; T-HW-01..10).
+- **Device provisioning** — asset `deploy` / `return` / `retire` / `pair` endpoints;
+  pairing links `HardwareAsset.camera_id` ↔ `Camera.store_id`. Manual pairing in Stage 2;
+  QR pairing optional in Stage 3. See `docs/stage-2/DEVICE_PROVISIONING_PROPOSAL.md`.
+- **Per-country payment channel config** — country config (currency, locale,
+  `payment_channels[]`) consumed by `StoreSetting`; Tanzania: Lipa Namba / bank / PoD / PoP.
+
+### Phase 3 scope additions
+
+- `HardwareCameraProvider` implementation for partner cameras — **blocked by D-2 (media provider)**.
+- QR pairing — optional, only if pilot shows manual pairing pain.
+
+### Open decisions with deadline
+
+- **D-2** (media provider) — before term sheet.
+- **D-3** (hosting / data residency) — before term sheet.
+
 ## Dependency order & parallelism
 
 ```

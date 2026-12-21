@@ -187,3 +187,32 @@ none blocking. Two deferred-by-design items carry explicit triggers:
 D-2 and D-3 (decision inputs delivered; Project Owner decides per
 IMPLEMENTATION_PLAN dependency notes). [A-nn] assumption list unchanged
 from REQUIREMENTS §8.2 and subject to the same approval review.
+
+## 7. Hardware assets — Stage 2 preview (partnership strategy, v0.3.0 draft scope)
+
+Note: `FR-HW-*` are new requirements introduced by the China–Tanzania–East Africa partnership
+strategy (`docs/PARTNERSHIP_ARCHITECTURE.md`, `docs/stage-2/DEVICE_PROVISIONING_PROPOSAL.md`).
+They will be folded into `REQUIREMENTS.md` v0.3.0; rows are recorded here so Phase 2 cannot
+close with an unmapped requirement.
+
+| FR | BR | Tables | Endpoints | Permission | Test | Phase |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-HW-01 hardware asset registry (create/list/get/update) | BR-18 | hardware_assets | POST/GET /admin/hardware-assets; GET/PATCH /admin/hardware-assets/{id} | `hardware:manage` | T-HW-01, T-HW-01b, T-HW-02, T-HW-07, T-HW-08 | P2 |
+| FR-HW-02 asset lifecycle (deploy / return / retire) | BR-18 | hardware_assets, stores | POST /admin/hardware-assets/{id}/deploy, /return, /retire | `hardware:manage` | T-HW-03, T-HW-05, T-HW-06, T-HW-09 | P2 |
+| FR-HW-03 camera pairing (asset ↔ Camera) | BR-18 | hardware_assets, cameras | POST /admin/hardware-assets/{id}/pair | `hardware:manage` | (to add — Stage 2) | P2 |
+| FR-HW-04 hardware stock financing terms | BR-10 | hardware_assets | PATCH /admin/hardware-assets/{id} | `hardware:manage` | T-HW-10 | P2 |
+| FR-HW-05 per-country payment channel config | BR-02 | country config; store_settings | config + GET/PATCH store settings | `settings:manage` | (to add — Stage 2) | P2 |
+
+## 8. Delivered test evidence — Stage 1A/1B and Stage 2 preview (2026-12-21)
+
+| Test ID | FR | Endpoint(s) | Permission | File |
+| --- | --- | --- | --- | --- |
+| T-S1-01..12 | FR-STO-01, FR-STO-04, FR-STO-02 | /api/v1/admin/stores (POST/GET/PATCH/DELETE) | `stores:manage` | backend/tests/test_stores.py |
+| T-S1-13..14 | FR-STO-03, FR-STO-04 | POST /api/v1/admin/stores (slug validation / conflict) | `stores:manage` | backend/tests/test_stores.py |
+| T-S1-15..17 | FR-STO-01, FR-STO-02 | GET /api/v1/admin/stores; DELETE; audit | `stores:manage` | backend/tests/test_stores.py |
+| T-S1B-01..10 | FR-IDN-01, FR-RBAC-02, FR-RBAC-03, FR-RBAC-04 | /api/v1/admin/invitations, /accept, DELETE | `users:manage` | backend/tests/test_invitations.py |
+| T-HW-01..10 | FR-HW-01..04 | /api/v1/admin/hardware-assets* | `hardware:manage` | backend/tests/test_hardware_assets.py |
+
+Cross-cutting: FR-TEN-03 (tenant isolation) — cross-tenant 404 + audit probe covered by
+T-S1-06, T-S1-08, T-S1-10, T-S1B-04, T-HW-07; FR-RBAC-01/05 — permission enforcement and
+catalog parity covered by T-RBAC-01/05 and T-S1-03, T-S1B-03, T-HW-08.
