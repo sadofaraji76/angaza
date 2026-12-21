@@ -26,7 +26,9 @@ async def _staff_headers(client: AsyncClient, factory: Factory, email: str) -> d
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
 
-async def _org_manager(client: AsyncClient, factory: Factory, email: str, org_name: str = "TenantA"):
+async def _org_manager(
+    client: AsyncClient, factory: Factory, email: str, org_name: str = "TenantA"
+):
     org = await factory.org(org_name)
     user = await factory.user(email)
     await factory.org_membership(org, user, "org_manager")
