@@ -21,7 +21,7 @@ this document (parity is CI-enforced; TESTING.md §3.7).
 | Role (code) | Scope | Distinctive permissions |
 | --- | --- | --- |
 | `platform_admin` | platform | all below + `orgs:manage`, `plans:manage`, `platform:audit`, `platform:analytics` |
-| `org_manager` | org | `stores:manage`, `users:manage` (org scope), `org:audit:read`, `org:analytics:read`, `org:settings:manage`; every store permission **read-only** (`orders:read`, `catalog:read`, `analytics:read`) across the org's stores |
+| `org_manager` | org | `stores:manage`, `hardware:manage`, `users:manage` (org scope), `org:audit:read`, `org:analytics:read`, `org:settings:manage`; every store permission **read-only** (`orders:read`, `catalog:read`, `analytics:read`) across the org's stores |
 | `store_admin` | store | everything store-scoped except nothing — full store control: `catalog:manage`, `inventory:manage`, `cameras:manage`, `presets:manage`, `sessions:schedule`, `sessions:manage`, `queue:manage`, `sessions:pin`, `orders:read`, `payments:configure`, **`payments:confirm`**, `orders:fulfill`, `orders:cancel`, `orders:accept_postpaid`, `users:manage` (store scope), `settings:manage`, `audit:read`, `analytics:read` |
 | `operator` | store | `sessions:manage` (own assigned sessions), `queue:manage`, `sessions:pin`, `cameras:control`, `orders:read` |
 | `picker` | store | `picking:claim`, `picking:tick`, `orders:read` (picked orders), `orders:fulfill` (status transitions of picking/ready/dispatch/complete) |
@@ -139,7 +139,7 @@ match the resource (server-side, always).
 | --- | --- | --- | --- |
 | GET/POST /platform/orgs · PATCH /platform/orgs/{id} | P | `orgs:manage` | platform only |
 | POST /platform/orgs/{id}/suspend | P | `orgs:manage` | platform only |
-| GET/POST /admin/orgs/{id}/stores · PATCH /admin/stores/{id} | S | `stores:manage` | org match (org_users row or platform) |
+| GET/POST /admin/orgs/{id}/stores · PATCH /admin/stores/{id} | S | `stores:manage`, `hardware:manage` | org match (org_users row or platform) |
 | GET/POST /admin/stores/{id}/users · POST /admin/stores/{id}/users/{uid}/roles | S | `users:manage` | store match; **role scope check: a store admin cannot grant org/platform roles** |
 | GET/POST /admin/orgs/{id}/users · POST /admin/orgs/{id}/users/{uid}/roles | S | `users:manage` (org) | org match; org managers manage org-level staff |
 | DELETE /admin/store-users/{id} · /admin/org-users/{id} | S | `users:manage` | matching scope |
