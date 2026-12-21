@@ -24,7 +24,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.errors import ConflictError, NotFoundError
 from ..core.tenant import TenantContext
-from ..db.models import OrgUser, Role, StaffInvitation, Store, StoreSetting, StoreUser
+from ..db.models import (
+    HardwareAsset,
+    HardwareAssetStatus,
+    OrgUser,
+    Role,
+    StaffInvitation,
+    Store,
+    StoreSetting,
+    StoreUser,
+)
 from ..db.repository import AuditRepository, OrgRepository, UserRepository
 from ..modules.tenancy.invitations import default_expiry, generate_token, hash_token
 from ..modules.tenancy.store_code import generate_store_code
@@ -582,3 +591,358 @@ async def accept_invitation(
     inv.accepted_by = principal.user.id
     await db.commit()
     return {"accepted": True, "invitation_id": str(inv.id)}
+
+
+# --- Stage 2: Hardware Assets --------------------------------------------
+class HardwareAssetCreate(BaseModel):
+    serial_number: str = Field(..., min_length=3, max_length=200)
+    model: str = Field(..., min_length=1, max_length=200)
+    manufacturer: str = Field(..., min_length=1, max_length=200)
+    purchased_at: datetime | None = None
+    cost_cents: int | None = Field(None, ge=0)
+    currency: str = Field("TZS", min_length=3, max_length=3)
+    warranty_expires_at: datetime | None = None
+    notes: str | None = None
+
+
+class HardwareAssetUpdate(BaseModel):
+    model: str | None = Field(None, min_length=1, max_length=200)
+    manufacturer: str | None = Field(None, min_length=1, max_length=200)
+    purchased_at: datetime | None = None
+    cost_cents: int | None = Field(None, ge=0)
+    currency: str | None = Field(None, min_length=3, max_length=3)
+    warranty_expires_at: datetime | None = None
+    notes: str | None = None
+    financed_to_store_id: uuid.UUID | None = None
+    financed_amount_cents: int | None = Field(None, ge=0)
+    financed_until: datetime | None = None
+    financing_terms: dict[str, Any] | None = None
+
+
+class HardwareAssetDeploy(BaseModel):
+    store_id: uuid.UUID
+
+
+class HardwareAssetPair(BaseModel):
+    camera_id: uuid.UUID
+
+
+async def _resolve_org_store_ids(
+    db: AsyncSession, principal: StaffPrincipal
+) -> list[uuid.UUID]:
+    """Store IDs belonging to the caller's org (empty for platform_admin)."""
+    if principal.user.is_platform_admin:
+        return []
+    org_id = await _resolve_caller_org(db, principal, None)
+    rows = await db.scalars(select(Store.id).where(Store.organization_id == org_id))
+    return list(rows)
+
+
+async def _get_hardware_asset_scoped(
+    db: AsyncSession,
+    principal: StaffPrincipal,
+    asset_id: uuid.UUID,
+) -> HardwareAsset:
+    """Fetch a hardware asset; 404 if it does not exist or is out of tenant scope."""
+    asset = await db.get(HardwareAsset, asset_id)
+    if asset is None:
+        raise NotFoundError()
+    if not principal.user.is_platform_admin:
+        org_id = await _resolve_caller_org(db, principal, None)
+        store_ids = await _resolve_org_store_ids(db, principal)
+        owned = (
+            (asset.organization_id is not None and asset.organization_id == org_id)
+            or (asset.store_id is not None and asset.store_id in store_ids)
+            or (
+                asset.financed_to_store_id is not None
+                and asset.financed_to_store_id in store_ids
+            )
+        )
+        if not owned:
+            raise NotFoundError()
+    return asset
+
+
+async def _audit_hardware(
+    db: AsyncSession,
+    request: Request,
+    action: str,
+    asset: HardwareAsset,
+) -> None:
+    audit = AuditRepository(db)
+    await audit.add(
+        action=action,
+        actor_type="user",
+        organization_id=asset.organization_id,
+        store_id=asset.store_id,
+        target_type="hardware_asset",
+        target_id=asset.id,
+        request_id=getattr(request.state, "request_id", None),
+        ip=request.client.host if request.client else None,
+    )
+
+
+@router.post("/hardware-assets", status_code=201)
+async def create_hardware_asset(
+    payload: HardwareAssetCreate,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("hardware:manage"))],
+) -> dict[str, Any]:
+    existing = await db.scalar(
+        select(HardwareAsset.id).where(HardwareAsset.serial_number == payload.serial_number)
+    )
+    if existing is not None:
+        raise ConflictError("SERIAL_CONFLICT", "Serial number already exists")
+
+    if principal.user.is_platform_admin:
+        org_id_create: uuid.UUID | None = None
+    else:
+        org_id_create = await _resolve_caller_org(db, principal, None)
+
+    asset = HardwareAsset(
+        id=uuid.uuid4(),
+        serial_number=payload.serial_number,
+        model=payload.model,
+        manufacturer=payload.manufacturer,
+        organization_id=org_id_create,
+        store_id=None,
+        camera_id=None,
+        purchased_at=payload.purchased_at,
+        cost_cents=payload.cost_cents,
+        currency=payload.currency,
+        warranty_expires_at=payload.warranty_expires_at,
+        status=HardwareAssetStatus.in_stock.value,
+        notes=payload.notes,
+    )
+    db.add(asset)
+    await db.flush()
+    await _audit_hardware(db, request, "hardware_asset.create", asset)
+    await db.commit()
+    await db.refresh(asset)
+    return _hardware_asset_dict(asset)
+
+
+def _hardware_asset_dict(a: HardwareAsset) -> dict[str, Any]:
+    return {
+        "id": str(a.id),
+        "serial_number": a.serial_number,
+        "model": a.model,
+        "manufacturer": a.manufacturer,
+        "organization_id": str(a.organization_id) if a.organization_id else None,
+        "store_id": str(a.store_id) if a.store_id else None,
+        "camera_id": str(a.camera_id) if a.camera_id else None,
+        "status": a.status,
+        "purchased_at": a.purchased_at.isoformat() if a.purchased_at else None,
+        "cost_cents": a.cost_cents,
+        "currency": a.currency,
+        "warranty_expires_at": a.warranty_expires_at.isoformat() if a.warranty_expires_at else None,
+        "financed_to_store_id": str(a.financed_to_store_id) if a.financed_to_store_id else None,
+        "financed_amount_cents": a.financed_amount_cents,
+        "financed_until": a.financed_until.isoformat() if a.financed_until else None,
+        "financing_terms": a.financing_terms,
+        "notes": a.notes,
+    }
+
+
+@router.get("/hardware-assets")
+async def list_hardware_assets(
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("hardware:manage"))],
+    status_filter: str | None = None,
+    store_id: uuid.UUID | None = None,
+) -> dict[str, Any]:
+    stmt = select(HardwareAsset).where(HardwareAsset.deleted_at.is_(None))
+    if not principal.user.is_platform_admin:
+        store_ids = await _resolve_org_store_ids(db, principal)
+        org_id_list = await _resolve_caller_org(db, principal, None)
+        from sqlalchemy import or_ as _or
+        stmt = stmt.where(
+            _or(
+                HardwareAsset.organization_id == org_id_list,
+                HardwareAsset.store_id.in_(store_ids),
+                HardwareAsset.financed_to_store_id.in_(store_ids),
+            )
+        )
+    if status_filter:
+        stmt = stmt.where(HardwareAsset.status == status_filter)
+    if store_id:
+        stmt = stmt.where(HardwareAsset.store_id == store_id)
+    stmt = stmt.order_by(HardwareAsset.created_at.desc())
+    assets = (await db.scalars(stmt)).all()
+    return {"assets": [_hardware_asset_dict(a) for a in assets]}
+
+
+@router.get("/hardware-assets/{asset_id}")
+async def get_hardware_asset(
+    asset_id: uuid.UUID,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("hardware:manage"))],
+) -> dict[str, Any]:
+    try:
+        asset = await _get_hardware_asset_scoped(db, principal, asset_id)
+    except NotFoundError:
+        await _audit_probe(db, request, None, "hardware_asset", store_id=None)
+        raise
+    return _hardware_asset_dict(asset)
+
+
+@router.patch("/hardware-assets/{asset_id}")
+async def update_hardware_asset(
+    asset_id: uuid.UUID,
+    payload: HardwareAssetUpdate,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("hardware:manage"))],
+) -> dict[str, Any]:
+    try:
+        asset = await _get_hardware_asset_scoped(db, principal, asset_id)
+    except NotFoundError:
+        await _audit_probe(db, request, None, "hardware_asset")
+        raise
+
+    update_data = payload.model_dump(exclude_unset=True)
+    if "financed_to_store_id" in update_data and update_data["financed_to_store_id"] is not None:
+        store = await db.get(Store, update_data["financed_to_store_id"])
+        if store is None:
+            raise NotFoundError()
+        if not principal.user.is_platform_admin:
+            store_ids = await _resolve_org_store_ids(db, principal)
+            if store.id not in store_ids:
+                raise NotFoundError()
+
+    for field, value in update_data.items():
+        setattr(asset, field, value)
+    await _audit_hardware(db, request, "hardware_asset.update", asset)
+    await db.commit()
+    await db.refresh(asset)
+    return _hardware_asset_dict(asset)
+
+
+@router.post("/hardware-assets/{asset_id}/deploy")
+async def deploy_hardware_asset(
+    asset_id: uuid.UUID,
+    payload: HardwareAssetDeploy,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("hardware:manage"))],
+) -> dict[str, Any]:
+    try:
+        asset = await _get_hardware_asset_scoped(db, principal, asset_id)
+    except NotFoundError:
+        await _audit_probe(db, request, None, "hardware_asset")
+        raise
+
+    if asset.status not in (HardwareAssetStatus.in_stock.value, HardwareAssetStatus.returned.value):
+        raise ConflictError(
+            "HARDWARE_INVALID_TRANSITION",
+            f"Cannot deploy asset in status {asset.status}",
+        )
+    store = await db.get(Store, payload.store_id)
+    if store is None or not store.is_active:
+        raise NotFoundError()
+    if not principal.user.is_platform_admin:
+        store_ids = await _resolve_org_store_ids(db, principal)
+        if store.id not in store_ids:
+            raise NotFoundError()
+    asset.store_id = store.id
+    asset.status = HardwareAssetStatus.deployed.value
+    await _audit_hardware(db, request, "hardware_asset.deploy", asset)
+    await db.commit()
+    await db.refresh(asset)
+    return _hardware_asset_dict(asset)
+
+
+@router.post("/hardware-assets/{asset_id}/return")
+async def return_hardware_asset(
+    asset_id: uuid.UUID,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("hardware:manage"))],
+) -> dict[str, Any]:
+    try:
+        asset = await _get_hardware_asset_scoped(db, principal, asset_id)
+    except NotFoundError:
+        await _audit_probe(db, request, None, "hardware_asset")
+        raise
+    if asset.status != HardwareAssetStatus.deployed.value:
+        raise ConflictError(
+            "HARDWARE_INVALID_TRANSITION",
+            f"Cannot return asset in status {asset.status}",
+        )
+    asset.store_id = None
+    asset.status = HardwareAssetStatus.returned.value
+    await _audit_hardware(db, request, "hardware_asset.return", asset)
+    await db.commit()
+    await db.refresh(asset)
+    return _hardware_asset_dict(asset)
+
+
+@router.post("/hardware-assets/{asset_id}/retire")
+async def retire_hardware_asset(
+    asset_id: uuid.UUID,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("hardware:manage"))],
+) -> dict[str, Any]:
+    try:
+        asset = await _get_hardware_asset_scoped(db, principal, asset_id)
+    except NotFoundError:
+        await _audit_probe(db, request, None, "hardware_asset")
+        raise
+    if asset.status not in (
+        HardwareAssetStatus.in_stock.value,
+        HardwareAssetStatus.returned.value,
+    ):
+        raise ConflictError(
+            "HARDWARE_INVALID_TRANSITION",
+            f"Cannot retire asset in status {asset.status}",
+        )
+    asset.status = HardwareAssetStatus.retired.value
+    await _audit_hardware(db, request, "hardware_asset.retire", asset)
+    await db.commit()
+    await db.refresh(asset)
+    return _hardware_asset_dict(asset)
+
+
+@router.post("/hardware-assets/{asset_id}/pair")
+async def pair_hardware_asset(
+    asset_id: uuid.UUID,
+    payload: HardwareAssetPair,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("hardware:manage"))],
+) -> dict[str, Any]:
+    try:
+        asset = await _get_hardware_asset_scoped(db, principal, asset_id)
+    except NotFoundError:
+        await _audit_probe(db, request, None, "hardware_asset")
+        raise
+    if asset.status != HardwareAssetStatus.deployed.value or asset.store_id is None:
+        raise ConflictError(
+            "HARDWARE_INVALID_TRANSITION",
+            "Asset must be deployed to a store before pairing",
+        )
+    if asset.camera_id is not None:
+        raise ConflictError(
+            "HARDWARE_ALREADY_PAIRED",
+            "Asset is already paired",
+        )
+    # Camera must exist and belong to the same store (imported lazily)
+    from ..modules.cameras.models import Camera
+
+    camera = await db.get(Camera, payload.camera_id)
+    if camera is None:
+        raise NotFoundError()
+    if getattr(camera, "store_id", None) != asset.store_id:
+        raise ConflictError(
+            "HARDWARE_CAMERA_STORE_MISMATCH",
+            "Camera does not belong to the asset's store",
+        )
+    asset.camera_id = camera.id
+    await _audit_hardware(db, request, "hardware_asset.pair", asset)
+    await db.commit()
+    await db.refresh(asset)
+    return _hardware_asset_dict(asset)

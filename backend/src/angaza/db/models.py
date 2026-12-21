@@ -390,6 +390,9 @@ class HardwareAsset(Base):
     serial_number: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
     model: Mapped[str] = mapped_column(Text, nullable=False)
     manufacturer: Mapped[str] = mapped_column(Text, nullable=False)
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("organizations.id"), nullable=True
+    )
 
     store_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("stores.id"), nullable=True

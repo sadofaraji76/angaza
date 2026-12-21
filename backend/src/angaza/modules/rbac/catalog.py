@@ -20,6 +20,7 @@ PERMISSION_CATALOG: Final[tuple[str, ...]] = (
     "platform:analytics",
     # org scope
     "stores:manage",
+    "hardware:manage",
     "users:manage",
     "org:audit:read",
     "org:analytics:read",
@@ -84,6 +85,7 @@ ROLE_SEED: Final[tuple[tuple[str, str, str, tuple[str, ...]], ...]] = (
         "org",
         (
             "stores:manage",
+            "hardware:manage",
             "users:manage",
             "org:audit:read",
             "org:analytics:read",
