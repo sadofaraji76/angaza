@@ -98,6 +98,7 @@ ROLE_SEED: Final[tuple[tuple[str, str, str, tuple[str, ...]], ...]] = (
         "Store administrator",
         "store",
         (
+"catalog:read",
             "catalog:manage",
             "inventory:manage",
             "cameras:manage",
