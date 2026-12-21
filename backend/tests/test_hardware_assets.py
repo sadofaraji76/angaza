@@ -100,7 +100,7 @@ class TestHardwareAssetList:
             client, factory, "hw02b@tenant-b.test", "TenantB"
         )
         store_a = await factory.store(org_a, "Store A", "HWA00001")
-        store_b = await factory.store(org_b, "Store B", "HWB00001")
+        await factory.store(org_b, "Store B", "HWB00001")
         await factory.commit()
 
         r1 = await client.post(
@@ -226,7 +226,7 @@ class TestHardwareAssetCrossTenant:
         self, client: AsyncClient, db: Any, factory: Factory
     ) -> None:
         """T-HW-07: cross-tenant GET → 404 + audit probe."""
-        headers_a, org_a = await _org_manager_headers(client, factory, "hw07a@tenant-a.test")
+        headers_a, _org_a = await _org_manager_headers(client, factory, "hw07a@tenant-a.test")
         headers_b, org_b = await _org_manager_headers(
             client, factory, "hw07b@tenant-b.test", "TenantB"
         )
@@ -277,7 +277,7 @@ class TestHardwareAssetTransitions:
     ) -> None:
         """T-HW-09: invalid transition → 409 HARDWARE_INVALID_TRANSITION."""
         headers, org = await _org_manager_headers(client, factory, "hw09@tenant-a.test")
-        store = await factory.store(org, "T Store", "HWI00001")
+        await factory.store(org, "T Store", "HWI00001")
         await factory.commit()
 
         r = await client.post(
