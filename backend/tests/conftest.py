@@ -119,6 +119,11 @@ async def db() -> Any:
             "store_users",
             "org_users",
             "users",
+            "stock_reservations",
+            "inventory_adjustments",
+            "inventory",
+            "products",
+            "categories",
             "stores",
             "organizations",
         ):
@@ -135,8 +140,10 @@ async def db() -> Any:
 
 
 from angaza.db.models import (  # noqa: E402
+    Inventory,
     Organization,
     OrgUser,
+    Product,
     Role,
     Store,
     StoreSetting,
@@ -218,6 +225,35 @@ class Factory:
         self.session.add(row)
         await self.session.flush()
         return row
+
+        await self.session.commit()
+
+    async def product(
+        self, store: Store, sku: str, price_cents: int = 100
+    ) -> Product:
+        p = Product(
+            id=uuid.uuid4(),
+            store_id=store.id,
+            sku=sku,
+            name_sw=f"Bidhaa {sku}",
+            name_en=f"Product {sku}",
+            price_cents=price_cents,
+        )
+        self.session.add(p)
+        await self.session.flush()
+        return p
+
+    async def inventory(
+        self, product: Product, quantity_on_hand: int = 0
+    ) -> Inventory:
+        inv = Inventory(
+            product_id=product.id,
+            quantity_on_hand=quantity_on_hand,
+            quantity_reserved=0,
+        )
+        self.session.add(inv)
+        await self.session.flush()
+        return inv
 
     async def commit(self) -> None:
         await self.session.commit()

@@ -25,9 +25,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..core.errors import ConflictError, NotFoundError
 from ..core.tenant import TenantContext
 from ..db.models import (
+    Category,
     HardwareAsset,
     HardwareAssetStatus,
+    Inventory,
+    InventoryAdjustment,
     OrgUser,
+    Product,
     Role,
     RoleScope,
     StaffInvitation,
@@ -1283,3 +1287,395 @@ async def revoke_store_role(
     membership.revoked_at = datetime.now(UTC)
     await _audit_membership(db, request, "role.revoke", store.organization_id, store_id, user_id)
     await db.commit()
+
+
+# --- Stage 2: Catalog & Inventory ----------------------------------------
+class CategoryCreate(BaseModel):
+    name_sw: str = Field(..., min_length=1, max_length=200)
+    name_en: str = Field(..., min_length=1, max_length=200)
+    parent_id: uuid.UUID | None = None
+    display_order: int = 0
+
+
+class CategoryUpdate(BaseModel):
+    name_sw: str | None = Field(None, min_length=1, max_length=200)
+    name_en: str | None = Field(None, min_length=1, max_length=200)
+    display_order: int | None = None
+    is_active: bool | None = None
+
+
+class ProductCreate(BaseModel):
+    category_id: uuid.UUID | None = None
+    sku: str = Field(..., min_length=1, max_length=100)
+    name_sw: str = Field(..., min_length=1, max_length=200)
+    name_en: str = Field(..., min_length=1, max_length=200)
+    description_sw: str | None = None
+    description_en: str | None = None
+    price_cents: int = Field(..., ge=0)
+    currency: str = Field("TZS", min_length=3, max_length=3)
+    image_url: str | None = None
+    is_live_pinnable: bool = True
+    initial_quantity: int = Field(0, ge=0)
+
+
+class ProductUpdate(BaseModel):
+    category_id: uuid.UUID | None = None
+    name_sw: str | None = Field(None, min_length=1, max_length=200)
+    name_en: str | None = Field(None, min_length=1, max_length=200)
+    description_sw: str | None = None
+    description_en: str | None = None
+    price_cents: int | None = Field(None, ge=0)
+    image_url: str | None = None
+    is_live_pinnable: bool | None = None
+    is_active: bool | None = None
+
+
+class InventoryAdjust(BaseModel):
+    delta: int
+    reason: str = Field(..., min_length=1, max_length=200)
+
+
+async def _load_store_for_catalog(
+    db: AsyncSession, principal: StaffPrincipal, store_id: uuid.UUID
+) -> Store:
+    store = await db.get(Store, store_id)
+    if store is None or not store.is_active:
+        raise NotFoundError()
+    if not await _has_store_scope(db, principal, store):
+        raise NotFoundError()
+    return store
+
+
+@router.post("/stores/{store_id}/categories", status_code=201)
+async def create_category(
+    store_id: uuid.UUID,
+    payload: CategoryCreate,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("catalog:manage"))],
+) -> dict[str, Any]:
+    await _load_store_for_catalog(db, principal, store_id)
+    if payload.parent_id is not None:
+        parent = await db.get(Category, payload.parent_id)
+        if parent is None or parent.store_id != store_id:
+            raise NotFoundError()
+        if parent.parent_id is not None:
+            raise ConflictError(
+                "CATEGORY_DEPTH", "Category nesting depth exceeds 2"
+            )
+    cat = Category(
+        id=uuid.uuid4(),
+        store_id=store_id,
+        parent_id=payload.parent_id,
+        name_sw=payload.name_sw,
+        name_en=payload.name_en,
+        display_order=payload.display_order,
+        is_active=True,
+    )
+    db.add(cat)
+    await db.commit()
+    await db.refresh(cat)
+    return {
+        "id": str(cat.id),
+        "store_id": str(store_id),
+        "parent_id": str(cat.parent_id) if cat.parent_id else None,
+        "name_sw": cat.name_sw,
+        "name_en": cat.name_en,
+        "display_order": cat.display_order,
+        "is_active": cat.is_active,
+    }
+
+
+@router.get("/stores/{store_id}/categories")
+async def list_categories(
+    store_id: uuid.UUID,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("catalog:read"))],
+) -> dict[str, Any]:
+    await _load_store_for_catalog(db, principal, store_id)
+    rows = (
+        await db.scalars(
+            select(Category)
+            .where(Category.store_id == store_id, Category.is_active.is_(True))
+            .order_by(Category.display_order, Category.name_en)
+        )
+    ).all()
+    return {
+        "store_id": str(store_id),
+        "categories": [
+            {
+                "id": str(c.id),
+                "parent_id": str(c.parent_id) if c.parent_id else None,
+                "name_sw": c.name_sw,
+                "name_en": c.name_en,
+                "display_order": c.display_order,
+            }
+            for c in rows
+        ],
+    }
+
+
+@router.patch("/stores/{store_id}/categories/{category_id}")
+async def update_category(
+    store_id: uuid.UUID,
+    category_id: uuid.UUID,
+    payload: CategoryUpdate,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("catalog:manage"))],
+) -> dict[str, Any]:
+    await _load_store_for_catalog(db, principal, store_id)
+    cat = await db.get(Category, category_id)
+    if cat is None or cat.store_id != store_id:
+        raise NotFoundError()
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(cat, field, value)
+    await db.commit()
+    await db.refresh(cat)
+    return {
+        "id": str(cat.id),
+        "name_sw": cat.name_sw,
+        "name_en": cat.name_en,
+        "display_order": cat.display_order,
+        "is_active": cat.is_active,
+    }
+
+
+@router.delete("/stores/{store_id}/categories/{category_id}", status_code=204)
+async def delete_category(
+    store_id: uuid.UUID,
+    category_id: uuid.UUID,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("catalog:manage"))],
+) -> None:
+    await _load_store_for_catalog(db, principal, store_id)
+    cat = await db.get(Category, category_id)
+    if cat is None or cat.store_id != store_id:
+        raise NotFoundError()
+    cat.is_active = False
+    await db.commit()
+
+
+@router.post("/stores/{store_id}/products", status_code=201)
+async def create_product(
+    store_id: uuid.UUID,
+    payload: ProductCreate,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("catalog:manage"))],
+) -> dict[str, Any]:
+    await _load_store_for_catalog(db, principal, store_id)
+    if payload.category_id is not None:
+        cat = await db.get(Category, payload.category_id)
+        if cat is None or cat.store_id != store_id:
+            raise NotFoundError()
+    existing = await db.scalar(
+        select(Product.id).where(
+            Product.store_id == store_id, Product.sku == payload.sku
+        )
+    )
+    if existing is not None:
+        raise ConflictError("SKU_CONFLICT", "SKU already exists in this store")
+    prod = Product(
+        id=uuid.uuid4(),
+        store_id=store_id,
+        category_id=payload.category_id,
+        sku=payload.sku,
+        name_sw=payload.name_sw,
+        name_en=payload.name_en,
+        description_sw=payload.description_sw,
+        description_en=payload.description_en,
+        price_cents=payload.price_cents,
+        currency=payload.currency,
+        image_url=payload.image_url,
+        is_live_pinnable=payload.is_live_pinnable,
+        is_active=True,
+    )
+    db.add(prod)
+    await db.flush()
+    inv = Inventory(
+        product_id=prod.id,
+        quantity_on_hand=payload.initial_quantity,
+        quantity_reserved=0,
+    )
+    db.add(inv)
+    await db.commit()
+    await db.refresh(prod)
+    return {
+        "id": str(prod.id),
+        "store_id": str(store_id),
+        "sku": prod.sku,
+        "name_sw": prod.name_sw,
+        "name_en": prod.name_en,
+        "price_cents": prod.price_cents,
+        "currency": prod.currency,
+        "is_live_pinnable": prod.is_live_pinnable,
+        "is_active": prod.is_active,
+    }
+
+
+@router.get("/stores/{store_id}/products")
+async def list_products(
+    store_id: uuid.UUID,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("catalog:read"))],
+) -> dict[str, Any]:
+    await _load_store_for_catalog(db, principal, store_id)
+    rows = (
+        await db.scalars(
+            select(Product)
+            .where(Product.store_id == store_id, Product.is_active.is_(True))
+            .order_by(Product.name_en)
+        )
+    ).all()
+    return {
+        "store_id": str(store_id),
+        "products": [
+            {
+                "id": str(p.id),
+                "sku": p.sku,
+                "name_sw": p.name_sw,
+                "name_en": p.name_en,
+                "price_cents": p.price_cents,
+                "currency": p.currency,
+                "category_id": str(p.category_id) if p.category_id else None,
+                "is_live_pinnable": p.is_live_pinnable,
+            }
+            for p in rows
+        ],
+    }
+
+
+@router.patch("/stores/{store_id}/products/{product_id}")
+async def update_product(
+    store_id: uuid.UUID,
+    product_id: uuid.UUID,
+    payload: ProductUpdate,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("catalog:manage"))],
+) -> dict[str, Any]:
+    await _load_store_for_catalog(db, principal, store_id)
+    prod = await db.get(Product, product_id)
+    if prod is None or prod.store_id != store_id:
+        raise NotFoundError()
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(prod, field, value)
+    await db.commit()
+    await db.refresh(prod)
+    return {
+        "id": str(prod.id),
+        "sku": prod.sku,
+        "name_sw": prod.name_sw,
+        "name_en": prod.name_en,
+        "price_cents": prod.price_cents,
+        "is_live_pinnable": prod.is_live_pinnable,
+        "is_active": prod.is_active,
+    }
+
+
+@router.delete("/stores/{store_id}/products/{product_id}", status_code=204)
+async def delete_product(
+    store_id: uuid.UUID,
+    product_id: uuid.UUID,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("catalog:manage"))],
+) -> None:
+    await _load_store_for_catalog(db, principal, store_id)
+    prod = await db.get(Product, product_id)
+    if prod is None or prod.store_id != store_id:
+        raise NotFoundError()
+    prod.is_active = False
+    await db.commit()
+
+
+@router.get("/stores/{store_id}/inventory")
+async def list_inventory(
+    store_id: uuid.UUID,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("catalog:read"))],
+) -> dict[str, Any]:
+    await _load_store_for_catalog(db, principal, store_id)
+    rows = (
+        await db.execute(
+            select(Inventory, Product)
+            .join(Product, Product.id == Inventory.product_id)
+            .where(Product.store_id == store_id, Product.is_active.is_(True))
+        )
+    ).all()
+    return {
+        "store_id": str(store_id),
+        "inventory": [
+            {
+                "product_id": str(inv.product_id),
+                "sku": prod.sku,
+                "name_en": prod.name_en,
+                "quantity_on_hand": inv.quantity_on_hand,
+                "quantity_reserved": inv.quantity_reserved,
+                "available": inv.quantity_on_hand - inv.quantity_reserved,
+                "low_stock_threshold": inv.low_stock_threshold,
+            }
+            for inv, prod in rows
+        ],
+    }
+
+
+@router.patch("/stores/{store_id}/inventory/{product_id}")
+async def adjust_inventory(
+    store_id: uuid.UUID,
+    product_id: uuid.UUID,
+    payload: InventoryAdjust,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("inventory:manage"))],
+) -> dict[str, Any]:
+    await _load_store_for_catalog(db, principal, store_id)
+    prod = await db.get(Product, product_id)
+    if prod is None or prod.store_id != store_id:
+        raise NotFoundError()
+    inv = await db.scalar(
+        select(Inventory)
+        .where(Inventory.product_id == product_id)
+        .with_for_update()
+    )
+    if inv is None:
+        inv = Inventory(
+            product_id=product_id, quantity_on_hand=0, quantity_reserved=0
+        )
+        db.add(inv)
+        await db.flush()
+    new_qty = inv.quantity_on_hand + payload.delta
+    if new_qty < 0:
+        raise ConflictError(
+            "INSUFFICIENT_STOCK",
+            f"Cannot adjust by {payload.delta}: on_hand is {inv.quantity_on_hand}",
+        )
+    if new_qty < inv.quantity_reserved:
+        raise ConflictError(
+            "RESERVED_EXCEEDS_ON_HAND",
+            f"New quantity {new_qty} < reserved {inv.quantity_reserved}",
+        )
+    inv.quantity_on_hand = new_qty
+    adj = InventoryAdjustment(
+        id=uuid.uuid4(),
+        product_id=product_id,
+        store_id=store_id,
+        delta=payload.delta,
+        quantity_after=new_qty,
+        reason=payload.reason,
+        actor_user_id=principal.user.id,
+    )
+    db.add(adj)
+    await db.commit()
+    await db.refresh(inv)
+    return {
+        "product_id": str(product_id),
+        "quantity_on_hand": inv.quantity_on_hand,
+        "quantity_reserved": inv.quantity_reserved,
+        "available": inv.quantity_on_hand - inv.quantity_reserved,
+    }
