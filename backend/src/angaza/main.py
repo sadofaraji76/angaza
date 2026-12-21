@@ -13,7 +13,13 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import __version__
-from .api import routes_admin, routes_auth, routes_cameras, routes_health
+from .api import (
+    routes_admin,
+    routes_auth,
+    routes_cameras,
+    routes_health,
+    routes_sessions,
+)
 from .core.config import Settings, get_settings
 from .core.errors import ErrorEnvelopeMiddleware
 from .core.logging_mw import AccessLogMiddleware, RequestIdMiddleware, configure_logging
@@ -56,6 +62,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     v1.include_router(routes_auth.router)
     v1.include_router(routes_admin.router)
     v1.include_router(routes_cameras.router)
+    v1.include_router(routes_sessions.router_admin)
+    v1.include_router(routes_sessions.router_shop)
     app.include_router(v1)
 
     # API_SPECIFICATION §2: malformed input -> 400 VALIDATION_ERROR (FastAPI's

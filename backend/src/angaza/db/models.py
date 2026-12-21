@@ -552,3 +552,69 @@ class StockReservation(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+# ---------------------------------------------------------------------------
+# Live shopping sessions + queue (Stage 4A)
+# ---------------------------------------------------------------------------
+
+
+class ShoppingSession(Base):
+    __tablename__ = "shopping_sessions"
+    __table_args__ = (
+        CheckConstraint("kind IN ('public','one_to_one')", name="ck_ss_kind"),
+        CheckConstraint(
+            "status IN ('scheduled','live','ended','cancelled')",
+            name="ck_ss_status",
+        ),
+        Index("ix_ss_store", "store_id"),
+        Index("ix_ss_status", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(postgresql.UUID(as_uuid=True), primary_key=True)
+    store_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stores.id"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), default="one_to_one", nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="scheduled", nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    camera_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("cameras.id"), nullable=True)
+    operator_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id"), nullable=True
+    )
+    scheduled_start_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class SessionQueue(Base):
+    __tablename__ = "session_queue"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('waiting','invited','active','done','no_show','left')",
+            name="ck_sq_status",
+        ),
+        UniqueConstraint("session_id", "guest_identity_id", name="uq_sq_session_guest"),
+        Index("ix_sq_session_status_pos", "session_id", "status", "position"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(postgresql.UUID(as_uuid=True), primary_key=True)
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("shopping_sessions.id"), nullable=False
+    )
+    guest_identity_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("guest_identities.id"), nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(20), default="waiting", nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    invited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

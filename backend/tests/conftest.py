@@ -124,6 +124,8 @@ async def db() -> Any:
             "inventory",
             "products",
             "categories",
+            "session_queue",
+            "shopping_sessions",
             "stores",
             "organizations",
         ):
