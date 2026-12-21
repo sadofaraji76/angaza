@@ -29,10 +29,12 @@ from ..db.models import (
     HardwareAssetStatus,
     OrgUser,
     Role,
+    RoleScope,
     StaffInvitation,
     Store,
     StoreSetting,
     StoreUser,
+    User,
 )
 from ..db.repository import AuditRepository, OrgRepository, UserRepository
 from ..modules.tenancy.invitations import default_expiry, generate_token, hash_token
@@ -946,3 +948,338 @@ async def pair_hardware_asset(
     await db.commit()
     await db.refresh(asset)
     return _hardware_asset_dict(asset)
+
+
+# --- Stage 1C: Role Assignment & Scope Enforcement ------------------------
+class MembershipCreate(BaseModel):
+    user_id: uuid.UUID
+    role_code: str = Field(..., min_length=2, max_length=50)
+
+
+class MembershipUpdate(BaseModel):
+    role_code: str = Field(..., min_length=2, max_length=50)
+
+
+async def _has_store_scope(
+    db: AsyncSession, principal: StaffPrincipal, store: Store
+) -> bool:
+    if principal.user.is_platform_admin:
+        return True
+    org_member = await db.scalar(
+        select(OrgUser.id).where(
+            OrgUser.organization_id == store.organization_id,
+            OrgUser.user_id == principal.user.id,
+            OrgUser.revoked_at.is_(None),
+        )
+    )
+    if org_member is not None:
+        return True
+    store_member = await db.scalar(
+        select(StoreUser.id).where(
+            StoreUser.store_id == store.id,
+            StoreUser.user_id == principal.user.id,
+            StoreUser.revoked_at.is_(None),
+        )
+    )
+    return store_member is not None
+
+
+async def _resolve_role_for_scope(
+    db: AsyncSession, role_code: str, expected_scope: RoleScope
+) -> Role:
+    role = await db.scalar(select(Role).where(Role.code == role_code))
+    if role is None:
+        raise NotFoundError()
+    if role.scope != expected_scope:
+        raise ConflictError(
+            "ROLE_SCOPE_MISMATCH",
+            f"Role {role_code} has scope {role.scope}, expected {expected_scope}",
+        )
+    return role
+
+
+async def _audit_membership(
+    db: AsyncSession,
+    request: Request,
+    action: str,
+    organization_id: uuid.UUID | None,
+    store_id: uuid.UUID | None,
+    target_user_id: uuid.UUID,
+) -> None:
+    audit = AuditRepository(db)
+    await audit.add(
+        action=action,
+        actor_type="user",
+        organization_id=organization_id,
+        store_id=store_id,
+        target_type="user",
+        target_id=target_user_id,
+        request_id=getattr(request.state, "request_id", None),
+        ip=request.client.host if request.client else None,
+    )
+
+
+# --- Org user management -------------------------------------------------
+@router.get("/orgs/{org_id}/users")
+async def list_org_users(
+    org_id: uuid.UUID,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("users:manage"))],
+) -> dict[str, Any]:
+    try:
+        await _resolve_org_scope(db, principal, org_id)
+    except NotFoundError:
+        await _audit_probe(db, request, org_id, "organization")
+        raise
+    rows = (
+        await db.execute(
+            select(OrgUser, User, Role.code)
+            .join(User, User.id == OrgUser.user_id)
+            .join(Role, Role.id == OrgUser.role_id)
+            .where(
+                OrgUser.organization_id == org_id,
+                OrgUser.revoked_at.is_(None),
+            )
+        )
+    ).all()
+    return {
+        "organization_id": str(org_id),
+        "users": [
+            {
+                "membership_id": str(ou.id),
+                "user_id": str(ou.user_id),
+                "email": u.email,
+                "full_name": u.full_name,
+                "role_code": role_code,
+                "assigned_at": ou.assigned_at.isoformat() if ou.assigned_at else None,
+            }
+            for ou, u, role_code in rows
+        ],
+    }
+
+
+@router.post("/orgs/{org_id}/users", status_code=201)
+async def assign_org_role(
+    org_id: uuid.UUID,
+    payload: MembershipCreate,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("users:manage"))],
+) -> dict[str, Any]:
+    try:
+        await _resolve_org_scope(db, principal, org_id)
+    except NotFoundError:
+        await _audit_probe(db, request, org_id, "organization")
+        raise
+    role = await _resolve_role_for_scope(db, payload.role_code, RoleScope.org)
+    user = await db.get(User, payload.user_id)
+    if user is None:
+        raise NotFoundError()
+    existing = await db.scalar(
+        select(OrgUser.id).where(
+            OrgUser.organization_id == org_id,
+            OrgUser.user_id == payload.user_id,
+            OrgUser.revoked_at.is_(None),
+        )
+    )
+    if existing is not None:
+        raise ConflictError(
+            "MEMBERSHIP_CONFLICT",
+            "User already has an active membership in this organization",
+        )
+    membership = OrgUser(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        user_id=payload.user_id,
+        role_id=role.id,
+    )
+    db.add(membership)
+    await _audit_membership(db, request, "role.assign", org_id, None, payload.user_id)
+    await db.commit()
+    await db.refresh(membership)
+    return {
+        "membership_id": str(membership.id),
+        "organization_id": str(org_id),
+        "user_id": str(payload.user_id),
+        "role_code": role.code,
+    }
+
+
+@router.patch("/orgs/{org_id}/users/{user_id}")
+async def update_org_role(
+    org_id: uuid.UUID,
+    user_id: uuid.UUID,
+    payload: MembershipUpdate,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("users:manage"))],
+) -> dict[str, Any]:
+    try:
+        await _resolve_org_scope(db, principal, org_id)
+    except NotFoundError:
+        await _audit_probe(db, request, org_id, "organization")
+        raise
+    role = await _resolve_role_for_scope(db, payload.role_code, RoleScope.org)
+    membership = await db.scalar(
+        select(OrgUser).where(
+            OrgUser.organization_id == org_id,
+            OrgUser.user_id == user_id,
+            OrgUser.revoked_at.is_(None),
+        )
+    )
+    if membership is None:
+        raise NotFoundError()
+    membership.role_id = role.id
+    await _audit_membership(db, request, "role.update", org_id, None, user_id)
+    await db.commit()
+    await db.refresh(membership)
+    return {
+        "membership_id": str(membership.id),
+        "organization_id": str(org_id),
+        "user_id": str(user_id),
+        "role_code": role.code,
+    }
+
+
+@router.delete("/orgs/{org_id}/users/{user_id}", status_code=204)
+async def revoke_org_role(
+    org_id: uuid.UUID,
+    user_id: uuid.UUID,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("users:manage"))],
+) -> None:
+    try:
+        await _resolve_org_scope(db, principal, org_id)
+    except NotFoundError:
+        await _audit_probe(db, request, org_id, "organization")
+        raise
+    membership = await db.scalar(
+        select(OrgUser).where(
+            OrgUser.organization_id == org_id,
+            OrgUser.user_id == user_id,
+            OrgUser.revoked_at.is_(None),
+        )
+    )
+    if membership is None:
+        raise NotFoundError()
+    membership.revoked_at = datetime.now(UTC)
+    await _audit_membership(db, request, "role.revoke", org_id, None, user_id)
+    await db.commit()
+
+
+# --- Store user management ------------------------------------------------
+@router.post("/stores/{store_id}/users", status_code=201)
+async def assign_store_role(
+    store_id: uuid.UUID,
+    payload: MembershipCreate,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("users:manage"))],
+) -> dict[str, Any]:
+    store = await db.get(Store, store_id)
+    if store is None:
+        raise NotFoundError()
+    if not await _has_store_scope(db, principal, store):
+        await _audit_probe(db, request, store.organization_id, "store", store_id=store_id)
+        raise NotFoundError()
+    role = await _resolve_role_for_scope(db, payload.role_code, RoleScope.store)
+    user = await db.get(User, payload.user_id)
+    if user is None:
+        raise NotFoundError()
+    existing = await db.scalar(
+        select(StoreUser.id).where(
+            StoreUser.store_id == store_id,
+            StoreUser.user_id == payload.user_id,
+            StoreUser.revoked_at.is_(None),
+        )
+    )
+    if existing is not None:
+        raise ConflictError(
+            "MEMBERSHIP_CONFLICT",
+            "User already has an active membership in this store",
+        )
+    membership = StoreUser(
+        id=uuid.uuid4(),
+        store_id=store_id,
+        user_id=payload.user_id,
+        role_id=role.id,
+    )
+    db.add(membership)
+    await _audit_membership(
+        db, request, "role.assign", store.organization_id, store_id, payload.user_id
+    )
+    await db.commit()
+    await db.refresh(membership)
+    return {
+        "membership_id": str(membership.id),
+        "store_id": str(store_id),
+        "user_id": str(payload.user_id),
+        "role_code": role.code,
+    }
+
+
+@router.patch("/stores/{store_id}/users/{user_id}")
+async def update_store_role(
+    store_id: uuid.UUID,
+    user_id: uuid.UUID,
+    payload: MembershipUpdate,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("users:manage"))],
+) -> dict[str, Any]:
+    store = await db.get(Store, store_id)
+    if store is None:
+        raise NotFoundError()
+    if not await _has_store_scope(db, principal, store):
+        await _audit_probe(db, request, store.organization_id, "store", store_id=store_id)
+        raise NotFoundError()
+    role = await _resolve_role_for_scope(db, payload.role_code, RoleScope.store)
+    membership = await db.scalar(
+        select(StoreUser).where(
+            StoreUser.store_id == store_id,
+            StoreUser.user_id == user_id,
+            StoreUser.revoked_at.is_(None),
+        )
+    )
+    if membership is None:
+        raise NotFoundError()
+    membership.role_id = role.id
+    await _audit_membership(db, request, "role.update", store.organization_id, store_id, user_id)
+    await db.commit()
+    await db.refresh(membership)
+    return {
+        "membership_id": str(membership.id),
+        "store_id": str(store_id),
+        "user_id": str(user_id),
+        "role_code": role.code,
+    }
+
+
+@router.delete("/stores/{store_id}/users/{user_id}", status_code=204)
+async def revoke_store_role(
+    store_id: uuid.UUID,
+    user_id: uuid.UUID,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    principal: Annotated[StaffPrincipal, Depends(require_permission("users:manage"))],
+) -> None:
+    store = await db.get(Store, store_id)
+    if store is None:
+        raise NotFoundError()
+    if not await _has_store_scope(db, principal, store):
+        await _audit_probe(db, request, store.organization_id, "store", store_id=store_id)
+        raise NotFoundError()
+    membership = await db.scalar(
+        select(StoreUser).where(
+            StoreUser.store_id == store_id,
+            StoreUser.user_id == user_id,
+            StoreUser.revoked_at.is_(None),
+        )
+    )
+    if membership is None:
+        raise NotFoundError()
+    membership.revoked_at = datetime.now(UTC)
+    await _audit_membership(db, request, "role.revoke", store.organization_id, store_id, user_id)
+    await db.commit()
