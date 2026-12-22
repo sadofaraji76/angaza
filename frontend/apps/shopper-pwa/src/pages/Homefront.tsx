@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { Link } from 'react-router-dom';
 import { useI18n } from '@angaza/shared/i18n';
 import { LanguageSwitch } from '../components/LanguageSwitch';

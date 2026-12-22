@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { sw } from './sw';
 import { en } from './en';
 
@@ -19,7 +20,7 @@ function resolve(d: any, p: string) {
   return p.split('.').reduce((a, k) => (a ? a[k] : undefined), d) ?? p;
 }
 
-export function I18nProvider({ children }: { children: React.ReactNode }) {
+export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => {
     const s = localStorage.getItem(KEY);
     if (s === 'sw' || s === 'en') return s;
