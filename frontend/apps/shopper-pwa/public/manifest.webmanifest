@@ -1,25 +1,20 @@
 {
-  "name": "Angaza — See Products. Shop Live.",
-  "short_name": "Angaza",
-  "description": "See the Shelf. Order Live. — Angaza lets customers walk inside your store from their phone (Swahili + English).",
-  "lang": "sw",
-  "start_url": "/",
-  "scope": "/",
+  "name": "ANGAZA — Tazama Bidhaa. Nunua Live.",
+  "short_name": "ANGAZA",
+  "description": "Live commerce ya Tanzania na China: ona rafu, agiza live, lipa kwa M-Pesa au dukani.",
+  "start_url": "/angaza/",
+  "scope": "/angaza/",
   "display": "standalone",
-  "background_color": "#0B1626",
-  "theme_color": "#0B1626",
+  "orientation": "portrait",
+  "background_color": "#FDFBF5",
+  "theme_color": "#066B3A",
+  "lang": "sw",
   "icons": [
     {
-      "src": "/icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "src": "/angaza/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }

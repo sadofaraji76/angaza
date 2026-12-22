@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ANGAZA — Tazama Bidhaa. Nunua Live.</title>
+<meta name="theme-color" content="#066B3A">
+<link rel="manifest" href="/angaza/manifest.webmanifest">
 <style>
 :root{
   --green:#066B3A;--green-dark:#044D29;--green-bright:#0A8A4B;--green-soft:#E6F6EE;
@@ -828,6 +830,9 @@ let state = {
   mImgIdx: 0,
   sfBannerIdx: 0,
   liveCam: 0,
+  livePinned: [],
+  operatorStoreId: null,
+  apiLoaded: false,
   cart: {}
 };
 
@@ -887,6 +892,7 @@ function parseRoute(){
   if(h.startsWith('#/directory')){
     return { name:'directory', market: h.includes('m=cn') ? 'cn' : 'tz' };
   }
+  if(h.startsWith('#/operator')){ return { name:'operator', storeId: h.includes('store=') ? decodeURIComponent(h.split('store=')[1].split('&')[0]) : STORES[0].id }; }
   if(h.startsWith('#/store/')){
     return { name:'store', id: h.replace('#/store/','').split('?')[0] };
   }
@@ -1169,7 +1175,7 @@ function renderStore(id){
   <div class="sf-top">
     <a href="#/directory?m=${st.market}">‹ ${x.home}</a>
     <span class="logo">ANGAZA</span>
-    <span class="safe">🔒 ${state.lang==='sw'?'Ulinzi wa malipo':state.lang==='zh'?'支付保障':'Secure pay'}</span>
+    <a href="#/operator?store=${st.id}" style="background:var(--gold);color:#12261C;padding:4px 9px;border-radius:999px;font-size:10.5px;font-weight:900">🎛️ Op</a>
   </div>
 
   <div class="sf-band">
@@ -1231,6 +1237,7 @@ function renderStore(id){
         <span style="color:var(--muted);font-weight:700">${st.shelves[state.liveCam % st.shelves.length][state.lang]}</span>
       </div>
       <div class="live-pins">
+        ${(state.livePinned||[]).map(p => { const pi = st.shelves[p.si]?.items[p.ii]; if(!pi) return ""; return `<div class="live-pin" style="border-color:var(--gold);background:var(--gold-soft)"><img src="${pi.img}" alt=""><span>📌 ${pi.n[state.lang]}</span><button onclick="window.addItem('${st.id}',${p.si},${p.ii})">+</button></div>`; }).join("")}
         ${st.shelves[state.liveCam % st.shelves.length].items.map((it,ii)=>`
           <div class="live-pin">
             <img src="${it.img}" alt="${it.n[state.lang]}">
@@ -1307,12 +1314,237 @@ function renderStore(id){
 
 let lastScrollY = 0;
 
+
+/* ===== ALL4_V1: WhatsApp + API + Operator Live Sync ===== */
+window.API_BASE = localStorage.getItem('angaza.apiBase') || 'http://127.0.0.1:8000';
+
+async function tryLoadStoresFromAPI(){
+  if (state.apiLoaded) return;
+  try {
+    const res = await fetch(window.API_BASE + '/api/v1/stores', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && Array.isArray(data.items) && data.items.length) {
+      data.items.forEach(remote => {
+        const local = STORES.find(s => s.id === remote.id);
+        if (local) {
+          local.rating = remote.rating ?? local.rating;
+          local.viewers = remote.viewers ?? local.viewers;
+          local.live = remote.live ?? local.live;
+          local.wholesale = remote.wholesale ?? local.wholesale;
+        }
+      });
+      state.apiLoaded = true;
+    }
+  } catch(e) {}
+}
+
+const STORE_PHONE = {
+  'mama-asha':'255712345678',
+  'duka-ujenzi':'255712345679',
+  'boutique-zara':'255712345680',
+  'jirani-market':'255712345681',
+  'pharmacy-plus':'255712345682',
+  'guangzhou-textiles':'255712345683',
+  'shenzhen-electronics':'255712345684',
+  'yiwu-home':'255712345685',
+  'foshan-hardware':'255712345686'
+};
+
+function buildWhatsAppOrder(storeId){
+  const st = getStore(storeId);
+  const phone = STORE_PHONE[storeId] || '255712345678';
+  const ord = 'ORD-' + (1000 + Math.floor(Math.random()*9000));
+  let lines = [];
+  let total = 0, qty = 0;
+  st.shelves.forEach((sh, si) => sh.items.forEach((it, ii) => {
+    const q = state.cart[storeId + '|' + si + '|' + ii] || 0;
+    if (q > 0) {
+      qty += q;
+      total += q * it.p;
+      const nm = it.n[state.lang] || it.n.sw;
+      const p = st.market === 'cn' ? ('¥' + it.cny + ' (TSh ' + fmt(it.p) + ')') : ('TSh ' + fmt(it.p));
+      lines.push('• ' + nm + ' ×' + q + ' = ' + p);
+    }
+  }));
+  if (!qty) return { qty: 0, text: '', url: '' };
+  const header = state.lang === 'zh'
+    ? ('🛒 新订单 ' + ord + '\n店铺: ' + st.name + '\n')
+    : state.lang === 'en'
+      ? ('🛒 New order ' + ord + '\nStore: ' + st.name + '\n')
+      : ('🛒 Oda mpya ' + ord + '\nDuka: ' + st.name + '\n');
+  const footer = state.lang === 'zh'
+    ? ('\n合计: ' + qty + ' 件 · TSh ' + fmt(total) + '\n请确认配送/自取。')
+    : state.lang === 'en'
+      ? ('\nTotal: ' + qty + ' items · TSh ' + fmt(total) + '\nPlease confirm delivery/pickup.')
+      : ('\nJumla: ' + qty + ' bidhaa · TSh ' + fmt(total) + '\nTafadhali thibitisha delivery/pickup.');
+  const text = header + lines.join('\n') + footer;
+  const url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text);
+  return { qty, total, ord, text, url };
+}
+
+window.placeOrder = function(storeId){
+  const c = cartFor(storeId);
+  if (!c.qty) { toast(t().emptyCart); return; }
+  const wa = buildWhatsAppOrder(storeId);
+  toast('✓ ' + t().orderOk + ' ' + wa.ord + ' · TSh ' + fmt(c.total));
+  if (wa.url) {
+    window.open(wa.url, '_blank');
+  }
+  Object.keys(state.cart).forEach(k => { if (k.startsWith(storeId + '|')) delete state.cart[k]; });
+  saveCart();
+  render(true);
+};
+
+/* ===== Live Sync (Operator <-> Shopper) ===== */
+let liveChannel = null;
+try { liveChannel = new BroadcastChannel('angaza-live'); } catch(e) {}
+
+function broadcastLive(storeId, payload){
+  const data = { storeId, ...payload, ts: Date.now() };
+  try { localStorage.setItem('angaza.live.' + storeId, JSON.stringify(data)); } catch(e){}
+  if (liveChannel) liveChannel.postMessage(data);
+}
+
+if (liveChannel) {
+  liveChannel.onmessage = (ev) => {
+    const msg = ev.data || {};
+    const r = parseRoute();
+    if (r.name === 'store' && r.id === msg.storeId) {
+      if (typeof msg.cam === 'number') { state.liveCam = msg.cam; state.shelf = msg.cam; state.selected = 0; }
+      if (Array.isArray(msg.pinned)) state.livePinned = msg.pinned;
+      render(true);
+    }
+  };
+}
+
+window.addEventListener('storage', (ev) => {
+  if (!ev.key || !ev.key.startsWith('angaza.live.')) return;
+  const storeId = ev.key.replace('angaza.live.', '');
+  const r = parseRoute();
+  if (r.name === 'store' && r.id === storeId && ev.newValue) {
+    try {
+      const msg = JSON.parse(ev.newValue);
+      if (typeof msg.cam === 'number') { state.liveCam = msg.cam; state.shelf = msg.cam; state.selected = 0; }
+      if (Array.isArray(msg.pinned)) state.livePinned = msg.pinned;
+      render(true);
+    } catch(e){}
+  }
+});
+
+window.operatorSetCam = function(storeId, camIdx){
+  state.liveCam = camIdx;
+  state.shelf = camIdx;
+  state.selected = 0;
+  broadcastLive(storeId, { cam: camIdx });
+  render(true);
+  toast('🎥 Camera ' + (camIdx + 1) + ' → Live');
+};
+
+window.operatorPinItem = function(storeId, camIdx, itemIdx){
+  const st = getStore(storeId);
+  const it = st.shelves[camIdx].items[itemIdx];
+  const list = Array.isArray(state.livePinned) ? [...state.livePinned] : [];
+  if (!list.find(x => x.si === camIdx && x.ii === itemIdx)) {
+    list.push({ si: camIdx, ii: itemIdx, name: it.n[state.lang] || it.n.sw, price: it.p, img: it.img });
+  }
+  state.livePinned = list;
+  broadcastLive(storeId, { cam: camIdx, pinned: list });
+  render(true);
+  toast('📌 Pin to Order: ' + (it.n[state.lang] || it.n.sw));
+};
+
+window.operatorClearPins = function(storeId){
+  state.livePinned = [];
+  broadcastLive(storeId, { pinned: [] });
+  render(true);
+  toast('🧹 Pins cleared');
+};
+
+function renderOperator(){
+  const st = getStore(state.operatorStoreId || STORES[0].id);
+  const camIdx = (state.liveCam || 0) % st.shelves.length;
+  const sh = st.shelves[camIdx];
+  const x = t();
+  return `
+  <div class="sf-top">
+    <a href="#/store/${st.id}">‹ ${x.home}</a>
+    <span class="logo">ANGAZA · OPERATOR</span>
+    <span class="safe">🎛️ LIVE</span>
+  </div>
+  <div class="dir" style="padding-top:14px">
+    <div class="dir-bar">
+      <div class="dir-back">🎛️</div>
+      <h1>${state.lang==='sw'?'Kituo cha Opereta':state.lang==='zh'?'操作台':'Operator Console'}</h1>
+    </div>
+    <label class="search" style="margin-bottom:10px">
+      <span>🏪</span>
+      <select style="border:0;outline:0;flex:1;font:inherit;background:transparent"
+        onchange="location.hash='#/operator?store='+this.value">
+        ${STORES.map(s => `<option value="${s.id}" ${s.id===st.id?'selected':''}>${s.name} (${s.market.toUpperCase()})</option>`).join('')}
+      </select>
+    </label>
+
+    <div class="live-box" style="margin:0 0 12px">
+      <div class="live-head">
+        <span class="live-pill"><i></i> LIVE</span>
+        <span>${st.name} · ${st.viewers || 234} ${x.liveViewers}</span>
+      </div>
+      <div class="live-stage">
+        <img src="${(st.banners && st.banners[camIdx % st.banners.length]) || IMG.shop[0]}" alt="cam">
+        <div class="live-scan">
+          <span class="live-scan-tag">${x.camPreset} ${camIdx + 1}: ${sh[state.lang]}</span>
+        </div>
+      </div>
+      <div class="live-cam-tabs">
+        ${st.shelves.map((s, i) => `
+          <button class="live-cam-tab ${i===camIdx?'on':''}" onclick="window.operatorSetCam('${st.id}',${i})">
+            ${x.camPreset} ${i+1} · ${s[state.lang]}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="sec-head" style="margin:12px 0 8px">
+      <h2>📌 ${x.pinTitle}</h2>
+      <button onclick="window.operatorClearPins('${st.id}')" style="font-size:11px;font-weight:800;color:var(--coral)">Clear</button>
+    </div>
+
+    <div class="shelf-grid" style="margin-bottom:14px">
+      ${sh.items.map((it, ii) => {
+        const isPinned = (state.livePinned||[]).some(p => p.si === camIdx && p.ii === ii);
+        return `
+          <div class="sitem ${isPinned?'on':''}">
+            <button class="plus" onclick="window.operatorPinItem('${st.id}',${camIdx},${ii})">📌</button>
+            <img src="${it.img}" alt="${it.n[state.lang]}">
+            <b>${it.n[state.lang]}</b>
+            <span>${shortPrice(st, it)}</span>
+          </div>`;
+      }).join('')}
+    </div>
+
+    <div class="pay-box" style="margin:0 0 14px">
+      <h3>${state.lang==='sw'?'Maelekezo ya Opereta':state.lang==='zh'?'操作说明':'Operator Notes'}</h3>
+      <p class="pay-note">
+        ${state.lang==='sw'
+          ? 'Bonyeza Camera 1/2/3 kubadilisha rafu live, kisha bonyeza 📌 kwenye bidhaa ili kuipachika (Pin to Order) kwenye simu ya mteja.'
+          : state.lang==='zh'
+            ? '点击 镜头 1/2/3 切换直播货架，再点商品上的 📌 即可 Pin to Order 到顾客手机。'
+            : 'Tap Camera 1/2/3 to switch live shelf, then tap 📌 on a product to Pin to Order on shopper phone.'}
+      </p>
+    </div>
+  </div>`;
+}
+
+tryLoadStoresFromAPI();
+
 function render(keepScroll){
   const r = parseRoute();
   const app = document.getElementById('app');
   if(keepScroll) lastScrollY = window.scrollY;
 
-  if(r.name === 'directory'){
+  if(r.name === 'operator'){ state.operatorStoreId = r.storeId; app.innerHTML = renderOperator(); }
+  else if(r.name === 'directory'){
     app.innerHTML = renderDirectory(r.market);
     updateDirectoryList(r.market);
   } else if(r.name === 'store'){
@@ -1400,6 +1632,13 @@ setInterval(()=>{
 window.addEventListener('hashchange', ()=>{ render(); });
 render();
 })();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/angaza/sw.js', { scope: '/angaza/' }).catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
