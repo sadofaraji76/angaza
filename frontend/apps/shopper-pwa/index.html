@@ -26,7 +26,7 @@ img{max-width:100%;display:block}
 .brand .star{color:var(--gold);font-size:22px}
 .hdr-right{display:flex;align-items:center;gap:8px}
 .lang{display:inline-flex;background:#fff;border-radius:999px;padding:3px}
-.lang button{padding:5px 10px;border-radius:999px;font-size:12px;font-weight:800;color:#4B5563}
+.lang button{padding:4px 8px;border-radius:999px;font-size:12px;font-weight:800;color:#4B5563}
 .lang button.on{background:var(--green);color:#fff}
 .loc{background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700}
 .search-wrap{margin-top:14px;position:relative;z-index:2}
@@ -609,6 +609,192 @@ const L = {
   }
 };
 
+
+L.zh = {
+  liveNow:'直播中：18家店', h1:'看货架。', h1b:'直播下单。',
+  sub:'坦桑尼亚和中国的店铺通过直播直接销售。',
+  enterLive:'立即进入直播',
+  trust:['优质商品','认证卖家','安全配送','快速客服'],
+  choose:'选择市场', tz:'坦桑尼亚本地', cn:'中国批发',
+  tzSub:'Kariakoo · Mwenge · Kinondoni', cnSub:'广州 · 义乌 · 深圳',
+  stores:'家店铺', enterTz:'进入坦桑尼亚', enterCn:'进入中国批发',
+  trending:'热销商品', seeAll:'查看全部 →',
+  searchHome:'搜索店铺、商品或国家...', searchDir:'搜索店铺、商品、城市...',
+  dirTz:'坦桑尼亚店铺', dirCn:'中国批发店铺', liveOnly:'仅直播',
+  storesCount:'店铺', liveWord:'直播', enter:'进入 →', offline:'未开播', jumla:'批发',
+  shelves:'店内货架', payWay:'选择支付方式',
+  payNote:'款项直接支付给店铺。ANGAZA不代管资金。',
+  chat:'联系', call:'致电店铺', order:'下单', cart:'购物车', discount:'今日特价',
+  home:'首页', storesNav:'店铺', liveNav:'直播', ordersNav:'订单', accountNav:'我的',
+  verified:'已认证', offer:'今日优惠', open:'营业中', stock:'库存',
+  emptyCart:'购物车为空——请先点击商品上的 +', orderOk:'订单已收到！',
+  notFound:'未找到店铺'
+};
+
+const ZH_STORES = {
+  'mama-asha':{
+    cat:'食品杂货', sub:'基础食品 · Kariakoo, Dar · 0.8 km',
+    hours:'营业至晚上8:00', fresh:'12分钟前更新货架', verified:'手机 + TIN',
+    stats:['订单完成率','回复时间','已认证'],
+    pays:['Lipa Namba','M-Pesa','Tigo Pesa','Airtel Money','店内自取'],
+    delivery:'店内自取或25–35分钟送达（费用按距离计算）。',
+    offer:'买25kg大米，1kg糖享批发价。',
+    shelves:['食用油货架','糖类货架','面粉与大米'],
+    items:[
+      ['葵花籽油 3L','食用油 1L','椰子油 500ml'],
+      ['白糖 1kg','白糖 2kg','天然蜂蜜 500g'],
+      ['大米 25kg','玉米粉 2kg','小麦粉 1kg']
+    ]
+  },
+  'duka-ujenzi':{
+    cat:'建材五金', sub:'建材与五金 · Mwenge, Dar · 1.5 km',
+    hours:'营业至下午6:30', fresh:'1小时前更新货架', verified:'执照 + TIN',
+    stats:['订单完成率','回复时间','店铺距离'],
+    pays:['M-Pesa','Airtel Money','Lipa Namba','店内自取'],
+    delivery:'大件货物配送需加收费用。店内自取免费。',
+    offer:'今日水泥20袋以上享9折优惠。',
+    shelves:['水泥与砖块','油漆与腻子','建筑工具'],
+    items:[
+      ['Twiga水泥 50kg','红砖 (100块)','建筑用沙 (车)'],
+      ['墙面漆 20L','墙面腻子 25kg','底漆 4L'],
+      ['大锤','5m卷尺','手锯']
+    ]
+  },
+  'boutique-zara':{
+    cat:'时尚服饰', sub:'服装与时尚 · Kinondoni, Dar · 2.1 km',
+    hours:'早上9:00开门', fresh:'昨天更新货架', verified:'手机 + BRELA',
+    stats:['订单完成率','回复时间','店铺距离'],
+    pays:['M-Pesa','Tigo Pesa','Lipa Namba','店内自取'],
+    delivery:'达累斯萨拉姆市区45分钟送达。店内自取免费。',
+    offer:'买2件以上服装享85折。',
+    shelves:['女装','鞋包配饰','男装时尚'],
+    items:[
+      ['Kitenge连衣裙','缎面衬衫','牛仔裙'],
+      ['女士高跟鞋','真皮手提包','晚宴凉鞋'],
+      ['Kitenge衬衫','牛仔长裤','皮鞋']
+    ]
+  },
+  'jirani-market':{
+    cat:'食品杂货', sub:'谷物与香料 · Kariakoo, Dar · 0.6 km',
+    hours:'营业至晚上9:00', fresh:'1小时前更新货架', verified:'手机 + TIN',
+    stats:['订单完成率','回复时间','店铺距离'],
+    pays:['M-Pesa','Tigo Pesa','Airtel Money','店内自取'],
+    delivery:'Kariakoo快速配送20–30分钟。',
+    offer:'1.5L饮用水6瓶装仅TSh 6,000。',
+    shelves:['谷物与大米','香料与茶叶','饮料与饮用水'],
+    items:[
+      ['Mbeya大米 25kg','芸豆 2kg','木豆 1kg'],
+      ['姜茶 250g','黑胡椒 200g','豆蔻 200g'],
+      ['1.5L饮用水(6瓶)','罗望子果汁 1L','汽水整箱(24瓶)']
+    ]
+  },
+  'pharmacy-plus':{
+    cat:'医药健康', sub:'药品与健康 · Kariakoo, Dar · 0.9 km',
+    hours:'24小时营业', fresh:'25分钟前更新货架', verified:'TFDA认证',
+    stats:['订单完成率','回复时间','店铺距离'],
+    pays:['M-Pesa','Tigo Pesa','Airtel Money','店内自取'],
+    delivery:'紧急药品15–25分钟送达。',
+    offer:'今日维生素C 1000mg享9折。',
+    shelves:['止痛药','维生素与免疫','急救用品'],
+    items:[
+      ['Panadol 500mg (10片)','布洛芬 400mg (10片)','头痛药'],
+      ['维生素C 1000mg (20片)','复合维生素 (30片)','锌片 20mg (14片)'],
+      ['创可贴 (20片)','皮肤软膏 30g','电子体温计']
+    ]
+  },
+  'guangzhou-textiles':{
+    cat:'时尚服饰', sub:'服装批发 · 广州, 中国 · 空运7–12天',
+    hours:'2小时内回复', fresh:'3小时前更新货架', verified:'公司 + 营业执照',
+    stats:['订单完成率','回复时间','买家保障'],
+    pays:['M-Pesa','Tigo Pesa','Airtel Money','ANGAZA担保交易'],
+    delivery:'空运7–12天，海运35–45天。款项托管至收货为止。',
+    offer:'50件以上起批，享更低批发价。',
+    shelves:['服装批发','蜡染布与制服','鞋类批发'],
+    items:[
+      ['纯棉T恤 (50件)','批发牛仔裤 (30条)','批发夹克 (20件)'],
+      ['Kitenge蜡染布 (20m)','校服 (50套)','童装 (50件)'],
+      ['运动鞋 (30双)','凉鞋 (50双)','工装靴 (40双)']
+    ]
+  },
+  'shenzhen-electronics':{
+    cat:'电子产品', sub:'电子配件 · 深圳, 中国 · 空运7–10天',
+    hours:'2小时内回复', fresh:'5小时前更新货架', verified:'公司 + 营业执照',
+    stats:['订单完成率','回复时间','买家保障'],
+    pays:['M-Pesa','Tigo Pesa','ANGAZA担保交易'],
+    delivery:'空运7–10天，全程物流追踪。',
+    offer:'20,000mAh充电宝批发优惠。',
+    shelves:['手机与配件','充电器与电池','音频与照明'],
+    items:[
+      ['20,000mAh充电宝 (20个)','手机钢化膜 (100张)','USB-C数据线 (100条)'],
+      ['65W快充头 (20个)','无线充电器 (15个)','AA电池 (100节)'],
+      ['蓝牙耳机 (20副)','12W LED灯泡 (50个)','蓝牙音箱 (10个)']
+    ]
+  },
+  'yiwu-home':{
+    cat:'家居日用', sub:'家居百货 · 义乌, 中国 · 海运35–45天',
+    hours:'3小时内回复', fresh:'昨天更新货架', verified:'公司 + 营业执照',
+    stats:['订单完成率','回复时间','买家保障'],
+    pays:['M-Pesa','Tigo Pesa','ANGAZA担保交易'],
+    delivery:'海运35–45天。空运需另加费用。',
+    offer:'10件套厨具批发特价。',
+    shelves:['厨房用具','家居装饰','文具用品'],
+    items:[
+      ['厨具10件套','厨房刀具 (50把)','茶杯 (100个)'],
+      ['挂钟 (20个)','装饰画框 (50个)','仿真花 (30束)'],
+      ['笔记本 (200本)','彩色笔套装 (100套)','书包 (30个)']
+    ]
+  },
+  'foshan-hardware':{
+    cat:'建材五金', sub:'建材供应 · 佛山, 中国 · 海运30–40天',
+    hours:'2小时内回复', fresh:'4小时前更新货架', verified:'公司 + 营业执照',
+    stats:['订单完成率','回复时间','买家保障'],
+    pays:['M-Pesa','Tigo Pesa','ANGAZA担保交易'],
+    delivery:'海运30–40天。支持整柜装箱。',
+    offer:'100根PVC管工厂直销价。',
+    shelves:['水泥与钢材','管道与配件','门窗五金'],
+    items:[
+      ['钢管 (50根)','钢钉 (100kg)','钢筋 (20根)'],
+      ['PVC管 (100根)','水龙头 (50个)','水阀 (50个)'],
+      ['木门 (10扇)','铝合金窗 (20扇)','合页门锁 (100套)']
+    ]
+  }
+};
+
+STORES.forEach(s => {
+  const z = ZH_STORES[s.id];
+  if (!z) return;
+  s.cat.zh = z.cat;
+  s.sub.zh = z.sub;
+  s.hours.zh = z.hours;
+  s.fresh.zh = z.fresh;
+  s.verified.zh = z.verified;
+  s.offer.zh = z.offer;
+  s.delivery.zh = z.delivery;
+  s.stats = s.stats.map((row, i) => [row[0], row[1], row[2], z.stats[i]]);
+  s.pays = s.pays.map((p, i) => {
+    const zhP = z.pays[i];
+    if (typeof p === 'string') return { sw: p, en: p, zh: zhP || p };
+    return { ...p, zh: zhP || p.en || p.sw };
+  });
+  s.shelves.forEach((sh, si) => {
+    sh.zh = z.shelves[si];
+    sh.items.forEach((it, ii) => {
+      it.n.zh = z.items[si][ii];
+    });
+  });
+});
+
+PRODUCTS_STRIP.forEach((p, i) => {
+  const zhNames = [
+    ['头戴耳机','蓝牙'],
+    ['智能手机','全新'],
+    ['运动鞋','正品'],
+    ['腕表','经典']
+  ];
+  p.n.zh = zhNames[i][0];
+  p.s.zh = zhNames[i][1];
+});
+
 let state = {
   lang: localStorage.getItem('angaza.lang') || 'sw',
   q: '',
@@ -735,7 +921,7 @@ window.decItem = function(storeId, si, ii){
 
 window.chatStore = function(id){
   const st = getStore(id);
-  toast(`💬 ${t().chat} ${st.name} (WhatsApp demo)`);
+  toast(`💬 ${t().chat} ${st.name} ${state.lang==='zh'?'（WhatsApp 演示）':'(WhatsApp demo)'}`);
 };
 
 window.callStore = function(id){
@@ -748,7 +934,7 @@ window.placeOrder = function(storeId){
   const c = cartFor(storeId);
   if(!c.qty){ toast(t().emptyCart); return; }
   const ord = 'ORD-' + (1000 + Math.floor(Math.random()*9000));
-  toast(`✓ ${t().orderOk} ${ord} · ${c.qty} ${state.lang==='sw'?'bidhaa':'items'} · TSh ${fmt(c.total)}`);
+  toast(`✓ ${t().orderOk} ${ord} · ${c.qty} ${state.lang==='sw'?'bidhaa':state.lang==='zh'?'件商品':'items'} · TSh ${fmt(c.total)}`);
   Object.keys(state.cart).forEach(k => { if(k.startsWith(storeId + '|')) delete state.cart[k]; });
   saveCart();
   render(true);
@@ -776,7 +962,7 @@ function updateDirectoryList(market){
   }
 
   if(list.length === 0){
-    box.innerHTML = `<div class="scard"><div class="sinfo"><b>${x.notFound}</b><small>${state.lang==='sw'?'Jaribu neno lingine.':'Try another word.'}</small></div></div>`;
+    box.innerHTML = `<div class="scard"><div class="sinfo"><b>${x.notFound}</b><small>${state.lang==='sw'?'Jaribu neno lingine.':state.lang==='zh'?'请换个关键词试试。':'Try another word.'}</small></div></div>`;
     return;
   }
 
@@ -817,6 +1003,7 @@ function renderHome(){
         <div class="lang">
           <button class="${state.lang==='sw'?'on':''}" onclick="setLang('sw')">SW</button>
           <button class="${state.lang==='en'?'on':''}" onclick="setLang('en')">EN</button>
+          <button class="${state.lang==='zh'?'on':''}" onclick="setLang('zh')">中文</button>
         </div>
         <span class="loc">🌍 Dar</span>
       </div>
@@ -951,7 +1138,7 @@ function renderStore(id){
   <div class="sf-top">
     <a href="#/directory?m=${st.market}">‹ ${x.home}</a>
     <span class="logo">ANGAZA</span>
-    <span class="safe">🔒 ${state.lang==='sw'?'Ulinzi wa malipo':'Secure pay'}</span>
+    <span class="safe">🔒 ${state.lang==='sw'?'Ulinzi wa malipo':state.lang==='zh'?'支付保障':'Secure pay'}</span>
   </div>
 
   <div class="sf-band">
@@ -964,7 +1151,7 @@ function renderStore(id){
     </div>
     <div class="sf-badges">
       <span class="gold">★ ${st.rating} / 5</span>
-      <span>${st.viewers || 234} ${state.lang==='sw'?'wateja':'customers'}</span>
+      <span>${st.viewers || 234} ${state.lang==='sw'?'wateja':state.lang==='zh'?'位顾客':'customers'}</span>
       <span class="${st.live?'live':'off'}">${st.live ? x.open : x.offline}</span>
       <span>🕗 ${st.hours[state.lang]}</span>
       <span>📦 ${st.fresh[state.lang]}</span>
@@ -980,7 +1167,7 @@ function renderStore(id){
   </div>
 
   <div class="sf-stats">
-    ${st.stats.map(s => `<div><b>${s[0]}</b><small>${state.lang==='sw'?s[1]:s[2]}</small></div>`).join('')}
+    ${st.stats.map(s => `<div><b>${s[0]}</b><small>${state.lang==='zh'&&s[3]?s[3]:(state.lang==='sw'?s[1]:s[2])}</small></div>`).join('')}
   </div>
 
   <div class="sf-actions">
@@ -1045,7 +1232,7 @@ function renderStore(id){
   <div class="cart-bar">
     <div>
       <small>${x.cart} · ${st.name}</small>
-      <b>${c.qty} ${state.lang==='sw'?'bidhaa':'items'} · TSh ${fmt(c.total)}</b>
+      <b>${c.qty} ${state.lang==='sw'?'bidhaa':state.lang==='zh'?'件商品':'items'} · TSh ${fmt(c.total)}</b>
     </div>
     <button class="cart-btn" onclick="window.placeOrder('${st.id}')">${x.order}</button>
   </div>`;
