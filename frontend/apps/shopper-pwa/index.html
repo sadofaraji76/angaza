@@ -202,6 +202,29 @@ img{max-width:100%;display:block}
 @keyframes shine{0%{left:-60%}100%{left:130%}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 .fu{animation:fadeUp .4s ease both}
+
+/* LIVE_PLAYER_V1 */
+.live-box{margin:14px 14px 0;background:#071E13;border-radius:18px;overflow:hidden;border:2px solid var(--gold);box-shadow:0 10px 26px rgba(0,0,0,.25);position:relative}
+.live-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(0,0,0,.45);color:#fff;font-size:11px;font-weight:800;gap:8px}
+.live-pill{display:inline-flex;align-items:center;gap:6px;background:var(--coral);padding:3px 9px;border-radius:999px;font-size:10px;font-weight:900;white-space:nowrap}
+.live-pill i{width:6px;height:6px;border-radius:50%;background:#fff;animation:pulse 1.2s infinite}
+.live-stage{height:168px;position:relative;overflow:hidden;background:#111}
+.live-stage img{width:100%;height:100%;object-fit:cover;transition:transform .6s ease,opacity .35s}
+.live-scan{position:absolute;inset:14px 22px;border:2px solid var(--gold);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.18);pointer-events:none;animation:scanBox 3.2s ease-in-out infinite}
+.live-scan-tag{position:absolute;top:-11px;left:8px;background:var(--gold);color:#12261C;font-size:9px;font-weight:900;padding:2px 7px;border-radius:5px;white-space:nowrap}
+.live-cam-tabs{display:flex;gap:6px;padding:8px 10px;background:#0A2E1D;overflow-x:auto;scrollbar-width:none}
+.live-cam-tabs::-webkit-scrollbar{display:none}
+.live-cam-tab{white-space:nowrap;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:#DDF3E7;font-size:11px;font-weight:800;border:1px solid rgba(255,255,255,.15)}
+.live-cam-tab.on{background:var(--gold);color:#12261C;border-color:var(--gold)}
+.live-pin-bar{padding:10px;background:#fff;border-top:1px solid var(--line)}
+.live-pin-title{font-size:11px;font-weight:900;color:var(--green);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.live-pins{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.live-pins::-webkit-scrollbar{display:none}
+.live-pin{flex:0 0 auto;display:flex;align-items:center;gap:6px;background:var(--green-soft);border:1.5px solid var(--green);border-radius:12px;padding:5px 8px;font-size:11px;font-weight:800;color:var(--green-dark)}
+.live-pin img{width:26px;height:26px;border-radius:6px;object-fit:cover}
+.live-pin button{background:var(--green);color:#fff;width:22px;height:22px;border-radius:50%;font-weight:900;font-size:13px;display:grid;place-items:center}
+@keyframes scanBox{0%,100%{transform:scale(1)}50%{transform:scale(1.03) translateY(-2px)}}
+
 </style>
 </head>
 <body>
@@ -586,7 +609,7 @@ const L = {
     home:'Nyumbani',storesNav:'Maduka',liveNav:'Live',ordersNav:'Oda',accountNav:'Akaunti',
     verified:'Imethibitishwa',offer:'OFA YA LEO',open:'Wazi sasa',stock:'Zipo',
     emptyCart:'Kapu ni tupu — gusa + kwenye bidhaa kwanza',orderOk:'Oda imepokelewa!',
-    notFound:'Hakuna duka lililopatikana'
+    notFound:'Hakuna duka lililopatikana',liveTitle:'LIVE · Rafu ya duka',liveViewers:'wanaotazama',camPreset:'Kamera',pinTitle:'Pin to Order · Bidhaa za live',pinBtn:'Weka kapuni'
   },
   en:{
     liveNow:'LIVE NOW: 18 stores',h1:'See the Shelf.',h1b:'Order Live.',
@@ -605,7 +628,7 @@ const L = {
     home:'Home',storesNav:'Stores',liveNav:'Live',ordersNav:'Orders',accountNav:'Account',
     verified:'Verified',offer:'TODAY’S OFFER',open:'Open now',stock:'In stock',
     emptyCart:'Cart is empty — tap + on a product first',orderOk:'Order received!',
-    notFound:'No stores found'
+    notFound:'No stores found',liveTitle:'LIVE · Store shelf',liveViewers:'watching',camPreset:'Camera',pinTitle:'Pin to Order · Live items',pinBtn:'Add to cart'
   }
 };
 
@@ -628,7 +651,7 @@ L.zh = {
   home:'首页', storesNav:'店铺', liveNav:'直播', ordersNav:'订单', accountNav:'我的',
   verified:'已认证', offer:'今日优惠', open:'营业中', stock:'库存',
   emptyCart:'购物车为空——请先点击商品上的 +', orderOk:'订单已收到！',
-  notFound:'未找到店铺'
+  notFound:'未找到店铺',liveTitle:'直播 · 店内货架',liveViewers:'人观看',camPreset:'镜头',pinTitle:'直播下单 · 正在展示',pinBtn:'加入购物车'
 };
 
 const ZH_STORES = {
@@ -804,6 +827,7 @@ let state = {
   heroIdx: 0,
   mImgIdx: 0,
   sfBannerIdx: 0,
+  liveCam: 0,
   cart: {}
 };
 
@@ -885,6 +909,13 @@ window.toggleLive = function(){
   state.liveOnly = !state.liveOnly;
   const r = parseRoute();
   if(r.name === 'directory') updateDirectoryList(r.market);
+};
+
+window.setLiveCam = function(storeId, si){
+  state.liveCam = si;
+  state.shelf = si;
+  state.selected = 0;
+  render(true);
 };
 
 window.setShelf = function(si){
@@ -1175,6 +1206,42 @@ function renderStore(id){
     <button class="btn-call" onclick="window.callStore('${st.id}')">📞 ${x.call}</button>
   </div>
 
+  
+  <div class="live-box">
+    <div class="live-head">
+      <span class="live-pill"><i></i> LIVE</span>
+      <span>${x.liveTitle} · 👁 ${st.viewers || 234} ${x.liveViewers}</span>
+    </div>
+    <div class="live-stage">
+      <img id="liveStageImg" src="${(st.banners && st.banners[state.liveCam % st.banners.length]) || IMG.shop[0]}" alt="Live shelf">
+      <div class="live-scan">
+        <span class="live-scan-tag">${x.camPreset} ${state.liveCam + 1}: ${st.shelves[state.liveCam % st.shelves.length][state.lang]}</span>
+      </div>
+    </div>
+    <div class="live-cam-tabs">
+      ${st.shelves.map((sh,i)=>`
+        <button class="live-cam-tab ${i===(state.liveCam % st.shelves.length)?'on':''}" onclick="window.setLiveCam('${st.id}',${i})">
+          ${x.camPreset} ${i+1} · ${sh[state.lang]}
+        </button>
+      `).join('')}
+    </div>
+    <div class="live-pin-bar">
+      <div class="live-pin-title">
+        <span>📌 ${x.pinTitle}</span>
+        <span style="color:var(--muted);font-weight:700">${st.shelves[state.liveCam % st.shelves.length][state.lang]}</span>
+      </div>
+      <div class="live-pins">
+        ${st.shelves[state.liveCam % st.shelves.length].items.map((it,ii)=>`
+          <div class="live-pin">
+            <img src="${it.img}" alt="${it.n[state.lang]}">
+            <span>${it.n[state.lang]}</span>
+            <button onclick="window.addItem('${st.id}',${state.liveCam % st.shelves.length},${ii})" aria-label="${x.pinBtn}">+</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  </div>
+
   <div class="feat">
     <span class="ribbon">${x.discount}</span>
     <img src="${item.img}" alt="${item.n[state.lang]}">
@@ -1253,6 +1320,7 @@ function render(keepScroll){
       state.shelf = 0;
       state.selected = 0;
       state.sfBannerIdx = 0;
+      state.liveCam = 0;
       state._lastStoreId = r.id;
     }
     app.innerHTML = renderStore(r.id);
@@ -1316,6 +1384,13 @@ setInterval(()=>{
         img.src = banners[state.sfBannerIdx];
         img.style.opacity = '1';
       }, 150);
+    }
+    const lvImg = document.getElementById('liveStageImg');
+    if(lvImg){
+      const camIdx = (state.liveCam || 0) % st.shelves.length;
+      const nextImg = (st.banners && st.banners[camIdx % st.banners.length]) || IMG.shop[camIdx % IMG.shop.length];
+      lvImg.style.opacity = '0.35';
+      setTimeout(()=>{ lvImg.src = nextImg; lvImg.style.opacity = '1'; }, 140);
     }
     const dots = document.querySelectorAll('.sf-banner .sf-cdots i');
     dots.forEach((d,i)=>d.classList.toggle('on', i === state.sfBannerIdx));
