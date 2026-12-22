@@ -845,6 +845,8 @@ let state = {
   orders: JSON.parse(localStorage.getItem("angaza.orders")||"[]"),
   stockOverride: JSON.parse(localStorage.getItem("angaza.stock")||"{}"),
   paymentMethod: "M-Pesa",
+  productsExtra: JSON.parse(localStorage.getItem("angaza.products_extra")||"{}"),
+  pickerFilter: "active",
   livePinned: [],
   operatorStoreId: null,
   apiLoaded: false,
@@ -1424,6 +1426,7 @@ function broadcastLive(storeId, payload){
   const data = { storeId, ...payload, ts: Date.now() };
   try { localStorage.setItem('angaza.live.' + storeId, JSON.stringify(data)); } catch(e){}
   if (liveChannel) liveChannel.postMessage(data);
+  try { if (typeof wsConn !== "undefined" && wsConn && wsConn.readyState === 1) wsConn.send(JSON.stringify({ cam: payload.cam, pinned: payload.pinned })); } catch(e){}
 }
 
 if (liveChannel) {
@@ -1721,6 +1724,8 @@ function renderAccount(){
       <b>PDPA / Data</b>
       <button class="chip" style="margin-top:8px;color:var(--coral)" onclick="window.clearAllData()">🗑️ Clear local data</button>
       <button class="chip" style="margin-top:8px" onclick="window.lockStaff()">🔒 Lock Staff</button>
+      <button class="chip" style="margin-top:8px" onclick="window.testApi()">🔌 Test API</button>
+      <button class="chip" style="margin-top:8px;background:var(--gold);color:#12261C;border-color:var(--gold)" onclick="window.installPWA()">📲 Install PWA</button>
     </div>
   </div>`;
 }
@@ -1844,6 +1849,132 @@ window.shareOrder = function(id){
   }
 };
 
+/* SOFTWARE_V2B */
+function renderAdminV2(){
+  const st = STORES[0];
+  const baseStock = st.shelves[0].items.map((it,ii)=>{
+    const cur = stockOf(st.id,0,ii,it.stock||10);
+    return { ii, name: it.n[state.lang]||it.n.sw, price: it.p, stock: cur };
+  });
+  const extras = state.productsExtra[st.id] || [];
+  return `<div class="dir"><div class="dir-bar"><a class="dir-back" href="#/">←</a><h1>Store Admin</h1></div>
+    <div class="slist">
+      <div class="scard" style="display:block">
+        <b>${st.name}</b>
+        <small>Badilisha stock na bei</small>
+        ${baseStock.map(r=>`<div style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12.5px">
+          <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.name}</span>
+          <input type="number" value="${r.price}" onchange="window.adminPrice('${st.id}',${r.ii},this.value)" style="width:78px;border:1.5px solid var(--line);border-radius:8px;padding:5px 6px;font:inherit;text-align:right">
+          <input type="number" value="${r.stock}" onchange="window.adminStock('${st.id}',${r.ii},this.value)" style="width:56px;border:1.5px solid var(--line);border-radius:8px;padding:5px 6px;font:inherit;text-align:right">
+        </div>`).join('')}
+      </div>
+      <div class="scard" style="display:block">
+        <b>Ongeza bidhaa</b>
+        <div style="display:grid;gap:6px;margin-top:8px">
+          <input id="npName" placeholder="Jina la bidhaa" style="border:1.5px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit">
+          <div style="display:flex;gap:6px">
+            <input id="npPrice" type="number" placeholder="Bei (TSh)" style="flex:1;border:1.5px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit">
+            <input id="npStock" type="number" placeholder="Stock" value="10" style="width:90px;border:1.5px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit">
+          </div>
+          <button class="cart-btn" style="padding:10px" onclick="window.adminAdd('${st.id}')">+ Ongeza</button>
+        </div>
+      </div>
+      <div class="scard" style="display:block">
+        <b>Zilizoongezwa</b>
+        <small>${extras.length} items</small>
+        ${extras.map(e=>`<div style="font-size:12px;margin-top:4px">• ${e.name} · TSh ${fmt(e.price)} · stock ${e.stock}</div>`).join('')}
+      </div>
+      <div class="scard"><a href="#/picker" style="font-weight:900;color:var(--green)">📦 Picker Dashboard →</a></div>
+      <div class="scard"><button class="chip" onclick="window.lockStaff()">🔒 Lock Staff</button></div>
+    </div></div>`;
+}
+
+window.adminPrice = function(storeId, ii, v){
+  const st = getStore(storeId);
+  const price = Math.max(0, parseInt(v||'0',10) || 0);
+  st.shelves[0].items[ii].p = price;
+  toast('💰 ' + price);
+};
+window.adminStock = function(storeId, ii, v){
+  const stock = Math.max(0, parseInt(v||'0',10) || 0);
+  state.stockOverride[storeId+'|0|'+ii] = stock;
+  saveStock();
+  toast('📦 ' + stock);
+};
+window.adminAdd = function(storeId){
+  const nameEl = document.getElementById('npName');
+  const priceEl = document.getElementById('npPrice');
+  const stockEl = document.getElementById('npStock');
+  const name = (nameEl && nameEl.value || '').trim();
+  const price = parseInt((priceEl && priceEl.value) || '0', 10) || 0;
+  const stock = parseInt((stockEl && stockEl.value) || '10', 10) || 10;
+  if(!name || price<=0){ toast('⚠️ Jaza jina na bei'); return; }
+  const st = getStore(storeId);
+  const newItem = { n:{sw:name,en:name,zh:name}, p:price, old:0, img:IMG.shop[0], stock };
+  st.shelves[0].items.push(newItem);
+  const extras = state.productsExtra[storeId] || [];
+  extras.push({ name, price, stock });
+  state.productsExtra[storeId] = extras;
+  localStorage.setItem('angaza.products_extra', JSON.stringify(state.productsExtra));
+  toast('✓ ' + name);
+  render(true);
+};
+
+function renderPickerV2(){
+  const f = state.pickerFilter || 'active';
+  let list = state.orders;
+  if(f==='active') list = list.filter(o=>o.status!=='completed' && o.status!=='cancelled');
+  else if(f==='packing') list = list.filter(o=>o.status==='packing');
+  else if(f==='ready') list = list.filter(o=>o.status==='ready');
+  else if(f==='done') list = list.filter(o=>o.status==='completed');
+  return `<div class="dir"><div class="dir-bar"><a class="dir-back" href="#/">←</a><h1>Picker</h1></div>
+    <div class="chips">
+      <button class="chip ${f==='active'?'on':''}" onclick="window.pickerFilter('active')">Active</button>
+      <button class="chip ${f==='packing'?'on':''}" onclick="window.pickerFilter('packing')">📦 Packing</button>
+      <button class="chip ${f==='ready'?'on':''}" onclick="window.pickerFilter('ready')">✅ Ready</button>
+      <button class="chip ${f==='done'?'on':''}" onclick="window.pickerFilter('done')">🏁 Done</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">${list.length} orders</div>
+    <div class="slist">${list.length===0?`<div class="scard"><div class="sinfo"><b>Hakuna kazi</b></div></div>`:
+      list.map(o=>`<div class="scard" style="display:block">
+        <div style="display:flex;justify-content:space-between"><b><a href="#/order/${o.id}" style="color:var(--green)">${o.id}</a></b><span class="jumla">${statusLabel(o.status)}</span></div>
+        <small>${o.storeName} · TSh ${fmt(o.total)}</small>
+        <div style="font-size:11.5px;margin-top:4px">${o.items.map(i=>i.name+' ×'+i.qty).join(', ')}</div>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+          ${o.status==='confirmed'?`<button class="chip on" onclick="window.setOrderStatus('${o.id}','packing')">📦 Start</button>`:''}
+          ${o.status==='packing'?`<button class="chip on" onclick="window.setOrderStatus('${o.id}','ready')">✅ Ready</button>`:''}
+          ${o.status==='ready'?`<button class="chip on" onclick="window.setOrderStatus('${o.id}','completed')">🏁 Complete</button>`:''}
+        </div>
+      </div>`).join('')}</div></div>`;
+}
+
+window.pickerFilter = function(f){ state.pickerFilter = f; render(true); };
+
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredInstall = e; });
+window.installPWA = async function(){
+  if(deferredInstall){
+    deferredInstall.prompt();
+    const r = await deferredInstall.userChoice.catch(()=>null);
+    deferredInstall = null;
+    toast(r && r.outcome === 'accepted' ? '✓ Installed' : 'Install dismissed');
+  } else {
+    toast('Use Chrome menu → Add to Home screen');
+  }
+};
+window.testApi = async function(){
+  const base = localStorage.getItem('angaza.apiBase') || 'http://127.0.0.1:8000';
+  toast('Testing ' + base + ' ...');
+  try {
+    const res = await fetch(base + '/api/v1/health', { cache: 'no-store' });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    await res.json();
+    toast('✅ API OK');
+  } catch(e){
+    toast('❌ API: ' + (e.message || 'failed'));
+  }
+};
+
 function render(keepScroll){
   const r = parseRoute();
   const app = document.getElementById('app');
@@ -1857,8 +1988,8 @@ function render(keepScroll){
 
   if(r.name === 'order'){ app.innerHTML = renderOrderDetail(r.id); }
   else if(r.name === 'orders'){ app.innerHTML = renderOrders(); }
-  else if(r.name === 'picker'){ app.innerHTML = renderPicker(); }
-  else if(r.name === 'admin'){ app.innerHTML = renderAdmin(); }
+  else if(r.name === 'picker'){ app.innerHTML = renderPickerV2(); }
+  else if(r.name === 'admin'){ app.innerHTML = renderAdminV2(); }
   else if(r.name === 'account'){ app.innerHTML = renderAccount(); }
   else if(r.name === 'operator'){ state.operatorStoreId = r.storeId; app.innerHTML = renderOperator(); }
   else if(r.name === 'directory'){
