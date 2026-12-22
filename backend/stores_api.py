@@ -1,20 +1,16 @@
-import sqlite3, json, random, asyncio
+import sqlite3, json, random
 from pathlib import Path
+from datetime import datetime, timezone
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 DB = Path(__file__).parent / "angaza.db"
-
-app = FastAPI(title="ANGAZA Full API", version="2.0.0")
-app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
-)
+app = FastAPI(title="ANGAZA Full API", version="3.0.0")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 def conn():
-    c = sqlite3.connect(DB)
-    c.row_factory = sqlite3.Row
-    return c
+    c = sqlite3.connect(DB); c.row_factory = sqlite3.Row; return c
 
 def init_db():
     c = conn()
@@ -50,31 +46,44 @@ def init_db():
           ("foshan-hardware","cn","FB","Foshan Build Co","Foshan","Ujenzi","Construction","建材五金",4.7,210,1,1,"255712345686"),
         ]
         c.executemany("INSERT INTO stores VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", seeds)
-        sample_prods = [
+        prods = [
           ("mama-asha",0,"Mafuta ya Alizeti 3L","Sunflower Oil 3L","葵花籽油 3L",19500,0,22,""),
-          ("mama-asha",0,"Mafuta ya Kupikia 1L","Cooking Oil 1L","食用油 1L",6500,0,40,""),
           ("mama-asha",1,"Sukari 1kg","Sugar 1kg","白糖 1kg",3200,0,60,""),
+          ("duka-ujenzi",0,"Saruji ya Twiga 50kg","Twiga Cement 50kg","Twiga水泥 50kg",18500,0,120,""),
+          ("boutique-zara",0,"Gauni la kitenge","Kitenge Dress","Kitenge连衣裙",45000,0,12,""),
+          ("jirani-market",0,"Mchele wa Mbeya 25kg","Mbeya Rice 25kg","Mbeya大米 25kg",60000,0,20,""),
+          ("pharmacy-plus",0,"Panadol 500mg (10)","Panadol 500mg (10)","Panadol 500mg (10片)",3000,0,80,""),
           ("guangzhou-textiles",0,"T-shirt za pamba (50)","Cotton T-Shirts (50)","纯棉T恤 (50件)",43200,120,50,""),
           ("shenzhen-electronics",0,"Power bank 20,000mAh (20)","Power Bank 20,000mAh (20)","20,000mAh充电宝 (20个)",32400,90,30,""),
+          ("yiwu-home",0,"Seti ya sufuria (10)","Cookware Set (10)","厨具10件套",54000,150,20,""),
+          ("foshan-hardware",0,"PVC pipes (100)","PVC Pipes (100)","PVC管 (100根)",46800,130,30,""),
         ]
-        c.executemany(
-          "INSERT INTO products (store_id,shelf_idx,name_sw,name_en,name_zh,price,cny,stock,img) VALUES (?,?,?,?,?,?,?,?,?)",
-          sample_prods
-        )
+        c.executemany("INSERT INTO products (store_id,shelf_idx,name_sw,name_en,name_zh,price,cny,stock,img) VALUES (?,?,?,?,?,?,?,?,?)", prods)
     c.commit(); c.close()
 
 init_db()
 
-class OrderIn(BaseModel):
+class OrderItem(BaseModel):
     store_id: str
     items: list
     total: int
     payment: str
     phone: str = ""
 
+class ProductIn(BaseModel):
+    store_id: str
+    shelf_idx: int = 0
+    name_sw: str
+    name_en: str = ""
+    name_zh: str = ""
+    price: int
+    cny: int = 0
+    stock: int = 10
+    img: str = ""
+
 @app.get("/api/v1/health")
 def health():
-    return {"status": "ok", "db": str(DB)}
+    return {"status": "ok", "time": datetime.now(timezone.utc).isoformat()}
 
 @app.get("/api/v1/stores")
 def list_stores(market: str | None = None, live: bool | None = None, q: str | None = None):
@@ -82,8 +91,7 @@ def list_stores(market: str | None = None, live: bool | None = None, q: str | No
     sql = "SELECT * FROM stores WHERE 1=1"; args = []
     if market in ("tz","cn"): sql += " AND market=?"; args.append(market)
     if live is not None: sql += " AND live=?"; args.append(1 if live else 0)
-    rows = [dict(r) for r in c.execute(sql, args).fetchall()]
-    c.close()
+    rows = [dict(r) for r in c.execute(sql, args).fetchall()]; c.close()
     if q:
         ql = q.lower()
         rows = [s for s in rows if ql in (s["name"]+" "+s["city"]+" "+s["cat_sw"]+" "+s["cat_en"]).lower()]
@@ -98,6 +106,51 @@ def get_store(store_id: str):
     c.close()
     return {"store": dict(st), "products": prods}
 
+@app.post("/api/v1/products")
+def add_product(p: ProductIn):
+    c = conn()
+    cur = c.execute(
+      "INSERT INTO products (store_id,shelf_idx,name_sw,name_en,name_zh,price,cny,stock,img) VALUES (?,?,?,?,?,?,?,?,?)",
+      (p.store_id, p.shelf_idx, p.name_sw, p.name_en or p.name_sw, p.name_zh or p.name_sw, p.price, p.cny, p.stock, p.img)
+    )
+    c.commit(); pid = cur.lastrowid; c.close()
+    return {"id": pid, "ok": True}
+
+@app.patch("/api/v1/products/{pid}")
+def update_product(pid: int, price: int | None = None, stock: int | None = None):
+    c = conn()
+    if price is not None: c.execute("UPDATE products SET price=? WHERE id=?", (price, pid))
+    if stock is not None: c.execute("UPDATE products SET stock=? WHERE id=?", (stock, pid))
+    c.commit(); c.close()
+    return {"ok": True}
+
+@app.patch("/api/v1/stores/{store_id}/live")
+def toggle_live(store_id: str, live: int = 1):
+    c = conn()
+    c.execute("UPDATE stores SET live=? WHERE id=?", (1 if live else 0, store_id))
+    c.commit(); c.close()
+    return {"store_id": store_id, "live": bool(live)}
+
+@app.post("/api/v1/orders")
+def create_order(o: OrderItem):
+    c = conn()
+    for it in o.items:
+        sid = it.get("store_id", o.store_id)
+        if it.get("pid"):
+            row = c.execute("SELECT stock FROM products WHERE id=?", (it["pid"],)).fetchone()
+            if row and row["stock"] < it.get("qty",1):
+                c.close(); raise HTTPException(409, f"out_of_stock:{it.get('name','')}")
+            if row:
+                c.execute("UPDATE products SET stock=MAX(0, stock-?) WHERE id=?", (it.get("qty",1), it["pid"]))
+    oid = "ORD-" + str(random.randint(1000, 9999))
+    now = datetime.now(timezone.utc).isoformat()
+    c.execute(
+      "INSERT INTO orders (id,store_id,items_json,total,payment,phone,status,created_at) VALUES (?,?,?,?,?,?,?,?)",
+      (oid, o.store_id, json.dumps(o.items), o.total, o.payment, o.phone, "confirmed", now)
+    )
+    c.commit(); c.close()
+    return {"id": oid, "status": "confirmed", "created_at": now}
+
 @app.get("/api/v1/orders")
 def list_orders(store_id: str | None = None, status: str | None = None):
     c = conn()
@@ -109,18 +162,13 @@ def list_orders(store_id: str | None = None, status: str | None = None):
     for r in rows: r["items"] = json.loads(r.pop("items_json"))
     return {"count": len(rows), "items": rows}
 
-@app.post("/api/v1/orders")
-def create_order(o: OrderIn):
-    oid = "ORD-" + str(random.randint(1000, 9999))
-    from datetime import datetime, timezone
-    now = datetime.now(timezone.utc).isoformat()
+@app.get("/api/v1/orders/{order_id}")
+def get_order(order_id: str):
     c = conn()
-    c.execute(
-      "INSERT INTO orders (id,store_id,items_json,total,payment,phone,status,created_at) VALUES (?,?,?,?,?,?,?,?)",
-      (oid, o.store_id, json.dumps(o.items), o.total, o.payment, o.phone, "confirmed", now)
-    )
-    c.commit(); c.close()
-    return {"id": oid, "status": "confirmed", "created_at": now}
+    r = c.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone()
+    c.close()
+    if not r: raise HTTPException(404, "not_found")
+    d = dict(r); d["items"] = json.loads(d.pop("items_json")); return d
 
 @app.patch("/api/v1/orders/{order_id}")
 def update_order(order_id: str, status: str):
@@ -131,26 +179,9 @@ def update_order(order_id: str, status: str):
     c.commit(); c.close()
     return {"id": order_id, "status": status}
 
-@app.get("/api/v1/products/{store_id}")
-def store_products(store_id: str):
-    c = conn()
-    rows = [dict(r) for r in c.execute("SELECT * FROM products WHERE store_id=?", (store_id,)).fetchall()]
-    c.close()
-    return {"items": rows}
-
-@app.patch("/api/v1/products/{pid}")
-def update_product(pid: int, price: int | None = None, stock: int | None = None):
-    c = conn()
-    if price is not None: c.execute("UPDATE products SET price=? WHERE id=?", (price, pid))
-    if stock is not None: c.execute("UPDATE products SET stock=? WHERE id=?", (stock, pid))
-    c.commit(); c.close()
-    return {"ok": True}
-
-# WebSocket live sync
 class Hub:
     def __init__(self): self.rooms = {}
-    async def join(self, sid, ws):
-        self.rooms.setdefault(sid, set()).add(ws)
+    async def join(self, sid, ws): self.rooms.setdefault(sid, set()).add(ws)
     def leave(self, sid, ws):
         if sid in self.rooms: self.rooms[sid].discard(ws)
     async def broadcast(self, sid, msg):
@@ -162,8 +193,7 @@ hub = Hub()
 
 @app.websocket("/api/v1/ws/live/{store_id}")
 async def ws_live(ws: WebSocket, store_id: str):
-    await ws.accept()
-    await hub.join(store_id, ws)
+    await ws.accept(); await hub.join(store_id, ws)
     try:
         while True:
             data = await ws.receive_json()

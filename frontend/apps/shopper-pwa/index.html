@@ -227,6 +227,18 @@ img{max-width:100%;display:block}
 .live-pin button{background:var(--green);color:#fff;width:22px;height:22px;border-radius:50%;font-weight:900;font-size:13px;display:grid;place-items:center}
 @keyframes scanBox{0%,100%{transform:scale(1)}50%{transform:scale(1.03) translateY(-2px)}}
 
+
+/* SOFTWARE_V2A */
+.tl{display:flex;flex-direction:column;margin-top:12px}
+.tl-row{display:flex;gap:10px;align-items:flex-start;position:relative;padding-bottom:16px}
+.tl-row:last-child{padding-bottom:0}
+.tl-dot{width:16px;height:16px;border-radius:50%;background:var(--line);flex:none;position:relative;z-index:2;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+.tl-row.done .tl-dot{background:var(--green);box-shadow:0 0 0 2px var(--green)}
+.tl-row:not(:last-child)::before{content:"";position:absolute;left:7px;top:16px;bottom:0;width:2px;background:var(--line)}
+.tl-row.done:not(:last-child)::before{background:var(--green)}
+.tl-label{font-size:13px;font-weight:800}
+.tl-sub{font-size:11px;color:var(--muted)}
+
 </style>
 </head>
 <body>
@@ -895,6 +907,7 @@ function parseRoute(){
   if(h.startsWith('#/directory')){
     return { name:'directory', market: h.includes('m=cn') ? 'cn' : 'tz' };
   }
+  if(h.startsWith('#/order/')) return {name:'order', id: h.replace('#/order/','').split('?')[0]};
   if(h.startsWith('#/orders')) return {name:'orders'};
   if(h.startsWith('#/picker')) return {name:'picker'};
   if(h.startsWith('#/admin')) return {name:'admin'};
@@ -1625,13 +1638,14 @@ function renderOrders(){
     <div class="slist">${state.orders.map(o=>`
       <div class="scard" style="display:block">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <b>${o.id} · ${o.storeName}</b>
+          <b><a href="#/order/${o.id}" style="color:var(--green);text-decoration:underline">${o.id}</a> · ${o.storeName}</b>
           <span class="jumla">${statusLabel(o.status)}</span>
         </div>
         <small style="color:var(--muted);font-size:11.5px">${o.items.length} ${state.lang==='sw'?'bidhaa':state.lang==='zh'?'件商品':'items'} · ${o.payment} · TSh ${fmt(o.total)}</small>
         <div style="font-size:11.5px;margin-top:6px;color:var(--ink)">
           ${o.items.map(i=>'• '+i.name+' ×'+i.qty).join('<br>')}
         </div>
+        <div style="margin-top:6px"><a href="#/order/${o.id}" style="font-size:12px;font-weight:900;color:var(--green)">🧾 ${state.lang==='sw'?'Angalia oda':state.lang==='zh'?'查看订单':'View order'} →</a></div>
         <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
           ${o.status==='confirmed'? `<button class="chip" onclick="window.setOrderStatus('${o.id}','packing')">📦 Packing</button>`:''}
           ${o.status==='packing'? `<button class="chip" onclick="window.setOrderStatus('${o.id}','ready')">✅ Ready</button>`:''}
@@ -1706,6 +1720,7 @@ function renderAccount(){
     <div class="scard" style="display:block">
       <b>PDPA / Data</b>
       <button class="chip" style="margin-top:8px;color:var(--coral)" onclick="window.clearAllData()">🗑️ Clear local data</button>
+      <button class="chip" style="margin-top:8px" onclick="window.lockStaff()">🔒 Lock Staff</button>
     </div>
   </div>`;
 }
@@ -1731,12 +1746,117 @@ function connectWS(storeId){
   } catch(e){}
 }
 
+
+/* ===== SOFTWARE_V2A: PIN Gate + Order Detail ===== */
+function renderPinGate(){
+  return `<div class="dir" style="padding-top:40px">
+    <div class="dir-bar"><a class="dir-back" href="#/">←</a><h1>Staff Access</h1></div>
+    <div class="scard" style="display:block;text-align:center;padding:22px">
+      <div style="font-size:40px">🔐</div>
+      <b style="display:block;margin:8px 0 4px;font-size:16px">${state.lang==='sw'?'Weka PIN ya wafanyakazi':state.lang==='zh'?'输入员工PIN':'Enter staff PIN'}</b>
+      <small style="color:var(--muted)">Demo PIN: 2468</small>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
+        onkeydown="if(event.key==='Enter')window.checkPin()"
+        style="width:130px;text-align:center;letter-spacing:8px;font-size:20px;font-weight:900;margin:14px auto 10px;display:block;border:2px solid var(--green);border-radius:12px;padding:8px">
+      <button class="cart-btn" style="width:100%;padding:12px" onclick="window.checkPin()">${state.lang==='sw'?'Ingia':'Unlock'}</button>
+    </div>
+  </div>`;
+}
+
+window.checkPin = function(){
+  const el = document.getElementById('pinInput');
+  const val = (el && el.value || '').trim();
+  if(val === '2468'){
+    sessionStorage.setItem('angaza.staff', '1');
+    toast('🔓 Staff unlocked');
+    render();
+  } else {
+    toast('❌ PIN si sahihi (2468)');
+    if(el){ el.value = ''; el.focus(); }
+  }
+};
+
+window.lockStaff = function(){
+  sessionStorage.removeItem('angaza.staff');
+  toast('🔒 Staff locked');
+  render();
+};
+
+function renderOrderDetail(id){
+  const o = state.orders.find(x => x.id === id);
+  if(!o){
+    return `<div class="dir"><div class="dir-bar"><a class="dir-back" href="#/orders">←</a><h1>${id}</h1></div>
+      <div class="scard"><div class="sinfo"><b>${state.lang==='sw'?'Oda haipatikani':state.lang==='zh'?'未找到订单':'Order not found'}</b></div></div></div>`;
+  }
+  const steps = ['confirmed','packing','ready','completed'];
+  const idx = steps.indexOf(o.status);
+  const cancelled = o.status === 'cancelled';
+  const timeline = steps.map((s,i)=>`
+    <div class="tl-row ${(!cancelled && i<=idx)?'done':''}">
+      <span class="tl-dot"></span>
+      <div><div class="tl-label">${statusLabel(s)}</div><div class="tl-sub">${i<=idx?'✓':'—'}</div></div>
+    </div>`).join('');
+  return `<div class="dir"><div class="dir-bar"><a class="dir-back" href="#/orders">←</a><h1>🧾 ${o.id}</h1></div>
+    <div class="scard" style="display:block">
+      <b>${o.storeName}</b>
+      <small>${new Date(o.createdAt).toLocaleString()} · ${o.payment}</small>
+      <div class="tl">${timeline}</div>
+      ${cancelled?`<div style="margin-top:8px;color:var(--coral);font-weight:900">✕ ${statusLabel('cancelled')}</div>`:''}
+    </div>
+    <div class="scard" style="display:block">
+      ${o.items.map(i=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0"><span>${i.name} ×${i.qty}</span><b>TSh ${fmt(i.total)}</b></div>`).join('')}
+      <div style="border-top:1px dashed var(--line);margin-top:6px;padding-top:8px;display:flex;justify-content:space-between">
+        <b>Total</b><b style="color:var(--green)">TSh ${fmt(o.total)}</b>
+      </div>
+      ${o.phone?`<small style="display:block;margin-top:6px">📱 ${o.phone}</small>`:''}
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <button class="chip on" onclick="window.copyOrder('${o.id}')">⧉ ${state.lang==='sw'?'Nakili':state.lang==='zh'?'复制':'Copy'}</button>
+      <button class="chip" onclick="window.shareOrder('${o.id}')">📤 Share</button>
+    </div>
+  </div>`;
+}
+
+function orderText(o){
+  return o.id + ' · ' + o.storeName + '\n' + o.items.map(i=>'• '+i.name+' ×'+i.qty+' = TSh '+fmt(i.total)).join('\n') +
+    '\nTotal: TSh ' + fmt(o.total) + '\nStatus: ' + statusLabel(o.status) + (o.phone?'\n📱 '+o.phone:'');
+}
+
+window.copyOrder = function(id){
+  const o = state.orders.find(x=>x.id===id); if(!o) return;
+  const txt = orderText(o);
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast('⧉ Order copied')).catch(()=>toast('Copy imeshindikana'));
+  } else {
+    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('⧉ Order copied'); }catch(e){ toast('Copy imeshindikana'); }
+    ta.remove();
+  }
+};
+
+window.shareOrder = function(id){
+  const o = state.orders.find(x=>x.id===id); if(!o) return;
+  const txt = orderText(o);
+  if(navigator.share){
+    navigator.share({ title: o.id, text: txt }).catch(()=>{});
+  } else {
+    window.copyOrder(id);
+  }
+};
+
 function render(keepScroll){
   const r = parseRoute();
   const app = document.getElementById('app');
   if(keepScroll) lastScrollY = window.scrollY;
 
-  if(r.name === 'orders'){ app.innerHTML = renderOrders(); }
+  if(['admin','picker','operator'].includes(r.name) && sessionStorage.getItem('angaza.staff') !== '1'){
+    app.innerHTML = renderPinGate();
+    if(!keepScroll) window.scrollTo(0,0);
+    return;
+  }
+
+  if(r.name === 'order'){ app.innerHTML = renderOrderDetail(r.id); }
+  else if(r.name === 'orders'){ app.innerHTML = renderOrders(); }
   else if(r.name === 'picker'){ app.innerHTML = renderPicker(); }
   else if(r.name === 'admin'){ app.innerHTML = renderAdmin(); }
   else if(r.name === 'account'){ app.innerHTML = renderAccount(); }
