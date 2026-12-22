@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ANGAZA — Soko la Maduka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAF7F0;
+    --bg-elev: #F2EDE0;
+    --card: #FFFFFF;
+    --card-elev: #FAF7F0;
+    --emerald: #047857;
+    --emerald-bright: #10B981;
+    --emerald-soft: #D1FAE5;
+    --emerald-deep: #065F46;
+    --champagne: #C9A961;
+    --champagne-soft: #F5EDD8;
+    --champagne-deep: #A88A3E;
+    --navy: #0D1B2A;
+    --text-soft: #4A5568;
+    --text-mute: #8A94A6;
+    --hewa: #C84A36;
+    --border: #E8E0CC;
+    --border-soft: #F0E9DB;
+    --shadow-sm: 0 2px 6px rgba(13,27,42,0.05);
+    --shadow-md: 0 6px 18px rgba(13,27,42,0.08);
+    --shadow-lg: 0 16px 40px rgba(13,27,42,0.12);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body.dark {
+    --bg: #121212;
+    --bg-elev: #0A0A0A;
+    --card: #1E1E1E;
+    --card-elev: #252525;
+    --emerald: #10B981;
+    --emerald-bright: #34D399;
+    --emerald-soft: #064E3B;
+    --emerald-deep: #059669;
+    --champagne: #E8C9A0;
+    --champagne-soft: #3D2E1A;
+    --champagne-deep: #C9A961;
+    --navy: #F5F5F5;
+    --text-soft: #A0A0A0;
+    --text-mute: #787878;
+    --hewa: #E8564A;
+    --border: #333333;
+    --border-soft: #2A2A2A;
+    --shadow-sm: 0 2px 6px rgba(0,0,0,0.4);
+    --shadow-md: 0 6px 18px rgba(0,0,0,0.5);
+    --shadow-lg: 0 16px 40px rgba(0,0,0,0.7);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg-elev);
+    color: var(--navy);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  .phone {
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: var(--bg);
+    padding-bottom: 32px;
+    transition: background 0.3s;
+  }
+  @media (min-width: 431px) {
+    .phone { box-shadow: 0 0 60px rgba(0,0,0,0.12); }
+  }
+
+  /* ============ TOP BAR ============ */
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.14em;
+    color: var(--navy);
+    text-decoration: none;
+  }
+  .brand svg { width: 20px; height: 20px; }
+  .brand svg circle { fill: var(--champagne); }
+  .brand svg line { stroke: var(--champagne); }
+
+  .location {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    background: var(--emerald);
+    color: #FAF7F0;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    font-family: inherit;
+    flex-shrink: 0;
+  }
+  .location svg { width: 10px; height: 10px; }
+  body.dark .location { color: #0D1B2A; }
+
+  .theme-toggle {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+    margin-left: auto;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .theme-toggle:active { transform: scale(0.94); }
+  .theme-toggle svg { width: 17px; height: 17px; }
+  .icon-sun { color: var(--champagne); display: none; }
+  .icon-moon { color: var(--text-soft); }
+  body.dark .icon-sun { display: block; }
+  body.dark .icon-moon { display: none; }
+
+  /* ============ SEARCH ============ */
+  .search-wrap {
+    padding: 0 16px 18px;
+  }
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.2s;
+    cursor: text;
+  }
+  .search-box:focus-within {
+    border-color: var(--emerald);
+    box-shadow: 0 0 0 3px rgba(4,120,87,0.12);
+  }
+  body.dark .search-box:focus-within {
+    box-shadow: 0 0 0 3px rgba(16,185,129,0.18);
+  }
+  .search-box svg {
+    width: 18px; height: 18px;
+    color: var(--text-mute);
+    flex-shrink: 0;
+  }
+  .search-box input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--navy);
+    font-weight: 500;
+    min-width: 0;
+  }
+  .search-box input::placeholder {
+    color: var(--text-mute);
+    font-weight: 400;
+  }
+
+  /* ============ SECTION HEAD ============ */
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 16px 12px;
+  }
+  .section-head h2 {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--navy);
+    letter-spacing: -0.015em;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .see-all {
+    font-size: 12px;
+    color: var(--emerald);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  body.dark .see-all { color: var(--emerald-bright); }
+
+  .live-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: var(--hewa);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.85); }
+  }
+
+  /* ============ LIVE STRIP ============ */
+  .live-section {
+    margin-bottom: 22px;
+  }
+  .live-strip {
+    display: flex;
+    gap: 10px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .live-strip::-webkit-scrollbar { display: none; }
+  .live-card {
+    flex: 0 0 138px;
+    scroll-snap-align: start;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .live-photo {
+    position: relative;
+    height: 128px;
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+    border: 1.5px solid var(--border);
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-weight: 700;
+    font-size: 34px;
+    color: rgba(255,255,255,0.92);
+    letter-spacing: -0.02em;
+    transition: transform 0.2s;
+  }
+  .live-card:active .live-photo { transform: scale(0.97); }
+
+  .live-photo.mama-asha {
+    background: linear-gradient(135deg, #D4A017 0%, #8B6914 100%);
+  }
+  .live-photo.ujenzi {
+    background: linear-gradient(135deg, #1E3A8A 0%, #F97316 100%);
+  }
+  .live-photo.juma-moto {
+    background: linear-gradient(135deg, #065F46 0%, #EAB308 100%);
+  }
+
+  .live-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    background: rgba(13,27,42,0.85);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #FAF7F0;
+    z-index: 2;
+    letter-spacing: 0.02em;
+  }
+  .live-badge .live-dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  .live-viewers {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    padding: 3px 7px;
+    background: rgba(13,27,42,0.78);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #FAF7F0;
+    z-index: 2;
+  }
+
+  .live-name {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  .live-meta {
+    font-size: 11px;
+    color: var(--text-soft);
+    margin-top: 2px;
+    font-weight: 500;
+  }
+
+  /* ============ GREETING ============ */
+  .greeting {
+    padding: 0 16px 22px;
+  }
+  .greeting h1 {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--navy);
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+  .greeting p {
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--text-soft);
+    font-weight: 500;
+  }
+
+  /* ============ CATEGORIES ============ */
+  .categories {
+    margin-bottom: 24px;
+  }
+  .cat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 0 16px;
+  }
+  .cat-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--navy);
+    box-shadow: var(--shadow-sm);
+    transition: all 0.2s;
+    min-height: 88px;
+  }
+  .cat-card:active { transform: scale(0.97); }
+  .cat-emoji {
+    font-size: 26px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .cat-name {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--navy);
+    letter-spacing: -0.01em;
+  }
+  .cat-count {
+    font-size: 11px;
+    color: var(--text-mute);
+    font-weight: 500;
+  }
+  .cat-card.vyakula { background: linear-gradient(135deg, var(--card) 60%, rgba(201,169,97,0.14) 100%); }
+  .cat-card.ujenzi { background: linear-gradient(135deg, var(--card) 60%, rgba(30,58,138,0.10) 100%); }
+  .cat-card.boutique { background: linear-gradient(135deg, var(--card) 60%, rgba(183,110,121,0.12) 100%); }
+  .cat-card.dawa { background: linear-gradient(135deg, var(--card) 60%, rgba(13,148,136,0.12) 100%); }
+
+  /* ============ POPULAR STORES ============ */
+  .popular {
+    margin-bottom: 24px;
+  }
+  .store-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0 16px;
+  }
+  .store-card {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.2s;
+  }
+  .store-card:active { transform: scale(0.99); }
+  .store-photo {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFF;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -0.01em;
+  }
+  .store-photo.mama-asha { background: linear-gradient(135deg, #D4A017 0%, #8B6914 100%); }
+  .store-photo.ujenzi { background: linear-gradient(135deg, #1E3A8A 0%, #F97316 100%); }
+  .store-photo.boutique { background: linear-gradient(135deg, #0A0A0A 0%, #B76E79 100%); }
+  .store-photo.dawa { background: linear-gradient(135deg, #0D9488 0%, #D1FAE5 100%); color: #0D9488; }
+
+  .store-info { flex: 1; min-width: 0; }
+  .store-name {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--navy);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .store-meta {
+    font-size: 12px;
+    color: var(--text-soft);
+    margin-top: 2px;
+    font-weight: 500;
+  }
+  .store-stats {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--text-soft);
+    font-weight: 500;
+    flex-wrap: wrap;
+  }
+  .store-stats .star { color: var(--champagne); }
+  .live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px;
+    background: rgba(200,74,54,0.12);
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--hewa);
+    margin-left: auto;
+  }
+  .live-dot-sm {
+    width: 5px;
+    height: 5px;
+    background: var(--hewa);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  /* ============ NEW ARRIVALS ============ */
+  .new-arrivals { margin-bottom: 16px; }
+  .new-strip {
+    display: flex;
+    gap: 10px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .new-strip::-webkit-scrollbar { display: none; }
+  .new-card {
+    flex: 0 0 110px;
+    scroll-snap-align: start;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px;
+    box-shadow: var(--shadow-sm);
+  }
+  .new-img {
+    height: 72px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--champagne-soft), var(--champagne));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    margin-bottom: 8px;
+  }
+  .new-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--navy);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .new-store {
+    font-size: 10px;
+    color: var(--text-mute);
+    margin-top: 2px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .new-price {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--emerald);
+    margin-top: 4px;
+    letter-spacing: -0.01em;
+  }
+  body.dark .new-price { color: var(--emerald-bright); }
+
+  /* ============ FOOTER ============ */
+  .footer {
+    padding: 36px 16px 24px;
+    text-align: center;
+    font-size: 10px;
+    color: var(--text-mute);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .footer .gold { color: var(--champagne); }
+  .footer .emerald { color: var(--emerald); }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 359px) {
+    .top { padding: 12px 14px 10px; }
+    .brand { font-size: 13px; }
+    .brand svg { width: 18px; height: 18px; }
+    .search-wrap { padding: 0 14px 16px; }
+    .section-head { padding: 0 14px 10px; }
+    .live-strip, .cat-grid, .store-list, .new-strip { padding-left: 14px; padding-right: 14px; }
+    .greeting { padding: 0 14px 18px; }
+    .greeting h1 { font-size: 20px; }
+    .live-card { flex: 0 0 126px; }
+    .live-photo { height: 116px; }
+    .live-photo { font-size: 30px; }
+    .cat-card { padding: 12px; min-height: 82px; }
+    .cat-emoji { font-size: 24px; }
+  }
+  @media (min-width: 400px) {
+    .top { padding: 16px 20px 12px; }
+    .search-wrap { padding: 0 20px 18px; }
+    .section-head { padding: 0 20px 12px; }
+    .live-strip, .cat-grid, .store-list, .new-strip { padding-left: 20px; padding-right: 20px; }
+    .greeting { padding: 0 20px 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="phone">
+
+  <!-- TOP BAR -->
+  <header class="top">
+    <a class="brand" href="#">
+      <svg viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="4"/>
+        <g stroke-width="2" stroke-linecap="round">
+          <line x1="12" y1="2" x2="12" y2="5"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+          <line x1="2" y1="12" x2="5" y2="12"/>
+          <line x1="19" y1="12" x2="22" y2="12"/>
+          <line x1="4.9" y1="4.9" x2="7.1" y2="7.1"/>
+          <line x1="16.9" y1="16.9" x2="19.1" y2="19.1"/>
+          <line x1="19.1" y1="4.9" x2="16.9" y2="7.1"/>
+          <line x1="7.1" y1="16.9" x2="4.9" y2="19.1"/>
+        </g>
+      </svg>
+      <span>ANGAZA</span>
+    </a>
+    <button class="location">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+      </svg>
+      <span>Dar</span>
+    </button>
+    <button class="theme-toggle" onclick="document.body.classList.toggle('dark')" aria-label="Badilisha hali ya usiku">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4" fill="currentColor"/>
+        <line x1="12" y1="2" x2="12" y2="5"/>
+        <line x1="12" y1="19" x2="12" y2="22"/>
+        <line x1="2" y1="12" x2="5" y2="12"/>
+        <line x1="19" y1="12" x2="22" y2="12"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- SEARCH -->
+  <section class="search-wrap">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" placeholder="Tafuta duka, bidhaa, au mama..." aria-label="Tafuta">
+    </div>
+  </section>
+
+  <!-- HEWANI SASA -->
+  <section class="live-section">
+    <div class="section-head">
+      <h2><span class="live-dot"></span>Hewani sasa</h2>
+      <a class="see-all">Ona yote →</a>
+    </div>
+    <div class="live-strip">
+      <a class="live-card" href="storefront-v2.html">
+        <div class="live-photo mama-asha">
+          <span class="live-badge"><span class="live-dot"></span>Hewani</span>
+          <span class="live-viewers">47 wkt</span>
+          MA
+        </div>
+        <div class="live-name">Mama Asha</div>
+        <div class="live-meta">Kariakoo · Vyakula</div>
+      </a>
+      <a class="live-card" href="#">
+        <div class="live-photo ujenzi">
+          <span class="live-badge"><span class="live-dot"></span>Hewani</span>
+          <span class="live-viewers">12 wkt</span>
+          DU
+        </div>
+        <div class="live-name">Duka la Ujenzi</div>
+        <div class="live-meta">Mwenge · Ujenzi</div>
+      </a>
+      <a class="live-card" href="#">
+        <div class="live-photo juma-moto">
+          <span class="live-badge"><span class="live-dot"></span>Hewani</span>
+          <span class="live-viewers">89 wkt</span>
+          JM
+        </div>
+        <div class="live-name">Juma Moto</div>
+        <div class="live-meta">Mwenge · Vyakula</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- GREETING -->
+  <section class="greeting">
+    <h1>Karibu, Dar es Salaam</h1>
+    <p>Maduka 47 · Wauzaji 23 · Hewani 3</p>
+  </section>
+
+  <!-- KATEGORIA -->
+  <section class="categories">
+    <div class="section-head">
+      <h2>Kategoria</h2>
+    </div>
+    <div class="cat-grid">
+      <button class="cat-card vyakula">
+        <span class="cat-emoji">🍚</span>
+        <span class="cat-name">Vyakula</span>
+        <span class="cat-count">18 duka</span>
+      </button>
+      <button class="cat-card ujenzi">
+        <span class="cat-emoji">🧱</span>
+        <span class="cat-name">Ujenzi</span>
+        <span class="cat-count">12 duka</span>
+      </button>
+      <button class="cat-card boutique">
+        <span class="cat-emoji">👗</span>
+        <span class="cat-name">Boutique</span>
+        <span class="cat-count">9 duka</span>
+      </button>
+      <button class="cat-card dawa">
+        <span class="cat-emoji">💊</span>
+        <span class="cat-name">Dawa</span>
+        <span class="cat-count">8 duka</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- MADUKA MAARUFU -->
+  <section class="popular">
+    <div class="section-head">
+      <h2>Maduka maarufu</h2>
+      <a class="see-all">Ona yote →</a>
+    </div>
+    <div class="store-list">
+      <a class="store-card" href="storefront-v2.html">
+        <div class="store-photo mama-asha">MA</div>
+        <div class="store-info">
+          <div class="store-name">Mama Asha</div>
+          <div class="store-meta">Kariakoo · Vyakula</div>
+          <div class="store-stats">
+            <span class="star">★</span>
+            <span>4.9</span>
+            <span>· 234 wateja</span>
+            <span class="live-pill"><span class="live-dot-sm"></span>Hewani</span>
+          </div>
+        </div>
+      </a>
+      <a class="store-card" href="#">
+        <div class="store-photo ujenzi">DU</div>
+        <div class="store-info">
+          <div class="store-name">Duka la Ujenzi</div>
+          <div class="store-meta">Mwenge · Ujenzi</div>
+          <div class="store-stats">
+            <span class="star">★</span>
+            <span>4.7</span>
+            <span>· 156 wateja</span>
+            <span class="live-pill"><span class="live-dot-sm"></span>Hewani</span>
+          </div>
+        </div>
+      </a>
+      <a class="store-card" href="#">
+        <div class="store-photo boutique">BZ</div>
+        <div class="store-info">
+          <div class="store-name">Boutique Zara</div>
+          <div class="store-meta">Kinondoni · Boutique</div>
+          <div class="store-stats">
+            <span class="star">★</span>
+            <span>4.8</span>
+            <span>· 178 wateja</span>
+          </div>
+        </div>
+      </a>
+      <a class="store-card" href="#">
+        <div class="store-photo dawa">PP</div>
+        <div class="store-info">
+          <div class="store-name">Pharmacy Plus</div>
+          <div class="store-meta">Kariakoo · Dawa</div>
+          <div class="store-stats">
+            <span class="star">★</span>
+            <span>4.6</span>
+            <span>· 120 wateja</span>
+          </div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- BIDHAA MPYA -->
+  <section class="new-arrivals">
+    <div class="section-head">
+      <h2>Bidhaa mpya</h2>
+      <a class="see-all">Ona yote →</a>
+    </div>
+    <div class="new-strip">
+      <div class="new-card">
+        <div class="new-img">🍶</div>
+        <div class="new-name">Mafuta ya Kupikia</div>
+        <div class="new-store">Mama Asha</div>
+        <div class="new-price">TZS 5,000</div>
+      </div>
+      <div class="new-card">
+        <div class="new-img">🧂</div>
+        <div class="new-name">Sukari 1kg</div>
+        <div class="new-store">Mama Asha</div>
+        <div class="new-price">TZS 3,200</div>
+      </div>
+      <div class="new-card">
+        <div class="new-img">🌾</div>
+        <div class="new-name">Unga wa Sembe</div>
+        <div class="new-store">Mama Asha</div>
+        <div class="new-price">TZS 2,800</div>
+      </div>
+      <div class="new-card">
+        <div class="new-img">🔨</div>
+        <div class="new-name">Nyundo 2kg</div>
+        <div class="new-store">Duka la Ujenzi</div>
+        <div class="new-price">TZS 12,000</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <span class="gold">☀</span> <span class="emerald">ANGAZA</span> · SEE THE SHELF · ORDER LIVE
+  </footer>
+
+</div>
+
+</body>
+</html>

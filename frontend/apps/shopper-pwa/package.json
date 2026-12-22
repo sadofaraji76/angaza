@@ -17,7 +17,8 @@
     "@angaza/shared": "workspace:*",
     "@angaza/ui": "workspace:*",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.0",

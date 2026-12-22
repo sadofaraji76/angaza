@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ANGAZA Homefront</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#EFE8D2;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1B2A22}
+button{font:inherit;cursor:pointer}
+a{color:inherit;text-decoration:none}
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:#FBF7EC;position:relative;padding-bottom:84px}
+.hdr{background:#0F5132;color:#FBF7EC;padding:18px 16px;border-radius:0 0 24px 24px;display:flex;flex-direction:column;gap:12px}
+.brand{font-size:13px;font-weight:800;letter-spacing:3px;color:#E8C766}
+h1{margin:2px 0 0;font-size:28px;line-height:1.15}
+.search{background:#FBF7EC;border-radius:16px;display:flex;align-items:center;padding:0 6px 0 14px;min-height:52px;gap:8px}
+.search input{flex:1;border:0;background:transparent;font:inherit;color:#1B2A22;min-width:0;outline:none;font-size:15px}
+.loc{align-self:flex-start;background:#0A3D26;color:#FBF7EC;border:0;border-radius:20px;padding:0 14px;min-height:44px;font-weight:600}
+.seg{margin:14px 16px 0;background:#EFE8D2;border-radius:16px;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.seg button{min-height:48px;border:0;border-radius:12px;font-weight:800;font-size:15px;background:transparent;color:#1B2A22}
+.seg button.on{background:#0F5132;color:#FBF7EC}
+.note{padding:8px 20px 0;font-size:13px;color:#55645B}
+.sec{padding:18px 16px 0}
+.sec h2{margin:0 0 10px;font-size:18px}
+.live{display:flex;gap:14px;overflow-x:auto;padding-bottom:4px}
+.lv{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:72px}
+.ring{width:68px;height:68px;border-radius:50%;border:3px solid #C9A227;padding:3px}
+.ring span{display:flex;width:100%;height:100%;border-radius:50%;color:#FBF7EC;font-weight:800;font-size:18px;align-items:center;justify-content:center}
+.tag{background:#B3261E;color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;margin-top:-14px;border:2px solid #FBF7EC}
+.lv small{font-size:12px;font-weight:600;text-align:center;line-height:1.2}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:16px 16px 0}
+.chip{white-space:nowrap;min-height:44px;padding:0 16px;border-radius:22px;font-weight:600;background:#fff;color:#1B2A22;border:1.5px solid #D9D0B3}
+.chip.on{background:#0F5132;color:#FBF7EC;border-color:#0F5132}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.st{background:#fff;border:1px solid #E6DFC8;border-radius:14px;padding:10px 4px;min-height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.st b{font-size:13px}.st small{font-size:12px;color:#55645B}
+.cmp{margin:22px 16px 0;background:#0F5132;color:#FBF7EC;border-radius:20px;padding:16px}
+.cmp .k{font-size:13px;font-weight:700;color:#E8C766;letter-spacing:1px}
+.cmp .t{font-size:20px;font-weight:800;margin:4px 0 12px}
+.row{display:flex;justify-content:space-between;align-items:center;background:#0A3D26;border-radius:12px;padding:10px 12px;min-height:44px;margin-bottom:8px}
+.row.best{background:#E8C766;color:#1B2A22}
+.row small{display:block;font-size:12px;opacity:.85}
+.card{display:block;background:#fff;border:1px solid #E6DFC8;border-radius:18px;padding:14px;margin-bottom:12px}
+.top{display:flex;align-items:center;gap:12px}
+.av{width:48px;height:48px;border-radius:50%;color:#FBF7EC;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.top div{flex:1;min-width:0}.top b{font-size:16px;display:block}.top small{font-size:13px;color:#55645B}
+.pill{font-size:12px;font-weight:800;border-radius:10px;padding:4px 10px}
+.ok{background:#DDF0E3;color:#0F5132}.no{background:#F8DEDB;color:#8A1C14}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:#55645B;margin-top:10px}
+.foot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #EFE8D2;margin-top:10px;padding-top:10px;font-size:13px}
+.foot b{color:#0F5132}
+.small{padding:14px 16px 0;font-size:12px;color:#55645B}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#0F5132;border-radius:24px 24px 0 0;padding:8px 8px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr)}
+nav a{min-height:48px;display:flex;align-items:center;justify-content:center;color:#FBF7EC;font-size:12px;font-weight:600}
+nav a.on{color:#E8C766;font-weight:800}
+/* storefront */
+.bar{background:#0F5132;color:#FBF7EC;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;min-height:52px;position:sticky;top:0;z-index:2}
+.bar a{min-height:44px;display:flex;align-items:center;font-weight:700}
+.bar i{font-style:normal;font-size:12px;font-weight:800;letter-spacing:3px;color:#E8C766}
+.bar em{font-style:normal;font-size:12px;font-weight:700;background:#0A3D26;border-radius:10px;padding:4px 10px}
+.sf{background:var(--paper)}
+.brandbox{background:var(--accent);padding:20px 16px 18px;color:#2B1D05}
+.brandbox h1{font-size:24px;margin:0}
+.badges{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13px;font-weight:700}
+.badges span{border-radius:10px;padding:4px 10px;font-weight:800}
+.trust{margin:14px 16px 0;background:#fff;border:1px solid #E9DDB8;border-radius:16px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;color:#3A2A10}
+.trust b{display:block;font-size:16px}.trust small{font-size:12px;color:#6B5A36}
+.acts{margin:12px 16px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.acts a{min-height:48px;background:#3A2A10;color:#FFF6E0;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.acts a.o{background:transparent;color:#3A2A10;border:2px solid #3A2A10}
+.shelf{margin-top:12px;background:#A9794A;border-radius:16px;padding:12px}
+.shelf .g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.it{min-height:76px;border-radius:10px;border:3px solid transparent;color:#2B1D05;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;font-size:12px;font-weight:800}
+.it.on{border-color:#0F5132}
+.plank{height:8px;background:#6E4A26;border-radius:4px;margin-top:10px}
+.sel{margin-top:12px;background:#fff;border:1px solid #E9DDB8;border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:#3A2A10}
+.add{min-height:48px;padding:0 18px;border:0;border-radius:14px;background:var(--accent);color:#2B1D05;font-weight:800;white-space:nowrap}
+.offer{margin:16px 16px 0;background:#3A2A10;color:#FFF6E0;border-radius:16px;padding:14px 16px}
+.offer small{display:block;font-weight:800;letter-spacing:1px;color:var(--accent)}
+.pays{display:flex;flex-wrap:wrap;gap:8px}
+.pays span{background:#fff;border:1px solid #E9DDB8;border-radius:12px;padding:10px 14px;font-weight:700;font-size:14px;color:#3A2A10}
+.sf p{color:#6B5A36;font-size:14px;line-height:1.45;margin:10px 0 0}
+.rev{background:#fff;border:1px solid #E9DDB8;border-radius:16px;padding:14px;font-size:14px;line-height:1.45;color:#3A2A10}
+.cart{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#0F5132;border-radius:24px 24px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;color:#FBF7EC}
+.cart small{display:block;font-size:12px;color:#CFE3D6}.cart b{font-size:16px}
+.cart a{min-height:48px;padding:0 22px;border-radius:14px;background:#E8C766;color:#1B2A22;font-weight:800;display:flex;align-items:center}
+.tabs{display:flex;gap:8px;margin-top:12px}
+.tab{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #3A2A10;background:transparent;color:#3A2A10;font-weight:800}
+.tab.on{background:#3A2A10;color:#FFF6E0}
+.walk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin-top:12px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.walk::-webkit-scrollbar{display:none}
+.aisle{flex:0 0 100%;scroll-snap-align:center}
+.aisle .shelf{margin-top:0}
+.at{font-weight:800;color:#3A2A10;margin:0 0 8px}
+.hint{text-align:center;font-size:13px;color:#6B5A36;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+var RATE=360;
+var S={market:'tz',chips:{wazi:1},picked:0,aisle:0,cart:{}};
+var fmt=function(n){return n.toLocaleString('en-US')};
+var TZ=[
+ {id:'mama-asha',ini:'MA',bg:'#0F5132',name:'Duka la Mama Asha',cat:'Vyakula vya msingi',dist:'0.8 km',st:1,dl:'dk 25–35',shelf:'dk 12 zilizopita',ver:'Simu + TIN',pay:'M-Pesa · Tigo · Airtel'},
+ {id:'mama-asha',ini:'JM',bg:'#7A4E12',name:'Jirani Market',cat:'Vyakula',dist:'0.6 km',st:1,dl:'dk 20–30',shelf:'saa 1 iliyopita',ver:'Simu',pay:'M-Pesa · Taslimu'},
+ {id:'mama-asha',ini:'BH',bg:'#1F3A5F',name:'Bongo Hardware',cat:'Ujenzi',dist:'1.5 km',st:1,dl:'dk 40–55',shelf:'saa 2 zilizopita',ver:'Simu + Leseni',pay:'M-Pesa · Airtel'},
+ {id:'mama-asha',ini:'BP',bg:'#8A3B5C',name:'Beauty Point',cat:'Urembo',dist:'1.8 km',st:0,dl:'Hufungua 8:00 asubuhi',shelf:'jana',ver:'Simu',pay:'Tigo · Taslimu'}];
+var CN=[
+ {id:'yiwu',ini:'YB',bg:'#9C2A2A',name:'Yiwu Bright Home',cat:'Vifaa vya nyumbani',dist:'Yiwu, China',st:1,dl:'Angani siku 7–12 · Baharini 35–45',shelf:'saa 3 zilizopita',ver:'Kampuni + Leseni',pay:'Escrow ya ANGAZA'},
+ {id:'yiwu',ini:'GS',bg:'#1F3A5F',name:'Guangzhou Sunrise Trading',cat:'Nguo na mitindo',dist:'Guangzhou, China',st:1,dl:'Angani siku 8–14',shelf:'saa 5 zilizopita',ver:'Kampuni + Leseni',pay:'Escrow ya ANGAZA'},
+ {id:'yiwu',ini:'ST',bg:'#0B5C66',name:'Shenzhen TechPoint',cat:'Vifaa vya umeme',dist:'Shenzhen, China',st:0,dl:'Angani siku 7–10',shelf:'jana',ver:'Kampuni',pay:'Escrow ya ANGAZA'}];
+var STORES={
+ 'mama-asha':{cn:0,ini:'MA',name:'Duka la Mama Asha',sub:'Vyakula vya msingi · Kariakoo, Dar · 0.8 km',origin:'Tanzania',hours:'Hadi 8:00 usiku',fresh:'Rafu ilisasishwa dk 12 zilizopita',accent:'#E2B33A',paper:'#FFF6E0',
+  stats:[['96%','Oda zimefanikiwa'],['dk 5','Hujibu ndani ya'],['Simu + TIN','Imethibitishwa']],shelf:'Rafu ya Chakula',
+  offer:'Nunua mchele 25kg, pata sukari 1kg kwa bei ya jumla.',pays:['M-Pesa','Tigo Pesa','Airtel Money','Pesa taslimu dukani'],
+  dtext:'Chukua dukani, au delivery ndani ya dk 25–35 (ada kulingana na umbali).',rev:'“Mchele ulifika ukiwa mzima na bei ilikuwa kama kwenye rafu.”',revby:'Mteja wa mfano · oda ya Desemba',
+  items:[['Mchele 25kg','Mchele',62000,14,'#F3E7C9'],['Unga wa sembe 2kg','Sembe',3800,40,'#EFD9A0'],['Mafuta ya alizeti 3L','Mafuta',19500,22,'#E8C766'],['Sukari 1kg','Sukari',3200,60,'#FFFFFF'],['Maharage 1kg','Maharage',3500,35,'#C98B5C'],['Chumvi 1kg','Chumvi',1000,80,'#DCE8F2'],['Chai ya majani 250g','Chai',2800,28,'#9CC3A5'],['Sabuni ya unga 1kg','Sabuni',4500,18,'#BFD7EE']]},
+ 'yiwu':{cn:1,ini:'YB',name:'Yiwu Bright Home',sub:'Vifaa vya nyumbani · Yiwu, China',origin:'China',hours:'Hujibu kwa Kiingereza na Kiswahili',fresh:'Rafu ilisasishwa saa 3 zilizopita',accent:'#E8896B',paper:'#FFF1E4',
+  stats:[['94%','Oda zimefanikiwa'],['saa 2','Hujibu ndani ya'],['Kampuni + Leseni','Imethibitishwa']],shelf:'Rafu ya Vifaa vya Nyumbani',
+  offer:'Nunua vipande 50 au zaidi, bei ya jumla inashuka. Ada ya usafirishaji inaonekana kabla ya kulipa.',pays:['M-Pesa','Tigo Pesa','Airtel Money','Escrow ya ANGAZA'],
+  dtext:'Angani siku 7–12, baharini siku 35–45. Ada ya usafirishaji na kodi ya forodha inaonyeshwa kabla ya kulipa. Pesa inashikiliwa na ANGAZA hadi upokee mzigo.',rev:'“Mzigo ulifika kama ilivyoelezwa na ada zilikuwa wazi tangu mwanzo.”',revby:'Mteja wa mfano · oda ya Novemba',
+  items:[['Taa ya LED 9W','Taa LED',12,10,'#FFF3C4'],['Chaja ya haraka 20W','Chaja',18,20,'#DCE8F2'],['Kikombe cha chuma','Kikombe',22,12,'#D9DEE3'],['Mfuko wa safari','Mfuko',45,6,'#C98B5C'],['Seti ya visu 6','Visu',38,6,'#E9E4DA'],['Feni ya mkononi','Feni',15,20,'#BFE3D4'],['Mkeka wa plastiki','Mkeka',28,10,'#F4C7B8'],['Seti ya sufuria 3','Sufuria',85,4,'#B8C4D6']]}
+};
+var app=document.getElementById('app');
+function nav(on){var l=[['Nyumbani','#/'],['Karibu','#/'],['Live','#/'],['Oda','#/'],['Akaunti','#/']];
+ return '<nav aria-label="Menyu kuu">'+l.map(function(x,i){return '<a href="'+x[1]+'" class="'+(i==on?'on':'')+'">'+x[0]+'</a>'}).join('')+'</nav>'}
+function home(){
+ var tz=S.market==='tz';
+ var chips=(tz?[['wazi','Wazi sasa'],['delivery','Delivery'],['mpesa','M-Pesa / Tigo / Airtel'],['near','Chini ya 1 km'],['cheap','Bei nafuu']]:[['wazi','Wazi sasa'],['air','Angani siku 7–12'],['sea','Baharini'],['escrow','Escrow'],['moq','Kiasi kidogo']]);
+ var list=tz?TZ:CN;
+ var live=tz?[['MA','Mama Asha','#0F5132'],['BH','Bongo Hardware','#1F3A5F'],['JM','Jirani Market','#7A4E12'],['UD','Uchumi Duka','#4A2E5C'],['DP','Duka la Pwani','#0B5C66']]:[['YB','Yiwu Bright Home','#9C2A2A'],['GS','Guangzhou Sunrise','#1F3A5F'],['ST','Shenzhen TechPoint','#0B5C66'],['FB','Foshan Build Co','#4A2E5C']];
+ var streets=[['Chakula',42],['Usafi',25],['Mavazi',31],['Umeme',18],['Ujenzi',27],['Kilimo',14],['Urembo',22],['Zaidi',60]];
+ var h='<div class="hdr"><button class="loc" aria-label="Badili eneo">Kariakoo, Dar es Salaam ▾</button><div><div class="brand">ANGAZA</div><h1>Ona rafu.<br>Agiza live.</h1></div>'+
+ '<label class="search"><span aria-hidden="true">🔍</span><input placeholder="Tafuta duka, bidhaa au muuzaji" aria-label="Tafuta"></label></div>'+
+ '<div class="seg" role="group" aria-label="Chagua soko"><button data-m="tz" class="'+(tz?'on':'')+'" aria-pressed="'+tz+'">Maduka ya Tanzania</button><button data-m="cn" class="'+(!tz?'on':'')+'" aria-pressed="'+(!tz)+'">Maduka ya China</button></div>'+
+ '<div class="note">'+(tz?'Maduka ya karibu nawe, bei kwa TSh.':'Wauzaji wa China walio kwenye ANGAZA, bei kwa CNY na TSh.')+'</div>'+
+ '<div class="sec"><h2>Live sasa</h2><div class="live">'+live.map(function(l){return '<a class="lv" href="#/store/'+(tz?'mama-asha':'yiwu')+'"><span class="ring"><span style="background:'+l[2]+'">'+l[0]+'</span></span><span class="tag">LIVE</span><small>'+l[1]+'</small></a>'}).join('')+'</div></div>'+
+ '<div class="chips">'+chips.map(function(c){return '<button class="chip '+(S.chips[c[0]]?'on':'')+'" data-c="'+c[0]+'" aria-pressed="'+(!!S.chips[c[0]])+'">'+c[1]+'</button>'}).join('')+'</div>'+
+ '<div class="sec"><h2>Mitaa ya soko</h2><div class="grid4">'+streets.map(function(s){return '<div class="st"><b>'+s[0]+'</b><small>'+s[1]+' maduka</small></div>'}).join('')+'</div></div>';
+ if(tz){h+='<div class="cmp"><div class="k">LINGANISHA BEI KARIBU NAWE</div><div class="t">Mchele 25kg</div>'+
+  [['Mama Asha','0.8 km · Bei nafuu zaidi','62,000',1],['Jirani Market','0.6 km','63,500',0],['Duka la Pwani','1.4 km','64,800',0]].map(function(p){return '<div class="row '+(p[3]?'best':'')+'"><div><b>'+p[0]+'</b><small>'+p[1]+'</small></div><b>TSh '+p[2]+'</b></div>'}).join('')+
+  '<small style="opacity:.8">Bei za mfano. Bei halisi zitatoka kwenye rafu za maduka.</small></div>'}
+ else{h+='<div class="cmp"><div class="k">KUAGIZA KUTOKA CHINA KWA USALAMA</div><p style="margin:8px 0 0;line-height:1.5">Bei inaonyeshwa kwa CNY na TSh. Ada ya usafirishaji na kodi vinaonekana kabla ya kulipa. ANGAZA inashikilia pesa (escrow) hadi upokee mzigo.</p><small style="opacity:.8;display:block;margin-top:10px">Maelezo ya mfano.</small></div>'}
+ h+='<div class="sec"><h2>'+(tz?'Maduka karibu nawe':'Maduka ya China')+'</h2>'+list.map(function(s){
+  return '<a class="card" href="#/store/'+s.id+'"><div class="top"><span class="av" style="background:'+s.bg+'">'+s.ini+'</span><div><b>'+s.name+'</b><small>'+s.cat+' · '+s.dist+'</small></div><span class="pill '+(s.st?'ok':'no')+'">'+(s.st?'Wazi':'Imefungwa')+'</span></div>'+
+  '<div class="meta"><span>'+(tz?'Delivery':'Usafirishaji')+': '+s.dl+'</span><span>Rafu: '+s.shelf+'</span></div><div class="foot"><b>Imethibitishwa: '+s.ver+'</b><span>'+s.pay+'</span></div></a>'}).join('')+'</div>'+
+ '<div class="small">Majina, bei na takwimu ni za mfano.</div>'+nav(0);
+ app.innerHTML=h;
+ app.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){S.market=b.dataset.m;S.chips={wazi:1};home()}});
+ app.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){S.chips[b.dataset.c]=S.chips[b.dataset.c]?0:1;var y=window.scrollY;home();window.scrollTo(0,y)}});
+}
+function store(id){
+ var m=STORES[id]||STORES['mama-asha'];
+ var unit=function(it){return m.cn?it[2]*RATE:it[2]};
+ var shown=function(it){return m.cn?'¥'+it[2]:fmt(it[2])};
+ var cart=S.cart[id]=S.cart[id]||{};
+ var sel=m.items[S.picked]||m.items[0];
+ var AIS=m.cn?['Umeme na safari','Jikoni na nyumbani']:['Nafaka na mafuta','Vyakula vingine na usafi'];
+ var count=0,total=0;m.items.forEach(function(it,i){var q=cart[i]||0;count+=q;total+=q*unit(it)});
+ var h='<div class="sf" style="--accent:'+m.accent+';--paper:'+m.paper+';min-height:100vh"><div class="bar"><a href="#/">‹ Homefront</a><i>ANGAZA</i><em>Ulinzi wa malipo</em></div>'+
+ '<div class="brandbox"><div class="top"><span class="av" style="background:#3A2A10;color:'+m.accent+';width:56px;height:56px;font-size:20px">'+m.ini+'</span><div><h1>'+m.name+'</h1><small style="color:#2B1D05;font-size:14px">'+m.sub+'</small></div></div>'+
+ '<div class="badges"><span style="background:#DDF0E3;color:#0F5132">Wazi</span><span style="background:#3A2A10;color:#FFF6E0">'+m.origin+'</span><span style="padding:0">'+m.hours+'</span><span style="padding:0">· '+m.fresh+'</span></div></div>'+
+ '<div class="trust">'+m.stats.map(function(s){return '<div><b>'+s[0]+'</b><small>'+s[1]+'</small></div>'}).join('')+'</div>'+
+ '<div class="acts"><a href="#/store/'+id+'">Piga simu</a><a href="#/store/'+id+'">WhatsApp</a><a href="#/store/'+id+'">Elekea</a><a class="o" href="#/store/'+id+'">Fuata</a></div>'+
+ '<div class="sec"><h2 style="color:#3A2A10">'+m.shelf+'</h2><div style="font-size:13px;color:#6B5A36">Gusa bidhaa kuona bei</div>'+
+ '<div class="tabs" role="tablist">'+AIS.map(function(t,k){return '<button class="tab '+(k==S.aisle?'on':'')+'" data-a="'+k+'">Rafu '+(k+1)+'</button>'}).join('')+'</div>'+
+ '<div class="walk" id="walk">'+AIS.map(function(t,k){return '<section class="aisle"><div class="at">'+t+'</div><div class="shelf"><div class="g">'+m.items.slice(k*4,k*4+4).map(function(it,j){var i=k*4+j;return '<button class="it '+(i==S.picked?'on':'')+'" data-i="'+i+'" aria-pressed="'+(i==S.picked)+'" aria-label="'+it[0]+', '+shown(it)+'" style="background:'+it[4]+'"><span>'+it[1]+'</span><span>'+shown(it)+'</span></button>'}).join('')+'</div><div class="plank"></div></div></section>'}).join('')+'</div><div class="hint">Telezesha kushoto au kulia kutembea dukani</div>'+
+ '<div class="sel"><div><b style="font-size:16px">'+sel[0]+'</b><div style="font-size:13px;color:#6B5A36;margin-top:2px">'+(m.cn?'¥'+sel[2]+' ≈ TSh '+fmt(unit(sel))+' · Kiasi cha chini '+sel[3]:'TSh '+fmt(sel[2])+' · Zipo '+sel[3])+'</div></div><button class="add" id="add">Weka kapuni</button></div></div>'+
+ '<div class="offer"><small>OFA YA LEO</small><div style="font-weight:700;margin-top:4px">'+m.offer+'</div></div>'+
+ '<div class="sec"><h2 style="color:#3A2A10">Malipo na upokeaji</h2><div class="pays">'+m.pays.map(function(p){return '<span>'+p+'</span>'}).join('')+'</div><p>'+m.dtext+'</p></div>'+
+ '<div class="sec"><h2 style="color:#3A2A10">Maoni ya walioagiza</h2><div class="rev">'+m.rev+'<div style="font-size:12px;color:#6B5A36;margin-top:6px;font-weight:700">'+m.revby+'</div></div></div>'+
+ '<div class="small" style="color:#6B5A36">Kiolezo: kila duka litakalojisajili litapata muundo huu, na rangi, jina na rafu zake.</div></div>'+
+ '<div class="cart"><div><small>Kapu la '+m.name+'</small><b>'+count+' bidhaa · TSh '+fmt(total)+'</b></div><a href="#/store/'+id+'">Agiza</a></div>';
+ app.innerHTML=h;
+ app.querySelectorAll('[data-i]').forEach(function(b){b.onclick=function(){S.picked=+b.dataset.i;var y=window.scrollY;store(id);window.scrollTo(0,y)}});
+ var w=document.getElementById('walk');w.scrollLeft=S.aisle*w.clientWidth;w.addEventListener('scroll',function(){var k=Math.round(w.scrollLeft/w.clientWidth);if(k!=S.aisle){S.aisle=k;app.querySelectorAll('.tab').forEach(function(t,i){t.classList.toggle('on',i==k)})}});
+ app.querySelectorAll('[data-a]').forEach(function(t){t.onclick=function(){w.scrollTo({left:+t.dataset.a*w.clientWidth,behavior:'smooth'})}});
+ document.getElementById('add').onclick=function(){cart[S.picked]=(cart[S.picked]||0)+1;var y=window.scrollY;store(id);window.scrollTo(0,y)};
+}
+function route(){var m=location.hash.match(/^#\/store\/([\w-]+)/);if(m){S.picked=0;S.aisle=0;store(m[1])}else home();window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);route();
+})();
+</script>
+</body>
+</html>

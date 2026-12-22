@@ -1,16 +1,22 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { App } from "./App";
-import { LanguageProvider } from "./i18n/LanguageProvider";
-import "./styles/landing.css";
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { I18nProvider } from '@angaza/shared/i18n';
+import Homefront from './pages/Homefront';
+import StorefrontDirectory from './pages/StorefrontDirectory';
+import Storefront from './pages/Storefront';
+import './index.css';
 
-const root = document.getElementById("root");
-if (!root) throw new Error("#root element not found");
-
-createRoot(root).render(
-  <StrictMode>
-    <LanguageProvider>
-      <App />
-    </LanguageProvider>
-  </StrictMode>,
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <I18nProvider>
+      <BrowserRouter basename="/angaza">
+        <Routes>
+          <Route path="/" element={<Homefront />} />
+          <Route path="/storefront" element={<StorefrontDirectory />} />
+          <Route path="/store/:storeId" element={<Storefront />} />
+        </Routes>
+      </BrowserRouter>
+    </I18nProvider>
+  </React.StrictMode>
 );
