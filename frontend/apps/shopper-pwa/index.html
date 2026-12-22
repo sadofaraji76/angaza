@@ -830,6 +830,9 @@ let state = {
   mImgIdx: 0,
   sfBannerIdx: 0,
   liveCam: 0,
+  orders: JSON.parse(localStorage.getItem("angaza.orders")||"[]"),
+  stockOverride: JSON.parse(localStorage.getItem("angaza.stock")||"{}"),
+  paymentMethod: "M-Pesa",
   livePinned: [],
   operatorStoreId: null,
   apiLoaded: false,
@@ -892,6 +895,10 @@ function parseRoute(){
   if(h.startsWith('#/directory')){
     return { name:'directory', market: h.includes('m=cn') ? 'cn' : 'tz' };
   }
+  if(h.startsWith('#/orders')) return {name:'orders'};
+  if(h.startsWith('#/picker')) return {name:'picker'};
+  if(h.startsWith('#/admin')) return {name:'admin'};
+  if(h.startsWith('#/account')) return {name:'account'};
   if(h.startsWith('#/operator')){ return { name:'operator', storeId: h.includes('store=') ? decodeURIComponent(h.split('store=')[1].split('&')[0]) : STORES[0].id }; }
   if(h.startsWith('#/store/')){
     return { name:'store', id: h.replace('#/store/','').split('?')[0] };
@@ -1121,11 +1128,11 @@ function renderHome(){
   </section>
 
   <nav class="nav">
-    <a href="#/" class="on"><span>🏠</span>${x.home}</a>
-    <a href="#/directory?m=tz"><span>🛍️</span>${x.storesNav}</a>
-    <a href="#/directory?m=cn"><span>📺</span>${x.liveNav}</a>
-    <a href="#/store/mama-asha"><span>🛒</span>${x.ordersNav}</a>
-    <a href="#/"><span>👤</span>${x.accountNav}</a>
+    <a href="#/" class="${parseRoute().name==='home'?'on':''}"><span>🏠</span>${x.home}</a>
+    <a href="#/directory?m=tz" class="${parseRoute().name==='directory'?'on':''}"><span>🛍️</span>${x.storesNav}</a>
+    <a href="#/operator" class="${parseRoute().name==='operator'?'on':''}"><span>📺</span>${x.liveNav}</a>
+    <a href="#/orders" class="${parseRoute().name==='orders'?'on':''}"><span>🛒</span>${x.ordersNav}</a>
+    <a href="#/account" class="${parseRoute().name==='account'?'on':''}"><span>👤</span>${x.accountNav}</a>
   </nav>`;
 }
 
@@ -1254,7 +1261,7 @@ function renderStore(id){
     <img src="${item.img}" alt="${item.n[state.lang]}">
     <div class="feat-info">
       <b>${item.n[state.lang]}</b>
-      <small>${x.stock} ${item.stock}</small>
+      <small>${x.stock} ${stockOf(id, state.shelf, state.selected, item.stock||10)}</small>
       <div class="feat-price">
         ${priceText(st, item)}
         ${item.old ? `<s>TSh ${fmt(item.old)}</s>` : ''}
@@ -1282,7 +1289,7 @@ function renderStore(id){
     </div>
     <div class="shelf-grid">
       ${shelf.items.map((it,i)=>{
-        const q = itemQty(id, state.shelf, i);
+        const q = itemQty(id, state.shelf, i); const stk = stockOf(id, state.shelf, i, it.stock||10);
         return `
           <button class="sitem ${i===state.selected?'on':''}" onclick="window.selectItem(${state.shelf},${i})">
             <span class="plus" onclick="event.stopPropagation();window.addItem('${st.id}',${state.shelf},${i})">+</span>
@@ -1538,12 +1545,202 @@ function renderOperator(){
 
 tryLoadStoresFromAPI();
 
+
+/* ===== SOFTWARE_V1: Orders, Picker, Admin, Account, API/WS ===== */
+function saveOrders(){ localStorage.setItem('angaza.orders', JSON.stringify(state.orders)); }
+function saveStock(){ localStorage.setItem('angaza.stock', JSON.stringify(state.stockOverride)); }
+function stockOf(storeId, si, ii, def){ return state.stockOverride[storeId+'|'+si+'|'+ii] ?? def; }
+
+window.placeOrder = function(storeId){
+  const st = getStore(storeId);
+  const c = cartFor(storeId);
+  if(!c.qty){ toast(t().emptyCart); return; }
+  const ord = 'ORD-' + (1000 + Math.floor(Math.random()*9000));
+  const items = [];
+  st.shelves.forEach((sh,si)=> sh.items.forEach((it,ii)=>{
+    const q = state.cart[storeId+'|'+si+'|'+ii] || 0;
+    if(q>0){
+      items.push({si, ii, qty:q, name:it.n[state.lang]||it.n.sw, price:it.p, total:q*it.p});
+      const k = storeId+'|'+si+'|'+ii;
+      const cur = stockOf(storeId,si,ii,it.stock||10);
+      state.stockOverride[k] = Math.max(0, cur - q);
+    }
+  }));
+  saveStock();
+  const order = { id:ord, storeId, storeName:st.name, items, total:c.total, payment:state.paymentMethod, phone:localStorage.getItem('angaza.phone')||'', status:'confirmed', createdAt:Date.now() };
+  state.orders.unshift(order);
+  saveOrders();
+  // API sync (best effort)
+  fetch((localStorage.getItem('angaza.apiBase')||'http://127.0.0.1:8000')+'/api/v1/orders', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({store_id:storeId, items, total:c.total, payment:state.paymentMethod, phone:order.phone})
+  }).catch(()=>{});
+  Object.keys(state.cart).forEach(k=>{ if(k.startsWith(storeId+'|')) delete state.cart[k]; });
+  saveCart();
+  toast('✓ ' + t().orderOk + ' ' + ord + ' · TSh ' + fmt(c.total));
+  location.hash = '#/orders';
+  render();
+};
+
+window.setPayment = function(p){ state.paymentMethod = p; toast('💳 ' + p); render(true); };
+
+window.setOrderStatus = function(id, status){
+  const o = state.orders.find(x=>x.id===id);
+  if(!o) return;
+  o.status = status; saveOrders();
+  fetch((localStorage.getItem('angaza.apiBase')||'http://127.0.0.1:8000')+'/api/v1/orders/'+id+'?status='+status, {method:'PATCH'}).catch(()=>{});
+  toast('📦 ' + id + ' → ' + status);
+  render(true);
+};
+
+window.savePhone = function(v){ localStorage.setItem('angaza.phone', v); toast('📱 ' + v); };
+window.clearAllData = function(){
+  if(!confirm('Futa data yote ya simu (cart, orders, stock)?')) return;
+  localStorage.clear(); location.reload();
+};
+window.saveApiBase = function(v){
+  localStorage.setItem('angaza.apiBase', v || 'http://127.0.0.1:8000');
+  toast('🔌 API: ' + (v || 'http://127.0.0.1:8000'));
+  render(true);
+};
+
+function statusLabel(s){
+  const m = {
+    confirmed:{sw:'Imethibitishwa',en:'Confirmed',zh:'已确认'},
+    packing:{sw:'Inapakiwa',en:'Packing',zh:'打包中'},
+    ready:{sw:'Tayari kuchukuliwa',en:'Ready for pickup',zh:'待取货'},
+    completed:{sw:'Imekamilika',en:'Completed',zh:'已完成'},
+    cancelled:{sw:'Imeghairiwa',en:'Cancelled',zh:'已取消'}
+  };
+  return (m[s]||m.confirmed)[state.lang] || s;
+}
+
+function renderOrders(){
+  const x = t();
+  if(state.orders.length===0){
+    return `<div class="dir"><div class="dir-bar"><a class="dir-back" href="#/">←</a><h1>${x.ordersNav}</h1></div>
+      <div class="scard"><div class="sinfo"><b>${state.lang==='sw'?'Hakuna oda bado':state.lang==='zh'?'暂无订单':'No orders yet'}</b><small>${state.lang==='sw'?'Ingia dukani na uagize.':state.lang==='zh'?'去店铺下单吧。':'Enter a store and place an order.'}</small></div></div></div>`;
+  }
+  return `<div class="dir"><div class="dir-bar"><a class="dir-back" href="#/">←</a><h1>${x.ordersNav}</h1></div>
+    <div class="slist">${state.orders.map(o=>`
+      <div class="scard" style="display:block">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <b>${o.id} · ${o.storeName}</b>
+          <span class="jumla">${statusLabel(o.status)}</span>
+        </div>
+        <small style="color:var(--muted);font-size:11.5px">${o.items.length} ${state.lang==='sw'?'bidhaa':state.lang==='zh'?'件商品':'items'} · ${o.payment} · TSh ${fmt(o.total)}</small>
+        <div style="font-size:11.5px;margin-top:6px;color:var(--ink)">
+          ${o.items.map(i=>'• '+i.name+' ×'+i.qty).join('<br>')}
+        </div>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+          ${o.status==='confirmed'? `<button class="chip" onclick="window.setOrderStatus('${o.id}','packing')">📦 Packing</button>`:''}
+          ${o.status==='packing'? `<button class="chip" onclick="window.setOrderStatus('${o.id}','ready')">✅ Ready</button>`:''}
+          ${o.status==='ready'? `<button class="chip" onclick="window.setOrderStatus('${o.id}','completed')">🏁 Complete</button>`:''}
+          ${(o.status==='confirmed'||o.status==='packing')? `<button class="chip" style="color:var(--coral)" onclick="window.setOrderStatus('${o.id}','cancelled')">✕ Cancel</button>`:''}
+        </div>
+      </div>`).join('')}</div></div>`;
+}
+
+function renderPicker(){
+  const x = t();
+  const pending = state.orders.filter(o=>o.status!=='completed' && o.status!=='cancelled');
+  return `<div class="dir"><div class="dir-bar"><a class="dir-back" href="#/">←</a><h1>Picker Dashboard</h1></div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">${pending.length} ${state.lang==='sw'?'oda zinazohitaji kazi':'active orders'}</div>
+    <div class="slist">${pending.length===0? `<div class="scard"><div class="sinfo"><b>${state.lang==='sw'?'Hakuna kazi sasa':'No tasks now'}</b></div></div>` :
+      pending.map(o=>`<div class="scard" style="display:block">
+        <div style="display:flex;justify-content:space-between"><b>${o.id}</b><span class="jumla">${statusLabel(o.status)}</span></div>
+        <small>${o.storeName} · TSh ${fmt(o.total)}</small>
+        <div style="font-size:11.5px;margin-top:4px">${o.items.map(i=>i.name+' ×'+i.qty).join(', ')}</div>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          ${o.status==='confirmed'? `<button class="chip on" onclick="window.setOrderStatus('${o.id}','packing')">Start Packing</button>`:''}
+          ${o.status==='packing'? `<button class="chip on" onclick="window.setOrderStatus('${o.id}','ready')">Mark Ready</button>`:''}
+          ${o.status==='ready'? `<button class="chip on" onclick="window.setOrderStatus('${o.id}','completed')">Handed Over</button>`:''}
+        </div>
+      </div>`).join('')}</div></div>`;
+}
+
+function renderAdmin(){
+  const st = STORES[0];
+  return `<div class="dir"><div class="dir-bar"><a class="dir-back" href="#/">←</a><h1>Store Admin (Demo)</h1></div>
+    <div class="slist">
+      <div class="scard" style="display:block">
+        <b>Duka la Mama Asha</b><small>Badilisha stock ya haraka</small>
+        ${st.shelves[0].items.map((it,ii)=>`
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12.5px">
+            <span>${it.n[state.lang]}</span>
+            <span><b>${stockOf(st.id,0,ii,it.stock||10)}</b> pcs</span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="scard"><a href="#/picker" style="font-weight:900;color:var(--green)">📦 Fungua Picker Dashboard →</a></div>
+    </div></div>`;
+}
+
+function renderAccount(){
+  const x = t();
+  const phone = localStorage.getItem('angaza.phone') || '';
+  const api = localStorage.getItem('angaza.apiBase') || 'http://127.0.0.1:8000';
+  return `<div class="dir"><div class="dir-bar"><a class="dir-back" href="#/">←</a><h1>${x.accountNav}</h1></div>
+    <div class="scard" style="display:block">
+      <b>${state.lang==='sw'?'Namba ya simu (Guest)':state.lang==='zh'?'手机号（访客）':'Phone (Guest)'}</b>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <input value="${phone}" placeholder="+255 7XX XXX XXX" oninput="localStorage.setItem('angaza.phone',this.value)"
+          style="flex:1;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit">
+      </div>
+      <small style="color:var(--muted);display:block;margin-top:4px">Inatumika kwenye oda zako tu (local).</small>
+    </div>
+    <div class="scard" style="display:block">
+      <b>API Base (FastAPI)</b>
+      <input value="${api}" onchange="window.saveApiBase(this.value)"
+        style="width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit">
+      <small style="color:var(--muted);display:block;margin-top:4px">Default: http://127.0.0.1:8000</small>
+    </div>
+    <div class="scard" style="display:block">
+      <b>Admin / Picker</b>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <a class="chip" href="#/admin">🛠️ Store Admin</a>
+        <a class="chip" href="#/picker">📦 Picker</a>
+        <a class="chip" href="#/operator">🎛️ Operator</a>
+      </div>
+    </div>
+    <div class="scard" style="display:block">
+      <b>PDPA / Data</b>
+      <button class="chip" style="margin-top:8px;color:var(--coral)" onclick="window.clearAllData()">🗑️ Clear local data</button>
+    </div>
+  </div>`;
+}
+
+/* WebSocket live sync (optional, inaenda pamoja na BroadcastChannel) */
+let wsConn = null;
+function connectWS(storeId){
+  try {
+    if(wsConn) wsConn.close();
+    const base = (localStorage.getItem('angaza.apiBase')||'http://127.0.0.1:8000').replace(/^http/,'ws');
+    wsConn = new WebSocket(base + '/api/v1/ws/live/' + storeId);
+    wsConn.onmessage = (ev) => {
+      try {
+        const m = JSON.parse(ev.data);
+        if(m.store_id === storeId){
+          if(typeof m.cam === 'number'){ state.liveCam = m.cam; state.shelf = m.cam; }
+          if(Array.isArray(m.pinned)) state.livePinned = m.pinned;
+          const r = parseRoute();
+          if(r.name==='store' && r.id===storeId) render(true);
+        }
+      } catch(e){}
+    };
+  } catch(e){}
+}
+
 function render(keepScroll){
   const r = parseRoute();
   const app = document.getElementById('app');
   if(keepScroll) lastScrollY = window.scrollY;
 
-  if(r.name === 'operator'){ state.operatorStoreId = r.storeId; app.innerHTML = renderOperator(); }
+  if(r.name === 'orders'){ app.innerHTML = renderOrders(); }
+  else if(r.name === 'picker'){ app.innerHTML = renderPicker(); }
+  else if(r.name === 'admin'){ app.innerHTML = renderAdmin(); }
+  else if(r.name === 'account'){ app.innerHTML = renderAccount(); }
+  else if(r.name === 'operator'){ state.operatorStoreId = r.storeId; app.innerHTML = renderOperator(); }
   else if(r.name === 'directory'){
     app.innerHTML = renderDirectory(r.market);
     updateDirectoryList(r.market);
@@ -1556,6 +1753,7 @@ function render(keepScroll){
       state._lastStoreId = r.id;
     }
     app.innerHTML = renderStore(r.id);
+    connectWS(r.id);
   } else {
     state._lastStoreId = null;
     app.innerHTML = renderHome();
