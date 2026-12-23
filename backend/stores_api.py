@@ -49,6 +49,9 @@ def init_db():
         c.execute("""CREATE TABLE IF NOT EXISTS orders (
           id TEXT PRIMARY KEY, store_id TEXT, items_json TEXT, total INTEGER,
           payment TEXT, phone TEXT, booking_json TEXT, status TEXT, created_at TEXT)""")
+        c.execute("""CREATE TABLE IF NOT EXISTS devices (
+          id TEXT PRIMARY KEY, store_id TEXT, name TEXT, slot INTEGER,
+          stream_url TEXT, token TEXT, wifi_ssid TEXT, status TEXT, last_seen TEXT)""")
         c.execute("""CREATE TABLE IF NOT EXISTS live_state (
           store_id TEXT PRIMARY KEY, cam INTEGER, pinned_json TEXT, updated_at TEXT)""")
     else:
@@ -64,6 +67,9 @@ def init_db():
         CREATE TABLE IF NOT EXISTS orders (
           id TEXT PRIMARY KEY, store_id TEXT, items_json TEXT, total INTEGER,
           payment TEXT, phone TEXT, booking_json TEXT, status TEXT, created_at TEXT);
+        CREATE TABLE IF NOT EXISTS devices (
+          id TEXT PRIMARY KEY, store_id TEXT, name TEXT, slot INTEGER,
+          stream_url TEXT, token TEXT, wifi_ssid TEXT, status TEXT, last_seen TEXT);
         CREATE TABLE IF NOT EXISTS live_state (
           store_id TEXT PRIMARY KEY, cam INTEGER, pinned_json TEXT, updated_at TEXT);
         """)
@@ -99,6 +105,22 @@ def init_db():
 
 init_db()
 ensure_booking_col()
+
+
+class DeviceIn(BaseModel):
+    store_id: str
+    name: str
+    slot: int = 0
+    stream_url: str = ""
+    wifi_ssid: str = ""
+    token: str = ""
+
+class DevicePairIn(BaseModel):
+    store_id: str
+    device_id: str = ""
+    token: str = ""
+    wifi_ssid: str = ""
+    wifi_pass: str = ""
 
 class OrderItem(BaseModel):
     store_id: str
@@ -225,6 +247,70 @@ def update_order(order_id: str, status: str):
     c.execute(q("UPDATE orders SET status=? WHERE id=?"), (status, order_id))
     c.commit(); c.close()
     return {"id": order_id, "status": status}
+
+
+# DEVICES_API_V1
+def _gen_dev_token():
+    import secrets
+    return "ANG-" + secrets.token_hex(3).upper() + "-" + str(random.randint(1000,9999))
+
+@app.get("/api/v1/devices")
+def list_devices(store_id: str | None = None):
+    c = get_conn()
+    if store_id:
+        rows = rows_to_dicts(c.execute(q("SELECT * FROM devices WHERE store_id=? ORDER BY slot ASC"), (store_id,)).fetchall())
+    else:
+        rows = rows_to_dicts(c.execute(q("SELECT * FROM devices ORDER BY store_id, slot ASC")).fetchall())
+    c.close()
+    return {"count": len(rows), "items": rows}
+
+@app.post("/api/v1/devices")
+def add_device(d: DeviceIn):
+    did = "DEV-" + str(random.randint(1000,9999))
+    tok = (d.token or "").strip() or _gen_dev_token()
+    now = datetime.now(timezone.utc).isoformat()
+    c = get_conn()
+    c.execute(
+      q("INSERT INTO devices (id,store_id,name,slot,stream_url,token,wifi_ssid,status,last_seen) VALUES (?,?,?,?,?,?,?,?,?)"),
+      (did, d.store_id, d.name, d.slot, d.stream_url, tok, d.wifi_ssid, "paired", now)
+    )
+    c.commit(); c.close()
+    return {"id": did, "token": tok, "status": "paired", "ok": True}
+
+@app.post("/api/v1/devices/pair")
+def pair_device(pair: DevicePairIn):
+    now = datetime.now(timezone.utc).isoformat()
+    c = get_conn()
+    row = None
+    if pair.device_id:
+        row = c.execute(q("SELECT * FROM devices WHERE id=?"), (pair.device_id,)).fetchone()
+    elif pair.token:
+        row = c.execute(q("SELECT * FROM devices WHERE token=?"), (pair.token,)).fetchone()
+    if not row:
+        c.close(); raise HTTPException(404, "device_not_found")
+    dev_id = row["id"]
+    ssid = pair.wifi_ssid or row["wifi_ssid"] or ""
+    c.execute(q("UPDATE devices SET status=?, wifi_ssid=?, last_seen=? WHERE id=?"), ("online", ssid, now, dev_id))
+    c.commit(); c.close()
+    return {"id": dev_id, "status": "online", "wifi_ssid": ssid, "last_seen": now, "ok": True}
+
+@app.patch("/api/v1/devices/{device_id}")
+def update_device(device_id: str, stream_url: str | None = None, status: str | None = None, slot: int | None = None, name: str | None = None):
+    now = datetime.now(timezone.utc).isoformat()
+    c = get_conn()
+    if name is not None: c.execute(q("UPDATE devices SET name=? WHERE id=?"), (name, device_id))
+    if stream_url is not None: c.execute(q("UPDATE devices SET stream_url=? WHERE id=?"), (stream_url, device_id))
+    if status is not None: c.execute(q("UPDATE devices SET status=?, last_seen=? WHERE id=?"), (status, now, device_id))
+    if slot is not None: c.execute(q("UPDATE devices SET slot=? WHERE id=?"), (slot, device_id))
+    c.commit(); c.close()
+    return {"ok": True, "id": device_id}
+
+@app.delete("/api/v1/devices/{device_id}")
+def delete_device(device_id: str):
+    c = get_conn()
+    c.execute(q("DELETE FROM devices WHERE id=?"), (device_id,))
+    c.commit(); c.close()
+    return {"ok": True, "deleted": device_id}
 
 class Hub:
     def __init__(self): self.rooms = {}; self.last = {}  # WS_LAST_STATE_V1

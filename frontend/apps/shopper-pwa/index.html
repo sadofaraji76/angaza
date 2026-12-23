@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ANGAZA — Tazama Bidhaa. Nunua Live.</title>
+<meta property="og:site_name" content="ANGAZA">
+<meta property="og:title" content="ANGAZA — Tazama Bidhaa. Nunua Live.">
+<meta property="og:description" content="Maduka ya Tanzania, China na Hospitality live. Ona rafu, agiza live, lipa kwa M-Pesa au dukani.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sadofaraji76.github.io/angaza/">
+<meta property="og:image" content="https://sadofaraji76.github.io/angaza/icons/icon-512.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ANGAZA">
+
 <meta name="theme-color" content="#066B3A">
 <link rel="manifest" href="/angaza/manifest.webmanifest">
 <style>
@@ -256,6 +266,24 @@ img{max-width:100%;display:block}
 .live-msg{margin:8px 10px 0;background:rgba(245,183,0,.18);border:1px solid rgba(245,183,0,.55);color:#fff;font-size:12px;font-weight:800;padding:6px 10px;border-radius:10px;line-height:1.3}
 .flash-offer{margin:8px 10px 0;background:linear-gradient(90deg,#E63946,#FF6B35);color:#fff;font-size:12px;font-weight:900;padding:7px 10px;border-radius:10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .flash-offer span{background:rgba(0,0,0,.25);padding:2px 7px;border-radius:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+
+/* DEVICES_SOCIAL_V1 */
+.dev-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.dev-row:last-child{border-bottom:0}
+.dev-badge{font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;background:var(--green-soft);color:var(--green-dark)}
+.dev-badge.off{background:#F8DEDB;color:#8A1C14}
+.dev-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.share-bar{display:flex;gap:8px;margin:10px 14px 0}
+.share-bar button{flex:1;min-height:40px;border-radius:12px;font-weight:800;font-size:12px;background:#fff;border:1.5px solid var(--line);color:var(--ink)}
+.share-bar button.qr{background:var(--green);color:#fff;border-color:var(--green)}
+#qrModal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:none;align-items:center;justify-content:center;padding:16px}
+#qrModal.on{display:flex}
+.qr-card{background:#fff;border-radius:20px;max-width:360px;width:100%;padding:18px;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.35)}
+.qr-card h3{margin:0 0 4px;color:var(--green);font-size:18px}
+.qr-card p{margin:0 0 12px;font-size:12px;color:var(--muted)}
+.qr-card img{width:210px;height:210px;margin:0 auto 10px;border:6px solid var(--gold-soft);border-radius:14px;display:block}
+.qr-card .qr-link{font-size:11px;word-break:break-all;color:var(--muted);margin-bottom:12px}
 
 </style>
 </head>
@@ -852,6 +880,7 @@ PRODUCTS_STRIP.forEach((p, i) => {
 });
 
 let state = {
+  devices: JSON.parse(localStorage.getItem("angaza.devices")||"{}"),
   liveBanner:'',flashOffer:'',flashEnd:0,
   lang: localStorage.getItem('angaza.lang') || 'sw',
   q: '',
@@ -1255,6 +1284,12 @@ function renderStore(id) {
     </div>
   </div>
 
+  
+  <div class="share-bar">
+    <button onclick="window.shareStore('${st.id}')">📤 ${state.lang==='sw'?'Share Duka':state.lang==='zh'?'分享店铺':'Share Store'}</button>
+    <button class="qr" onclick="window.openStoreQR('${st.id}')">📱 QR Bango / Meza</button>
+  </div>
+
   <div class="sf-stats">
     ${st.stats.map(s => `<div><b>${s[0]}</b><small>${state.lang==='zh'&&s[3]?s[3]:(state.lang==='sw'?s[1]:s[2])}</small></div>`).join('')}
   </div>
@@ -1629,6 +1664,7 @@ function renderOperator(){
 
     <div class="scard" style="display:block;margin-bottom:12px">
       <b>📡 Live Stream URL (MP4 / HLS / YouTube Live)</b>
+      <small style="display:block;color:var(--green);font-weight:800;margin-top:4px">📷 Kamera zilizopair: ${getDevices(st.id).filter(d=>d.streamUrl).map(d=>d.name+' (Cam '+(d.slot+1)+')').join(', ') || 'Hakuna (tumia URL hapa chini)'}</small>
       <input value="${state.liveStreamUrl || DEMO_STREAMS[st.id] || ''}" placeholder="https://...mp4 au YouTube link"
         onchange="window.operatorSetStream('${st.id}', this.value)"
         style="width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit">
@@ -1926,6 +1962,44 @@ function renderAdmin(){
           </div>
         `).join('')}
       </div>
+      
+      <div class="scard" style="display:block">
+        <b>📷 Cameras & Wi-Fi Devices</b>
+        <small style="color:var(--muted)">Pair kamera ya duka (Wi-Fi / USB / RTSP / YouTube Live)</small>
+        <div style="display:grid;gap:6px;margin-top:8px">
+          <input id="devName" placeholder="Jina la kamera (mfano: Poolside Cam 1)" style="border:1.5px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit">
+          <div style="display:flex;gap:6px">
+            <select id="devSlot" style="flex:1;border:1.5px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit">
+              <option value="0">Camera 1 / Slot 0</option>
+              <option value="1">Camera 2 / Slot 1</option>
+              <option value="2">Camera 3 / Slot 2</option>
+              <option value="3">Camera 4 / Slot 3</option>
+            </select>
+            <input id="devWifi" placeholder="Wi-Fi SSID ya duka" style="flex:1;border:1.5px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit">
+          </div>
+          <input id="devUrl" placeholder="Stream URL (RTSP / MP4 / HLS / YouTube Live)" style="border:1.5px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit">
+          <button class="cart-btn" style="padding:10px" onclick="window.addStoreDevice('${st.id}')">+ Ongeza Kamera</button>
+        </div>
+        <div style="margin-top:10px">
+          ${getDevices(st.id).map(d => `
+            <div class="dev-row">
+              <div>
+                <b>${escHtml(d.name)}</b> · Slot ${(d.slot||0)+1}
+                <small style="display:block;color:var(--muted)">Token: ${d.token} · Wi-Fi: ${escHtml(d.wifiSsid||'-')}</small>
+              </div>
+              <div style="text-align:right">
+                <span class="dev-badge ${d.status==='online'?'':'off'}">${d.status==='online'?'🟢 Online':'⚪ Paired'}</span>
+                <div class="dev-actions">
+                  <button class="chip" onclick="window.pairStoreDevice('${st.id}','${d.id}')">📶 Pair Wi-Fi</button>
+                  <button class="chip" onclick="window.copyDeviceToken('${d.token}')">⧉ Token</button>
+                  <button class="chip" style="color:var(--coral)" onclick="window.deleteStoreDevice('${st.id}','${d.id}')">✕</button>
+                </div>
+              </div>
+            </div>
+          `).join('') || '<small style="color:var(--muted)">Hakuna kamera iliyoongezwa bado.</small>'}
+        </div>
+      </div>
+
       <div class="scard"><a href="#/picker" style="font-weight:900;color:var(--green)">📦 Fungua Picker Dashboard →</a></div>
     </div></div>`;
 }
@@ -1952,7 +2026,8 @@ function renderAccount(){
     <div class="scard" style="display:block">
       <b>Admin / Picker</b>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-        <a class="chip" href="#/admin">🛠️ Store Admin</a>
+        <a class="chip" href="#/admin">🛠️ Store Admin & Cameras</a>
+        <a class="chip" href="#/store/mama-asha">📱 QR ya Duka</a>
         <a class="chip" href="#/picker">📦 Picker</a>
         <a class="chip" href="#/operator">🎛️ Operator</a>
       </div>
@@ -2248,6 +2323,123 @@ window.operatorClearFlash = function(storeId){
   broadcastLive(storeId, { flashText: '', flashEnd: 0 });
   toast('⚡ Flash offer imefutwa');
   render(true);
+};
+
+
+/* DEVICES_SOCIAL_V1 */
+function saveDevices(){ try { localStorage.setItem('angaza.devices', JSON.stringify(state.devices||{})); } catch(e){} }
+function getDevices(storeId){
+  if(!state.devices) state.devices = {};
+  if(!state.devices[storeId]) state.devices[storeId] = [];
+  return state.devices[storeId];
+}
+function genDevToken(){ return 'ANG-' + Math.random().toString(36).slice(2,6).toUpperCase() + '-' + Math.floor(1000+Math.random()*9000); }
+
+window.addStoreDevice = function(storeId){
+  const nameEl = document.getElementById('devName');
+  const slotEl = document.getElementById('devSlot');
+  const urlEl = document.getElementById('devUrl');
+  const wifiEl = document.getElementById('devWifi');
+  const name = (nameEl && nameEl.value || '').trim() || 'Camera';
+  const slot = parseInt((slotEl && slotEl.value) || '0', 10) || 0;
+  const streamUrl = (urlEl && urlEl.value || '').trim();
+  const wifiSsid = (wifiEl && wifiEl.value || '').trim();
+  const token = genDevToken();
+  const dev = { id:'DEV-'+Math.floor(1000+Math.random()*9000), name, slot, streamUrl, token, wifiSsid, status: streamUrl ? 'paired' : 'offline' };
+  const list = getDevices(storeId);
+  list.push(dev);
+  saveDevices();
+  // Sync best-effort kwenye Render API
+  const base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'http://127.0.0.1:8000';
+  fetch(base + '/api/v1/devices', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ store_id: storeId, name, slot, stream_url: streamUrl, wifi_ssid: wifiSsid, token })
+  }).catch(()=>{});
+  toast('✓ Kamera imeongezwa: ' + name);
+  render(true);
+};
+
+window.pairStoreDevice = function(storeId, devId){
+  const list = getDevices(storeId);
+  const dev = list.find(d => d.id === devId);
+  if(!dev){ toast('Kamera haipo'); return; }
+  const ssid = dev.wifiSsid || prompt('Weka jina la Wi-Fi ya duka (SSID):') || 'Duka-WiFi';
+  dev.wifiSsid = ssid;
+  dev.status = 'online';
+  dev.lastSeen = Date.now();
+  saveDevices();
+  const base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'http://127.0.0.1:8000';
+  fetch(base + '/api/v1/devices/pair', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ store_id: storeId, device_id: dev.id, token: dev.token, wifi_ssid: ssid })
+  }).catch(()=>{});
+  toast('📶 Kamera imepair kwenye Wi-Fi: ' + ssid + ' (Online)');
+  render(true);
+};
+
+window.deleteStoreDevice = function(storeId, devId){
+  state.devices[storeId] = getDevices(storeId).filter(d => d.id !== devId);
+  saveDevices();
+  const base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'http://127.0.0.1:8000';
+  fetch(base + '/api/v1/devices/' + devId, { method:'DELETE' }).catch(()=>{});
+  toast('🗑️ Kamera imefutwa');
+  render(true);
+};
+
+window.copyDeviceToken = function(tok){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(tok).then(()=>toast('⧉ Token imecopy: ' + tok)).catch(()=>toast('Token: ' + tok));
+  } else { toast('Token: ' + tok); }
+};
+
+window.shareStore = function(storeId){
+  const st = getStore(storeId);
+  const url = location.origin + location.pathname + '#/store/' + storeId;
+  const title = st.name + ' — ANGAZA Live';
+  const text = (state.lang === 'zh' ? '在ANGAZA直播查看并下单: ' : state.lang === 'en' ? 'See shelf live & order on ANGAZA: ' : 'Tazama rafu live na uagize kwenye ANGAZA: ') + st.name + ' ' + url;
+  if(navigator.share){
+    navigator.share({ title, text, url }).catch(()=>{});
+  } else {
+    const wa = 'https://wa.me/?text=' + encodeURIComponent(text);
+    window.open(wa, '_blank');
+  }
+};
+
+window.openStoreQR = function(storeId){
+  const st = getStore(storeId);
+  const url = location.origin + location.pathname + '#/store/' + storeId;
+  let modal = document.getElementById('qrModal');
+  if(!modal){
+    modal = document.createElement('div');
+    modal.id = 'qrModal';
+    document.body.appendChild(modal);
+  }
+  const qrImg = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data=' + encodeURIComponent(url);
+  modal.innerHTML = '<div class="qr-card">' +
+    '<h3>' + escHtml(st.name) + '</h3>' +
+    '<p>' + (state.lang==='sw' ? 'Scan QR kuingia dukani live & kuagiza' : state.lang==='zh' ? '扫码进入直播店铺并下单' : 'Scan QR to open live store & order') + '</p>' +
+    '<img src="' + qrImg + '" alt="QR Code">' +
+    '<div class="qr-link">' + escHtml(url) + '</div>' +
+    '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' +
+      '<button class="chip on" onclick="window.print()">🖨️ Print / Bango</button>' +
+      '<button class="chip" onclick="window.shareStore(\'' + storeId + '\')">📤 Share</button>' +
+      '<button class="chip" onclick="document.getElementById(\'qrModal\').classList.remove(\'on\')">✕ Funga</button>' +
+    '</div></div>';
+  modal.classList.add('on');
+  modal.onclick = (e) => { if(e.target === modal) modal.classList.remove('on'); };
+};
+
+window.updateStoreMeta = function(st){
+  if(!st) return;
+  try {
+    document.title = st.name + ' — ANGAZA Live';
+    const setMeta = (sel, attr, val) => { const el = document.querySelector(sel); if(el) el.setAttribute(attr, val); };
+    const url = location.origin + location.pathname + '#/store/' + st.id;
+    const desc = (st.sub && (st.sub[state.lang] || st.sub.sw)) || 'ANGAZA Live Store';
+    setMeta('meta[property="og:title"]', 'content', st.name + ' — ANGAZA Live');
+    setMeta('meta[property="og:description"]', 'content', desc);
+    setMeta('meta[property="og:url"]', 'content', url);
+  } catch(e){}
 };
 
 function render(keepScroll){
