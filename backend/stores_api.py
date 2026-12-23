@@ -20,6 +20,21 @@ def get_conn():
 app = FastAPI(title="ANGAZA Full API", version="3.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
+def ensure_booking_col():
+    c = get_conn()
+    try:
+        if IS_PG:
+            c.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS booking_json TEXT")
+        else:
+            cols = [r[1] for r in c.execute("PRAGMA table_info(orders)").fetchall()]
+            if "booking_json" not in cols:
+                c.execute("ALTER TABLE orders ADD COLUMN booking_json TEXT")
+        c.commit()
+    except Exception:
+        pass
+    finally:
+        c.close()
+
 def init_db():
     c = get_conn()
     if IS_PG:
@@ -33,7 +48,7 @@ def init_db():
           stock INTEGER, img TEXT)""")
         c.execute("""CREATE TABLE IF NOT EXISTS orders (
           id TEXT PRIMARY KEY, store_id TEXT, items_json TEXT, total INTEGER,
-          payment TEXT, phone TEXT, status TEXT, created_at TEXT)""")
+          payment TEXT, phone TEXT, booking_json TEXT, status TEXT, created_at TEXT)""")
         c.execute("""CREATE TABLE IF NOT EXISTS live_state (
           store_id TEXT PRIMARY KEY, cam INTEGER, pinned_json TEXT, updated_at TEXT)""")
     else:
@@ -48,7 +63,7 @@ def init_db():
           stock INTEGER, img TEXT);
         CREATE TABLE IF NOT EXISTS orders (
           id TEXT PRIMARY KEY, store_id TEXT, items_json TEXT, total INTEGER,
-          payment TEXT, phone TEXT, status TEXT, created_at TEXT);
+          payment TEXT, phone TEXT, booking_json TEXT, status TEXT, created_at TEXT);
         CREATE TABLE IF NOT EXISTS live_state (
           store_id TEXT PRIMARY KEY, cam INTEGER, pinned_json TEXT, updated_at TEXT);
         """)
@@ -83,6 +98,7 @@ def init_db():
     c.commit(); c.close()
 
 init_db()
+ensure_booking_col()
 
 class OrderItem(BaseModel):
     store_id: str
@@ -90,6 +106,7 @@ class OrderItem(BaseModel):
     total: int
     payment: str
     phone: str = ""
+    booking: dict | None = None
 
 class ProductIn(BaseModel):
     store_id: str
@@ -172,8 +189,8 @@ def create_order(o: OrderItem):
     oid = "ORD-" + str(random.randint(1000, 9999))
     now = datetime.now(timezone.utc).isoformat()
     c.execute(
-      q("INSERT INTO orders (id,store_id,items_json,total,payment,phone,status,created_at) VALUES (?,?,?,?,?,?,?,?)"),
-      (oid, o.store_id, json.dumps(o.items), o.total, o.payment, o.phone, "confirmed", now)
+      q("INSERT INTO orders (id,store_id,items_json,total,payment,phone,booking_json,status,created_at) VALUES (?,?,?,?,?,?,?,?,?)"),
+      (oid, o.store_id, json.dumps(o.items), o.total, o.payment, o.phone, json.dumps(o.booking) if o.booking else None, "confirmed", now)
     )
     c.commit(); c.close()
     return {"id": oid, "status": "confirmed", "created_at": now}
@@ -186,7 +203,10 @@ def list_orders(store_id: str | None = None, status: str | None = None):
     if status: sql += " AND status=?"; args.append(status)
     rows = rows_to_dicts(c.execute(q(sql + " ORDER BY created_at DESC"), args).fetchall())
     c.close()
-    for r in rows: r["items"] = json.loads(r.pop("items_json"))
+    for r in rows:
+        r["items"] = json.loads(r.pop("items_json"))
+        bj = r.pop("booking_json", None)
+        r["booking"] = json.loads(bj) if bj else None
     return {"count": len(rows), "items": rows}
 
 @app.get("/api/v1/orders/{order_id}")
@@ -195,7 +215,7 @@ def get_order(order_id: str):
     r = c.execute(q("SELECT * FROM orders WHERE id=?"), (order_id,)).fetchone()
     c.close()
     if not r: raise HTTPException(404, "not_found")
-    d = dict(r); d["items"] = json.loads(d.pop("items_json")); return d
+    d = dict(r); d["items"] = json.loads(d.pop("items_json")); bj = d.pop("booking_json", None); d["booking"] = json.loads(bj) if bj else None; return d
 
 @app.patch("/api/v1/orders/{order_id}")
 def update_order(order_id: str, status: str):

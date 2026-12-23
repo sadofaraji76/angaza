@@ -239,6 +239,19 @@ img{max-width:100%;display:block}
 .tl-label{font-size:13px;font-weight:800}
 .tl-sub{font-size:11px;color:var(--muted)}
 
+
+/* BOOKING_LIVE_V1 */
+.live-video{width:100%;height:168px;object-fit:cover;background:#000;display:block}
+.live-iframe{width:100%;height:168px;border:0;display:block;background:#000}
+.bk-card{margin:14px 14px 0;background:#fff;border-radius:18px;padding:14px;box-shadow:var(--shadow);border:1.5px solid rgba(245,183,0,.55)}
+.bk-card h3{margin:0 0 10px;font-size:14px;font-weight:900;color:var(--green);display:flex;align-items:center;gap:6px}
+.bk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bk-field{display:flex;flex-direction:column;gap:4px}
+.bk-field.full{grid-column:1 / -1}
+.bk-field label{font-size:11px;font-weight:800;color:var(--muted)}
+.bk-field input,.bk-field select{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;background:#fff;color:var(--ink)}
+.bk-note{font-size:11px;color:var(--muted);margin-top:6px}
+
 </style>
 </head>
 <body>
@@ -847,6 +860,8 @@ let state = {
   paymentMethod: "M-Pesa",
   productsExtra: JSON.parse(localStorage.getItem("angaza.products_extra")||"{}"),
   pickerFilter: "active",
+  booking: {},
+  liveStreamUrl: "",
   livePinned: [],
   operatorStoreId: null,
   apiLoaded: false,
@@ -1240,12 +1255,17 @@ function renderStore(id){
       <span class="live-pill"><i></i> LIVE</span>
       <span>${x.liveTitle} · 👁 ${st.viewers || 234} ${x.liveViewers}</span>
     </div>
+    
     <div class="live-stage">
-      <img id="liveStageImg" src="${(st.banners && st.banners[state.liveCam % st.banners.length]) || IMG.shop[0]}" alt="Live shelf">
+      ${sType === 'none' ? `<img id="liveStageImg" src="${(st.banners && st.banners[state.liveCam % st.banners.length]) || IMG.shop[0]}" alt="Live shelf">` :
+        sType === 'youtube' ? `<iframe class="live-iframe" src="${toYouTubeEmbed(streamUrl)}" title="Live" allow="autoplay; encrypted-media" allowfullscreen></iframe>` :
+        sType === 'hls' ? `<video class="live-video" id="liveStageVideo" autoplay muted loop playsinline poster="${(st.banners && st.banners[0]) || IMG.shop[0]}"><source src="${streamUrl}" type="application/x-mpegURL"></video>` :
+        `<video class="live-video" id="liveStageVideo" autoplay muted loop playsinline poster="${(st.banners && st.banners[0]) || IMG.shop[0]}" onerror="this.style.display='none';var i=document.getElementById('liveStageImg');if(i)i.style.display='block'"><source src="${streamUrl}" type="video/mp4"></video><img id="liveStageImg" style="display:none" src="${(st.banners && st.banners[0]) || IMG.shop[0]}" alt="Live fallback">`}
       <div class="live-scan">
         <span class="live-scan-tag">${x.camPreset} ${state.liveCam + 1}: ${st.shelves[state.liveCam % st.shelves.length][state.lang]}</span>
       </div>
     </div>
+
     <div class="live-cam-tabs">
       ${st.shelves.map((sh,i)=>`
         <button class="live-cam-tab ${i===(state.liveCam % st.shelves.length)?'on':''}" onclick="window.setLiveCam('${st.id}',${i})">
@@ -1270,6 +1290,34 @@ function renderStore(id){
       </div>
     </div>
   </div>
+
+
+  ${isHosp ? `
+  <div class="bk-card">
+    <h3>📅 ${state.lang==='sw'?'Taarifa za Booking':state.lang==='zh'?'预订信息':'Booking Details'}</h3>
+    <div class="bk-grid">
+      <div class="bk-field">
+        <label>${state.lang==='sw'?'Chumba / Meza':state.lang==='zh'?'房间/桌号':'Room / Table No'}</label>
+        <input value="${bk.room}" placeholder="Room 204 / Table 12" oninput="window.setBooking('${st.id}','room',this.value)">
+      </div>
+      <div class="bk-field">
+        <label>${state.lang==='sw'?'Idadi ya Watu':state.lang==='zh'?'人数':'Guests'}</label>
+        <input type="number" min="1" value="${bk.guests}" oninput="window.setBooking('${st.id}','guests',this.value)">
+      </div>
+      <div class="bk-field">
+        <label>${state.lang==='sw'?'Tarehe':state.lang==='zh'?'日期':'Date'}</label>
+        <input type="date" value="${bk.date}" oninput="window.setBooking('${st.id}','date',this.value)">
+      </div>
+      <div class="bk-field">
+        <label>${state.lang==='sw'?'Muda':state.lang==='zh'?'时间':'Time'}</label>
+        <input value="${bk.time}" placeholder="19:30 / Sunset" oninput="window.setBooking('${st.id}','time',this.value)">
+      </div>
+      <div class="bk-field full">
+        <label>${state.lang==='sw'?'Maelezo (hiari)':state.lang==='zh'?'备注(可选)':'Notes (optional)'}</label>
+        <input value="${bk.note}" placeholder="Poolside / VIP / Anniversary" oninput="window.setBooking('${st.id}','note',this.value)">
+      </div>
+    </div>
+  </div>` : ''}
 
   <div class="feat">
     <span class="ribbon">${x.discount}</span>
@@ -1435,7 +1483,9 @@ if (liveChannel) {
     const r = parseRoute();
     if (r.name === 'store' && r.id === msg.storeId) {
       if (typeof msg.cam === 'number') { state.liveCam = msg.cam; state.shelf = msg.cam; state.selected = 0; }
+      if (typeof msg.streamUrl === 'string') state.liveStreamUrl = msg.streamUrl;
       if (Array.isArray(msg.pinned)) state.livePinned = msg.pinned;
+      if (typeof msg.streamUrl === 'string') state.liveStreamUrl = msg.streamUrl;
       render(true);
     }
   };
@@ -1546,6 +1596,13 @@ function renderOperator(){
       }).join('')}
     </div>
 
+    <div class="scard" style="display:block;margin-bottom:12px">
+      <b>📡 Live Stream URL (MP4 / HLS / YouTube Live)</b>
+      <input value="${state.liveStreamUrl || DEMO_STREAMS[st.id] || ''}" placeholder="https://...mp4 au YouTube link"
+        onchange="window.operatorSetStream('${st.id}', this.value)"
+        style="width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit">
+      <small style="color:var(--muted);display:block;margin-top:4px">Ikibandikwa, wateja wote wanaona video hii moja kwa moja kwenye Live Stage.</small>
+    </div>
     <div class="pay-box" style="margin:0 0 14px">
       <h3>${state.lang==='sw'?'Maelekezo ya Opereta':state.lang==='zh'?'操作说明':'Operator Notes'}</h3>
       <p class="pay-note">
@@ -1561,6 +1618,49 @@ function renderOperator(){
 
 tryLoadStoresFromAPI();
 
+
+
+/* BOOKING_LIVE_V1: Stream URLs & Booking Helpers */
+const DEMO_STREAMS = {
+  'serengeti-lodge':'https://assets.mixkit.co/videos/preview/mixkit-herd-of-elephants-walking-in-the-savanna-41336-large.mp4',
+  'zanzibar-beach':'https://assets.mixkit.co/videos/preview/mixkit-tropical-beach-with-palm-trees-41337-large.mp4',
+  'bongo-discotheque':'https://assets.mixkit.co/videos/preview/mixkit-people-dancing-in-a-nightclub-41338-large.mp4',
+  'tanzanite-bar':'https://assets.mixkit.co/videos/preview/mixkit-band-playing-live-music-on-stage-41339-large.mp4',
+  'kilimanjaro-hotel':'https://assets.mixkit.co/videos/preview/mixkit-aerial-view-of-mountain-landscape-41340-large.mp4'
+};
+
+function streamEmbedType(url){
+  if(!url) return 'none';
+  if(url.includes('youtube.com') || url.includes('youtu.be')) return 'youtube';
+  if(url.endsWith('.m3u8')) return 'hls';
+  return 'video';
+}
+
+function toYouTubeEmbed(url){
+  const idMatch = url.match(/(?:youtu\.be\/|v=|embed\/|live\/)([A-Za-z0-9_-]{6,})/);
+  if(!idMatch) return url;
+  return 'https://www.youtube.com/embed/' + idMatch[1] + '?autoplay=1&mute=1&playsinline=1';
+}
+
+function getBooking(storeId){
+  if(!state.booking[storeId]){
+    state.booking[storeId] = { room:'', guests:'2', date:'', time:'', note:'' };
+  }
+  return state.booking[storeId];
+}
+
+window.setBooking = function(storeId, field, val){
+  const b = getBooking(storeId);
+  b[field] = val;
+  try { localStorage.setItem('angaza.bk.' + storeId, JSON.stringify(b)); } catch(e){}
+};
+
+window.operatorSetStream = function(storeId, url){
+  state.liveStreamUrl = (url || '').trim();
+  broadcastLive(storeId, { cam: state.liveCam || 0, pinned: state.livePinned || [], streamUrl: state.liveStreamUrl });
+  toast(state.liveStreamUrl ? '📡 Live stream URL imewekwa' : '📡 Stream URL imefutwa');
+  render(true);
+};
 
 /* ===== SOFTWARE_V1: Orders, Picker, Admin, Account, API/WS ===== */
 function saveOrders(){ localStorage.setItem('angaza.orders', JSON.stringify(state.orders)); }
@@ -1583,13 +1683,15 @@ window.placeOrder = function(storeId){
     }
   }));
   saveStock();
-  const order = { id:ord, storeId, storeName:st.name, items, total:c.total, payment:state.paymentMethod, phone:localStorage.getItem('angaza.phone')||'', status:'confirmed', createdAt:Date.now() };
+  const bkData = st.market==='hosp' ? getBooking(storeId) : null;
+  const bkText = bkData && (bkData.room || bkData.date) ? [bkData.room ? 'Room/Table: '+bkData.room : '', bkData.guests ? 'Guests: '+bkData.guests : '', bkData.date ? 'Date: '+bkData.date : '', bkData.time ? 'Time: '+bkData.time : '', bkData.note ? 'Note: '+bkData.note : ''].filter(Boolean).join(' · ') : '';
+  const order = { id:ord, storeId, storeName:st.name, items, total:c.total, payment:state.paymentMethod, phone:localStorage.getItem('angaza.phone')||'', booking:bkData, bookingText:bkText, status:'confirmed', createdAt:Date.now() };
   state.orders.unshift(order);
   saveOrders();
   // API sync (best effort)
   fetch((localStorage.getItem('angaza.apiBase')||'http://127.0.0.1:8000')+'/api/v1/orders', {
     method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({store_id:storeId, items, total:c.total, payment:state.paymentMethod, phone:order.phone})
+    body: JSON.stringify({store_id:storeId, items, total:c.total, payment:state.paymentMethod, phone:(order.phone + (bkText ? ' | ' + bkText : '')).trim(), booking:bkData || undefined})
   }).catch(()=>{});
   Object.keys(state.cart).forEach(k=>{ if(k.startsWith(storeId+'|')) delete state.cart[k]; });
   saveCart();
@@ -1645,6 +1747,7 @@ function renderOrders(){
           <span class="jumla">${statusLabel(o.status)}</span>
         </div>
         <small style="color:var(--muted);font-size:11.5px">${o.items.length} ${state.lang==='sw'?'bidhaa':state.lang==='zh'?'件商品':'items'} · ${o.payment} · TSh ${fmt(o.total)}</small>
+        ${o.bookingText ? `<div style="font-size:11.5px;margin-top:4px;color:var(--green);font-weight:800">📅 ${o.bookingText}</div>` : ''}
         <div style="font-size:11.5px;margin-top:6px;color:var(--ink)">
           ${o.items.map(i=>'• '+i.name+' ×'+i.qty).join('<br>')}
         </div>
@@ -1813,6 +1916,7 @@ function renderOrderDetail(id){
       <div style="border-top:1px dashed var(--line);margin-top:6px;padding-top:8px;display:flex;justify-content:space-between">
         <b>Total</b><b style="color:var(--green)">TSh ${fmt(o.total)}</b>
       </div>
+      ${o.bookingText ? `<div style="font-size:12px;margin-top:6px;color:var(--green);font-weight:800">📅 ${o.bookingText}</div>` : ''}
       ${o.phone?`<small style="display:block;margin-top:6px">📱 ${o.phone}</small>`:''}
     </div>
     <div style="display:flex;gap:8px;margin-bottom:12px">
