@@ -66,7 +66,7 @@ def init_db():
           ("yiwu-home","cn","YW","Yiwu Home","Yiwu","Nyumbani","Home","家居日用",4.6,189,1,1,"255712345685"),
           ("foshan-hardware","cn","FB","Foshan Build Co","Foshan","Ujenzi","Construction","建材五金",4.7,210,1,1,"255712345686"),
         ]
-        c.executemany(q("INSERT INTO stores VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"), seeds)
+        c.cursor().executemany(q("INSERT INTO stores VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"), seeds)
         prods = [
           ("mama-asha",0,"Mafuta ya Alizeti 3L","Sunflower Oil 3L","葵花籽油 3L",19500,0,22,""),
           ("mama-asha",1,"Sukari 1kg","Sugar 1kg","白糖 1kg",3200,0,60,""),
@@ -79,7 +79,7 @@ def init_db():
           ("yiwu-home",0,"Seti ya sufuria (10)","Cookware Set (10)","厨具10件套",54000,150,20,""),
           ("foshan-hardware",0,"PVC pipes (100)","PVC Pipes (100)","PVC管 (100根)",46800,130,30,""),
         ]
-        c.executemany(q("INSERT INTO products (store_id,shelf_idx,name_sw,name_en,name_zh,price,cny,stock,img) VALUES (?,?,?,?,?,?,?,?,?)"), prods)
+        c.cursor().executemany(q("INSERT INTO products (store_id,shelf_idx,name_sw,name_en,name_zh,price,cny,stock,img) VALUES (?,?,?,?,?,?,?,?,?)"), prods)
     c.commit(); c.close()
 
 init_db()
