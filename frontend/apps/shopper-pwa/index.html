@@ -252,6 +252,11 @@ img{max-width:100%;display:block}
 .bk-field input,.bk-field select{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;background:#fff;color:var(--ink)}
 .bk-note{font-size:11px;color:var(--muted);margin-top:6px}
 
+/* LIVE_BANNER_V1 */
+.live-msg{margin:8px 10px 0;background:rgba(245,183,0,.18);border:1px solid rgba(245,183,0,.55);color:#fff;font-size:12px;font-weight:800;padding:6px 10px;border-radius:10px;line-height:1.3}
+.flash-offer{margin:8px 10px 0;background:linear-gradient(90deg,#E63946,#FF6B35);color:#fff;font-size:12px;font-weight:900;padding:7px 10px;border-radius:10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.flash-offer span{background:rgba(0,0,0,.25);padding:2px 7px;border-radius:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -847,6 +852,7 @@ PRODUCTS_STRIP.forEach((p, i) => {
 });
 
 let state = {
+  liveBanner:'',flashOffer:'',flashEnd:0,
   lang: localStorage.getItem('angaza.lang') || 'sw',
   q: '',
   liveOnly: false,
@@ -1264,6 +1270,8 @@ function renderStore(id) {
       <span class="live-pill"><i></i> LIVE</span>
       <span>${x.liveTitle} · 👁 ${st.viewers || 234} ${x.liveViewers}</span>
     </div>
+    ${state.liveBanner ? `<div class="live-msg">📣 ${escHtml(state.liveBanner)}</div>` : ''}
+    ${state.flashOffer && state.flashEnd > Date.now() ? `<div class="flash-offer">⚡ ${escHtml(state.flashOffer)} <span id="flashTimer">${flashLeftText()}</span></div>` : ''}
     
     <div class="live-stage">
       ${sType === 'none' ? `<img id="liveStageImg" src="${(st.banners && st.banners[state.liveCam % st.banners.length]) || IMG.shop[0]}" onerror="this.onerror=null;this.src='${HOSP_FALLBACK}'" alt="Live shelf">` :
@@ -1480,12 +1488,20 @@ let liveChannel = null;
 try { liveChannel = new BroadcastChannel('angaza-live'); } catch(e) {}
 
 function broadcastLive(storeId, payload){
-  const data = { storeId, ...payload, ts: Date.now() };
+  const prev = (function(){ try { return JSON.parse(localStorage.getItem('angaza.live.' + storeId) || '{}'); } catch(e){ return {}; } })();
+  const data = {
+    cam: typeof payload.cam === 'number' ? payload.cam : (typeof state.liveCam === 'number' ? state.liveCam : (prev.cam || 0)),
+    pinned: Array.isArray(payload.pinned) ? payload.pinned : (Array.isArray(state.livePinned) ? state.livePinned : (prev.pinned || [])),
+    streamUrl: typeof payload.streamUrl === 'string' ? payload.streamUrl : (state.liveStreamUrl || prev.streamUrl || ''),
+    banner: typeof payload.banner === 'string' ? payload.banner : (typeof state.liveBanner === 'string' ? state.liveBanner : (prev.banner || '')),
+    flashText: typeof payload.flashText === 'string' ? payload.flashText : (typeof state.flashOffer === 'string' ? state.flashOffer : (prev.flashText || '')),
+    flashEnd: typeof payload.flashEnd === 'number' ? payload.flashEnd : (state.flashEnd || prev.flashEnd || 0),
+    ts: Date.now()
+  };
   try { localStorage.setItem('angaza.live.' + storeId, JSON.stringify(data)); } catch(e){}
-  if (liveChannel) liveChannel.postMessage(data);
-  try { if (typeof wsConn !== "undefined" && wsConn && wsConn.readyState === 1) wsConn.send(JSON.stringify({ cam: payload.cam, pinned: payload.pinned })); } catch(e){}
+  if (liveChannel) liveChannel.postMessage({ storeId, ...data });
+  try { if (typeof wsConn !== "undefined" && wsConn && wsConn.readyState === 1) wsConn.send(JSON.stringify({ cam: data.cam, pinned: data.pinned, streamUrl: data.streamUrl, banner: data.banner, flashText: data.flashText, flashEnd: data.flashEnd })); } catch(e){}
 }
-
 if (liveChannel) {
   liveChannel.onmessage = (ev) => {
     const msg = ev.data || {};
@@ -1493,8 +1509,14 @@ if (liveChannel) {
     if (r.name === 'store' && r.id === msg.storeId) {
       if (typeof msg.cam === 'number') { state.liveCam = msg.cam; state.shelf = msg.cam; state.selected = 0; }
       if (typeof msg.streamUrl === 'string') state.liveStreamUrl = msg.streamUrl;
+      if (typeof msg.banner === 'string') state.liveBanner = msg.banner;
+      if (typeof msg.flashText === 'string') state.flashOffer = msg.flashText;
+      if (typeof msg.flashEnd === 'number') state.flashEnd = msg.flashEnd;
       if (Array.isArray(msg.pinned)) state.livePinned = msg.pinned;
       if (typeof msg.streamUrl === 'string') state.liveStreamUrl = msg.streamUrl;
+      if (typeof msg.banner === 'string') state.liveBanner = msg.banner;
+      if (typeof msg.flashText === 'string') state.flashOffer = msg.flashText;
+      if (typeof msg.flashEnd === 'number') state.flashEnd = msg.flashEnd;
       render(true);
     }
   };
@@ -1611,6 +1633,33 @@ function renderOperator(){
         onchange="window.operatorSetStream('${st.id}', this.value)"
         style="width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit">
       <small style="color:var(--muted);display:block;margin-top:4px">Ikibandikwa, wateja wote wanaona video hii moja kwa moja kwenye Live Stage.</small>
+    </div>
+
+    <div class="scard" style="display:block;margin-bottom:12px">
+      <b>📣 Live Event Banner</b>
+      <input id="opBanner" value="${escHtml(state.liveBanner||'')}" placeholder="Mfano: 🐘 Tembo 5 wamefika poolside!"
+        style="width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit">
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="chip on" onclick="window.operatorSetBanner('${st.id}', document.getElementById('opBanner').value)">Apply Banner</button>
+        <button class="chip" onclick="window.operatorSetBanner('${st.id}', '')">Clear</button>
+      </div>
+      <small style="color:var(--muted);display:block;margin-top:4px">Inaonekana juu ya Live Stage kwa wateja wote.</small>
+    </div>
+    <div class="scard" style="display:block;margin-bottom:12px">
+      <b>⚡ Flash Offer (Timer)</b>
+      <input id="opFlash" value="${escHtml(state.flashOffer||'')}" placeholder="Mfano: Book ndani ya 30 min, pata Airport Pickup bure"
+        style="width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit">
+      <div style="display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap">
+        <select id="opFlashMins" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit">
+          <option value="15">15 min</option>
+          <option value="30" selected>30 min</option>
+          <option value="60">60 min</option>
+          <option value="120">2 hrs</option>
+        </select>
+        <button class="chip on" onclick="window.operatorSetFlash('${st.id}', document.getElementById('opFlash').value, document.getElementById('opFlashMins').value)">Start Flash</button>
+        <button class="chip" onclick="window.operatorClearFlash('${st.id}')">Clear</button>
+      </div>
+      <small style="color:var(--muted);display:block;margin-top:4px">Timer itaonekana kwa wateja kwenye Live Stage.</small>
     </div>
     <div class="pay-box" style="margin:0 0 14px">
       <h3>${state.lang==='sw'?'Maelekezo ya Opereta':state.lang==='zh'?'操作说明':'Operator Notes'}</h3>
@@ -2164,6 +2213,37 @@ window.testApi = async function(){
   }
 };
 
+/* LIVE_BANNER_V1: Banner & Flash Offer helpers */
+function escHtml(s){ return String(s||'').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function flashLeftText(){
+  if(!state.flashEnd || state.flashEnd <= Date.now()) return '';
+  const left = Math.max(0, Math.round((state.flashEnd - Date.now())/1000));
+  const m = Math.floor(left/60), s = left%60;
+  return m + ':' + String(s).padStart(2,'0');
+}
+window.operatorSetBanner = function(storeId, text){
+  state.liveBanner = (text || '').trim();
+  broadcastLive(storeId, { banner: state.liveBanner });
+  toast(state.liveBanner ? '📣 Live banner imewekwa' : '📣 Live banner imefutwa');
+  render(true);
+};
+window.operatorSetFlash = function(storeId, text, mins){
+  const txt = (text || '').trim();
+  const m = parseInt(mins || '30', 10) || 30;
+  if(!txt){ toast('⚠️ Weka maandishi ya flash offer'); return; }
+  state.flashOffer = txt;
+  state.flashEnd = Date.now() + m * 60000;
+  broadcastLive(storeId, { flashText: state.flashOffer, flashEnd: state.flashEnd });
+  toast('⚡ Flash offer imewekwa kwa dakika ' + m);
+  render(true);
+};
+window.operatorClearFlash = function(storeId){
+  state.flashOffer = ''; state.flashEnd = 0;
+  broadcastLive(storeId, { flashText: '', flashEnd: 0 });
+  toast('⚡ Flash offer imefutwa');
+  render(true);
+};
+
 function render(keepScroll){
   const r = parseRoute();
   const app = document.getElementById('app');
@@ -2180,7 +2260,21 @@ function render(keepScroll){
   else if(r.name === 'picker'){ app.innerHTML = renderPickerV2(); }
   else if(r.name === 'admin'){ app.innerHTML = renderAdminV2(); }
   else if(r.name === 'account'){ app.innerHTML = renderAccount(); }
-  else if(r.name === 'operator'){ state.operatorStoreId = r.storeId; app.innerHTML = renderOperator(); }
+  else if(r.name === 'operator'){
+    state.operatorStoreId = r.storeId;
+    try {
+      const savedOp = JSON.parse(localStorage.getItem('angaza.live.' + r.storeId) || 'null');
+      if(savedOp){
+        if(typeof savedOp.cam === 'number'){ state.liveCam = savedOp.cam; state.shelf = savedOp.cam; }
+        if(Array.isArray(savedOp.pinned)) state.livePinned = savedOp.pinned;
+        if(typeof savedOp.streamUrl === 'string') state.liveStreamUrl = savedOp.streamUrl;
+        state.liveBanner = savedOp.banner || '';
+        state.flashOffer = savedOp.flashText || '';
+        state.flashEnd = savedOp.flashEnd || 0;
+      }
+    } catch(e){}
+    app.innerHTML = renderOperator();
+  }
   else if(r.name === 'directory'){
     app.innerHTML = renderDirectory(r.market);
     updateDirectoryList(r.market);
@@ -2191,6 +2285,19 @@ function render(keepScroll){
       state.sfBannerIdx = 0;
       state.liveCam = 0;
       state._lastStoreId = r.id;
+    try {
+      const savedLive = JSON.parse(localStorage.getItem('angaza.live.' + r.id) || 'null');
+      if(savedLive){
+        if(typeof savedLive.cam === 'number'){ state.liveCam = savedLive.cam; state.shelf = savedLive.cam; }
+        if(Array.isArray(savedLive.pinned)) state.livePinned = savedLive.pinned;
+        if(typeof savedLive.streamUrl === 'string') state.liveStreamUrl = savedLive.streamUrl;
+        state.liveBanner = savedLive.banner || '';
+        state.flashOffer = savedLive.flashText || '';
+        state.flashEnd = savedLive.flashEnd || 0;
+      } else {
+        state.liveBanner = ''; state.flashOffer = ''; state.flashEnd = 0;
+      }
+    } catch(e){}
     }
     try {
       app.innerHTML = renderStore(r.id);
@@ -2274,6 +2381,13 @@ setInterval(()=>{
 
 window.addEventListener('hashchange', ()=>{ render(); });
 render();
+/* LIVE_BANNER_TIMER */
+setInterval(function(){
+  const el = document.getElementById('flashTimer');
+  if(!el) return;
+  if(!state.flashEnd || state.flashEnd <= Date.now()){ el.parentElement.style.display='none'; return; }
+  el.textContent = flashLeftText();
+}, 1000);
 })();
 </script>
 <script>
