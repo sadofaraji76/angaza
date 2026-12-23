@@ -1234,7 +1234,7 @@ function renderStore(id){
   </div>
 
   <div class="sf-banner">
-    <img id="sfBannerImg" src="${banners[bIdx]}" alt="${st.name}">
+    <img id="sfBannerImg" src="${banners[bIdx]}" onerror="this.onerror=null;this.src='${HOSP_FALLBACK}'" alt="${st.name}">
     <span id="sfBannerCap" class="cap">${shelf[state.lang]} · ${st.name}</span>
     <div class="sf-cdots">
       ${banners.map((_,i)=>`<i class="${i===bIdx?'on':''}"></i>`).join('')}
@@ -1258,7 +1258,7 @@ function renderStore(id){
     </div>
     
     <div class="live-stage">
-      ${sType === 'none' ? `<img id="liveStageImg" src="${(st.banners && st.banners[state.liveCam % st.banners.length]) || IMG.shop[0]}" alt="Live shelf">` :
+      ${sType === 'none' ? `<img id="liveStageImg" src="${(st.banners && st.banners[state.liveCam % st.banners.length]) || IMG.shop[0]}" onerror="this.onerror=null;this.src='${HOSP_FALLBACK}'" alt="Live shelf">` :
         sType === 'youtube' ? `<iframe class="live-iframe" src="${toYouTubeEmbed(streamUrl)}" title="Live" allow="autoplay; encrypted-media" allowfullscreen></iframe>` :
         sType === 'hls' ? `<video class="live-video" id="liveStageVideo" autoplay muted loop playsinline poster="${(st.banners && st.banners[0]) || IMG.shop[0]}"><source src="${streamUrl}" type="application/x-mpegURL"></video>` :
         `<video class="live-video" id="liveStageVideo" autoplay muted loop playsinline poster="${(st.banners && st.banners[0]) || IMG.shop[0]}" onerror="this.style.display='none';var i=document.getElementById('liveStageImg');if(i)i.style.display='block'"><source src="${streamUrl}" type="video/mp4"></video><img id="liveStageImg" style="display:none" src="${(st.banners && st.banners[0]) || IMG.shop[0]}" alt="Live fallback">`}
@@ -1283,7 +1283,7 @@ function renderStore(id){
         ${(state.livePinned||[]).map(p => { const pi = st.shelves[p.si]?.items[p.ii]; if(!pi) return ""; return `<div class="live-pin" style="border-color:var(--gold);background:var(--gold-soft)"><img src="${pi.img}" alt=""><span>📌 ${pi.n[state.lang]}</span><button onclick="window.addItem('${st.id}',${p.si},${p.ii})">+</button></div>`; }).join("")}
         ${st.shelves[state.liveCam % st.shelves.length].items.map((it,ii)=>`
           <div class="live-pin">
-            <img src="${it.img}" alt="${it.n[state.lang]}">
+            <img src="${it.img}" onerror="this.onerror=null;this.src='${HOSP_FALLBACK}'" alt="${it.n[state.lang]}">
             <span>${it.n[state.lang]}</span>
             <button onclick="window.addItem('${st.id}',${state.liveCam % st.shelves.length},${ii})" aria-label="${x.pinBtn}">+</button>
           </div>
@@ -1322,7 +1322,7 @@ function renderStore(id){
 
   <div class="feat">
     <span class="ribbon">${x.discount}</span>
-    <img src="${item.img}" alt="${item.n[state.lang]}">
+    <img src="${item.img}" onerror="this.onerror=null;this.src='${HOSP_FALLBACK}'" alt="${item.n[state.lang]}">
     <div class="feat-info">
       <b>${item.n[state.lang]}</b>
       <small>${x.stock} ${stockOf(id, state.shelf, state.selected, item.stock||10)}</small>
@@ -1664,6 +1664,7 @@ window.operatorSetStream = function(storeId, url){
 };
 
 
+/* SAFARI_IMG_FIX_V1 */
 /* SAFARI_EXP_V1: Luxury Safari Experiences (Boma, Bush Dinner, Tents, Balloon) */
 (function(){
   const sl = STORES.find(s => s.id === 'serengeti-lodge');
@@ -1681,42 +1682,42 @@ window.operatorSetStream = function(storeId, url){
     zh: '今日优惠：篝火日落酒+双人丛林晚餐 TZS 250,000（下午5点前预订）。'
   };
   sl.banners = [
-    '/angaza/hosp/boma.jpg',
-    '/angaza/hosp/bush-dinner.jpg',
-    '/angaza/hosp/tents.jpg',
-    '/angaza/hosp/acacia.jpg'
+    'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=600&q=80',
+    'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=600&q=80',
+    'https://images.unsplash.com/photo-1504851149312-7a075b496cc7?auto=format&fit=crop&w=600&q=80',
+    'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=600&q=80'
   ];
   sl.shelves = [
     {
       sw:'Boma Firepit & Sundowner', en:'Boma Firepit & Sundowner', zh:'篝火区与日落酒',
       items:[
-        { n:{sw:'Boma Firepit Sundowner (kwa mtu)',en:'Boma Firepit Sundowner (per person)',zh:'篝火日落酒 (每人)'}, p:35000, cny:0, stock:40, img:'/angaza/hosp/boma.jpg' },
-        { n:{sw:'Campfire Private Corner (hadi 6)',en:'Private Campfire Corner (up to 6)',zh:'私人篝火角 (至6人)'}, p:120000, cny:0, stock:6, img:'/angaza/hosp/boma.jpg' },
-        { n:{sw:'Stargazing & Hot Chocolate',en:'Stargazing & Hot Chocolate',zh:'观星与热巧克力'}, p:25000, cny:0, stock:30, img:'/angaza/hosp/platform.jpg' }
+        { n:{sw:'Boma Firepit Sundowner (kwa mtu)',en:'Boma Firepit Sundowner (per person)',zh:'篝火日落酒 (每人)'}, p:35000, cny:0, stock:40, img:'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=600&q=80' },
+        { n:{sw:'Campfire Private Corner (hadi 6)',en:'Private Campfire Corner (up to 6)',zh:'私人篝火角 (至6人)'}, p:120000, cny:0, stock:6, img:'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=600&q=80' },
+        { n:{sw:'Stargazing & Hot Chocolate',en:'Stargazing & Hot Chocolate',zh:'观星与热巧克力'}, p:25000, cny:0, stock:30, img:'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=600&q=80' }
       ]
     },
     {
       sw:'Bush Dinner Under the Stars', en:'Bush Dinner Under the Stars', zh:'星空丛林晚餐',
       items:[
-        { n:{sw:'Bush Dinner for 2 (Acacia + Lanterns)',en:'Bush Dinner for 2 (Acacia + Lanterns)',zh:'双人丛林晚餐 (金合欢树+灯笼)'}, p:250000, cny:0, stock:8, img:'/angaza/hosp/acacia.jpg' },
-        { n:{sw:'Group Bush Dinner (hadi 8)',en:'Group Bush Dinner (up to 8)',zh:'团体丛林晚餐 (至8人)'}, p:650000, cny:0, stock:3, img:'/angaza/hosp/bush-dinner.jpg' },
-        { n:{sw:'Private Starlit Dining Platform',en:'Private Starlit Dining Platform',zh:'私人星空用餐平台'}, p:350000, cny:0, stock:5, img:'/angaza/hosp/platform.jpg' }
+        { n:{sw:'Bush Dinner for 2 (Acacia + Lanterns)',en:'Bush Dinner for 2 (Acacia + Lanterns)',zh:'双人丛林晚餐 (金合欢树+灯笼)'}, p:250000, cny:0, stock:8, img:'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=600&q=80' },
+        { n:{sw:'Group Bush Dinner (hadi 8)',en:'Group Bush Dinner (up to 8)',zh:'团体丛林晚餐 (至8人)'}, p:650000, cny:0, stock:3, img:'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=600&q=80' },
+        { n:{sw:'Private Starlit Dining Platform',en:'Private Starlit Dining Platform',zh:'私人星空用餐平台'}, p:350000, cny:0, stock:5, img:'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=600&q=80' }
       ]
     },
     {
       sw:'Safari Tents & Rooms', en:'Safari Tents & Rooms', zh:'游猎帐篷与客房',
       items:[
-        { n:{sw:'Luxury Safari Tent (usiku 1, B&B)',en:'Luxury Safari Tent (1 night, B&B)',zh:'豪华游猎帐篷 (1晚含早)'}, p:380000, cny:0, stock:12, img:'/angaza/hosp/tents.jpg' },
-        { n:{sw:'Tented Suite + Bush Dinner (2 pax)',en:'Tented Suite + Bush Dinner (2 pax)',zh:'帐篷套房+丛林晚餐 (2人)'}, p:720000, cny:0, stock:4, img:'/angaza/hosp/tents.jpg' },
-        { n:{sw:'Poolside Day Pass + Sundowner',en:'Poolside Day Pass + Sundowner',zh:'泳池日票+日落酒'}, p:45000, cny:0, stock:30, img:'/angaza/hosp/boma.jpg' }
+        { n:{sw:'Luxury Safari Tent (usiku 1, B&B)',en:'Luxury Safari Tent (1 night, B&B)',zh:'豪华游猎帐篷 (1晚含早)'}, p:380000, cny:0, stock:12, img:'https://images.unsplash.com/photo-1504851149312-7a075b496cc7?auto=format&fit=crop&w=600&q=80' },
+        { n:{sw:'Tented Suite + Bush Dinner (2 pax)',en:'Tented Suite + Bush Dinner (2 pax)',zh:'帐篷套房+丛林晚餐 (2人)'}, p:720000, cny:0, stock:4, img:'https://images.unsplash.com/photo-1504851149312-7a075b496cc7?auto=format&fit=crop&w=600&q=80' },
+        { n:{sw:'Poolside Day Pass + Sundowner',en:'Poolside Day Pass + Sundowner',zh:'泳池日票+日落酒'}, p:45000, cny:0, stock:30, img:'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=600&q=80' }
       ]
     },
     {
       sw:'Sunset Game Drive & Balloon', en:'Sunset Game Drive & Balloon', zh:'日落游猎与热气球',
       items:[
-        { n:{sw:'Sunset Game Drive (kwa mtu)',en:'Sunset Game Drive (per person)',zh:'日落游猎 (每人)'}, p:120000, cny:0, stock:25, img:'/angaza/hosp/balloon.jpg' },
-        { n:{sw:'Hot Air Balloon Safari + Champagne',en:'Hot Air Balloon Safari + Champagne',zh:'热气球游猎+香槟'}, p:650000, cny:0, stock:6, img:'/angaza/hosp/balloon.jpg' },
-        { n:{sw:'Private 4x4 Photographic Safari',en:'Private 4x4 Photographic Safari',zh:'私人4x4摄影游猎'}, p:300000, cny:0, stock:10, img:'/angaza/hosp/balloon.jpg' }
+        { n:{sw:'Sunset Game Drive (kwa mtu)',en:'Sunset Game Drive (per person)',zh:'日落游猎 (每人)'}, p:120000, cny:0, stock:25, img:'https://images.unsplash.com/photo-1507608616759-54f48f0af0ee?auto=format&fit=crop&w=600&q=80' },
+        { n:{sw:'Hot Air Balloon Safari + Champagne',en:'Hot Air Balloon Safari + Champagne',zh:'热气球游猎+香槟'}, p:650000, cny:0, stock:6, img:'https://images.unsplash.com/photo-1507608616759-54f48f0af0ee?auto=format&fit=crop&w=600&q=80' },
+        { n:{sw:'Private 4x4 Photographic Safari',en:'Private 4x4 Photographic Safari',zh:'私人4x4摄影游猎'}, p:300000, cny:0, stock:10, img:'https://images.unsplash.com/photo-1507608616759-54f48f0af0ee?auto=format&fit=crop&w=600&q=80' }
       ]
     }
   ];
