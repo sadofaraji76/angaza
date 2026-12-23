@@ -996,6 +996,11 @@ window.decItem = function(storeId, si, ii){
 
 window.chatStore = function(id){
   const st = getStore(id);
+  if(typeof isHosp === 'undefined') var isHosp = st.market === 'hosp';
+  if(typeof bk === 'undefined') var bk = (typeof getBooking === 'function') ? getBooking(st.id) : {room:'',guests:'2',date:'',time:'',note:''};
+  if(typeof __streamUrl === 'undefined') var __streamUrl = (state && state.liveStreamUrl) || st.streamUrl || (typeof DEMO_STREAMS !== 'undefined' && DEMO_STREAMS[st.id]) || '';
+  if(typeof sType === 'undefined') var sType = (typeof streamEmbedType === 'function') ? streamEmbedType(__streamUrl) : (__streamUrl ? 'video' : 'none');
+
   toast(`💬 ${t().chat} ${st.name} ${state.lang==='zh'?'（WhatsApp 演示）':'(WhatsApp demo)'}`);
 };
 
@@ -1622,6 +1627,7 @@ tryLoadStoresFromAPI();
 
 
 
+/* FIX_STYPE_V1 */
 /* FIX_STUCK_STORE_V1 */
 window.addEventListener('error', function(ev){
   try {
@@ -1661,9 +1667,7 @@ function toYouTubeEmbed(url){
 function getBooking(storeId){
   if(!state) state = {};
   if(!state.booking) state.booking = {};
-  if(!state.booking[storeId]){
-    state.booking[storeId] = { room:'', guests:'2', date:'', time:'', note:'' };
-  }
+  if(!state.booking[storeId]) state.booking[storeId] = { room:'', guests:'2', date:'', time:'', note:'' };
   return state.booking[storeId];
 }
 
