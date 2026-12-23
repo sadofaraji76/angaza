@@ -1,39 +1,60 @@
-import sqlite3, json, random
+import os, sqlite3, json, random
 from pathlib import Path
 from datetime import datetime, timezone
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+IS_PG = DATABASE_URL.startswith("postgres")
 DB = Path(__file__).parent / "angaza.db"
-app = FastAPI(title="ANGAZA Full API", version="3.0.0")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
-def conn():
+def q(sql): return sql.replace("?", "%s") if IS_PG else sql
+def get_conn():
+    if IS_PG:
+        import psycopg
+        from psycopg.rows import dict_row
+        return psycopg.connect(DATABASE_URL, row_factory=dict_row)
     c = sqlite3.connect(DB); c.row_factory = sqlite3.Row; return c
 
+app = FastAPI(title="ANGAZA Full API", version="3.1.0")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
 def init_db():
-    c = conn()
-    c.executescript("""
-    CREATE TABLE IF NOT EXISTS stores (
-      id TEXT PRIMARY KEY, market TEXT, ini TEXT, name TEXT, city TEXT,
-      cat_sw TEXT, cat_en TEXT, cat_zh TEXT, rating REAL, viewers INTEGER,
-      live INTEGER, wholesale INTEGER, phone TEXT
-    );
-    CREATE TABLE IF NOT EXISTS products (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, store_id TEXT, shelf_idx INTEGER,
-      name_sw TEXT, name_en TEXT, name_zh TEXT, price INTEGER, cny INTEGER,
-      stock INTEGER, img TEXT
-    );
-    CREATE TABLE IF NOT EXISTS orders (
-      id TEXT PRIMARY KEY, store_id TEXT, items_json TEXT, total INTEGER,
-      payment TEXT, phone TEXT, status TEXT, created_at TEXT
-    );
-    CREATE TABLE IF NOT EXISTS live_state (
-      store_id TEXT PRIMARY KEY, cam INTEGER, pinned_json TEXT, updated_at TEXT
-    );
-    """)
-    if c.execute("SELECT COUNT(*) FROM stores").fetchone()[0] == 0:
+    c = get_conn()
+    if IS_PG:
+        c.execute("""CREATE TABLE IF NOT EXISTS stores (
+          id TEXT PRIMARY KEY, market TEXT, ini TEXT, name TEXT, city TEXT,
+          cat_sw TEXT, cat_en TEXT, cat_zh TEXT, rating REAL, viewers INTEGER,
+          live INTEGER, wholesale INTEGER, phone TEXT)""")
+        c.execute("""CREATE TABLE IF NOT EXISTS products (
+          id SERIAL PRIMARY KEY, store_id TEXT, shelf_idx INTEGER,
+          name_sw TEXT, name_en TEXT, name_zh TEXT, price INTEGER, cny INTEGER,
+          stock INTEGER, img TEXT)""")
+        c.execute("""CREATE TABLE IF NOT EXISTS orders (
+          id TEXT PRIMARY KEY, store_id TEXT, items_json TEXT, total INTEGER,
+          payment TEXT, phone TEXT, status TEXT, created_at TEXT)""")
+        c.execute("""CREATE TABLE IF NOT EXISTS live_state (
+          store_id TEXT PRIMARY KEY, cam INTEGER, pinned_json TEXT, updated_at TEXT)""")
+    else:
+        c.executescript("""
+        CREATE TABLE IF NOT EXISTS stores (
+          id TEXT PRIMARY KEY, market TEXT, ini TEXT, name TEXT, city TEXT,
+          cat_sw TEXT, cat_en TEXT, cat_zh TEXT, rating REAL, viewers INTEGER,
+          live INTEGER, wholesale INTEGER, phone TEXT);
+        CREATE TABLE IF NOT EXISTS products (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, store_id TEXT, shelf_idx INTEGER,
+          name_sw TEXT, name_en TEXT, name_zh TEXT, price INTEGER, cny INTEGER,
+          stock INTEGER, img TEXT);
+        CREATE TABLE IF NOT EXISTS orders (
+          id TEXT PRIMARY KEY, store_id TEXT, items_json TEXT, total INTEGER,
+          payment TEXT, phone TEXT, status TEXT, created_at TEXT);
+        CREATE TABLE IF NOT EXISTS live_state (
+          store_id TEXT PRIMARY KEY, cam INTEGER, pinned_json TEXT, updated_at TEXT);
+        """)
+    cnt = c.execute("SELECT COUNT(*) AS n FROM stores").fetchone()
+    n = cnt["n"] if isinstance(cnt, dict) else cnt[0]
+    if n == 0:
         seeds = [
           ("mama-asha","tz","MA","Duka la Mama Asha","Kariakoo","Vyakula","Food","食品杂货",4.9,234,1,0,"255712345678"),
           ("duka-ujenzi","tz","DU","Duka la Ujenzi","Mwenge","Ujenzi","Construction","建材五金",4.7,156,1,0,"255712345679"),
@@ -45,7 +66,7 @@ def init_db():
           ("yiwu-home","cn","YW","Yiwu Home","Yiwu","Nyumbani","Home","家居日用",4.6,189,1,1,"255712345685"),
           ("foshan-hardware","cn","FB","Foshan Build Co","Foshan","Ujenzi","Construction","建材五金",4.7,210,1,1,"255712345686"),
         ]
-        c.executemany("INSERT INTO stores VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", seeds)
+        c.executemany(q("INSERT INTO stores VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"), seeds)
         prods = [
           ("mama-asha",0,"Mafuta ya Alizeti 3L","Sunflower Oil 3L","葵花籽油 3L",19500,0,22,""),
           ("mama-asha",1,"Sukari 1kg","Sugar 1kg","白糖 1kg",3200,0,60,""),
@@ -58,7 +79,7 @@ def init_db():
           ("yiwu-home",0,"Seti ya sufuria (10)","Cookware Set (10)","厨具10件套",54000,150,20,""),
           ("foshan-hardware",0,"PVC pipes (100)","PVC Pipes (100)","PVC管 (100根)",46800,130,30,""),
         ]
-        c.executemany("INSERT INTO products (store_id,shelf_idx,name_sw,name_en,name_zh,price,cny,stock,img) VALUES (?,?,?,?,?,?,?,?,?)", prods)
+        c.executemany(q("INSERT INTO products (store_id,shelf_idx,name_sw,name_en,name_zh,price,cny,stock,img) VALUES (?,?,?,?,?,?,?,?,?)"), prods)
     c.commit(); c.close()
 
 init_db()
@@ -81,71 +102,77 @@ class ProductIn(BaseModel):
     stock: int = 10
     img: str = ""
 
+def rows_to_dicts(rows):
+    return [dict(r) for r in rows]
+
 @app.get("/api/v1/health")
 def health():
-    return {"status": "ok", "time": datetime.now(timezone.utc).isoformat()}
+    return {"status": "ok", "db": "postgres" if IS_PG else "sqlite", "time": datetime.now(timezone.utc).isoformat()}
 
 @app.get("/api/v1/stores")
-def list_stores(market: str | None = None, live: bool | None = None, q: str | None = None):
-    c = conn()
+def list_stores(market: str | None = None, live: bool | None = None, qstr: str | None = None):
+    c = get_conn()
     sql = "SELECT * FROM stores WHERE 1=1"; args = []
     if market in ("tz","cn"): sql += " AND market=?"; args.append(market)
     if live is not None: sql += " AND live=?"; args.append(1 if live else 0)
-    rows = [dict(r) for r in c.execute(sql, args).fetchall()]; c.close()
-    if q:
-        ql = q.lower()
+    rows = rows_to_dicts(c.execute(q(sql), args).fetchall())
+    c.close()
+    ql = (qstr or "").strip().lower()
+    if ql:
         rows = [s for s in rows if ql in (s["name"]+" "+s["city"]+" "+s["cat_sw"]+" "+s["cat_en"]).lower()]
     return {"count": len(rows), "items": rows}
 
 @app.get("/api/v1/stores/{store_id}")
 def get_store(store_id: str):
-    c = conn()
-    st = c.execute("SELECT * FROM stores WHERE id=?", (store_id,)).fetchone()
+    c = get_conn()
+    st = c.execute(q("SELECT * FROM stores WHERE id=?"), (store_id,)).fetchone()
     if not st: c.close(); raise HTTPException(404, "not_found")
-    prods = [dict(r) for r in c.execute("SELECT * FROM products WHERE store_id=?", (store_id,)).fetchall()]
+    prods = rows_to_dicts(c.execute(q("SELECT * FROM products WHERE store_id=?"), (store_id,)).fetchall())
     c.close()
     return {"store": dict(st), "products": prods}
 
 @app.post("/api/v1/products")
 def add_product(p: ProductIn):
-    c = conn()
+    c = get_conn()
     cur = c.execute(
-      "INSERT INTO products (store_id,shelf_idx,name_sw,name_en,name_zh,price,cny,stock,img) VALUES (?,?,?,?,?,?,?,?,?)",
+      q("INSERT INTO products (store_id,shelf_idx,name_sw,name_en,name_zh,price,cny,stock,img) VALUES (?,?,?,?,?,?,?,?,?)"),
       (p.store_id, p.shelf_idx, p.name_sw, p.name_en or p.name_sw, p.name_zh or p.name_sw, p.price, p.cny, p.stock, p.img)
     )
-    c.commit(); pid = cur.lastrowid; c.close()
+    c.commit()
+    pid = cur.lastrowid if not IS_PG else c.execute("SELECT LASTVAL() AS id").fetchone()["id"]
+    c.close()
     return {"id": pid, "ok": True}
 
 @app.patch("/api/v1/products/{pid}")
 def update_product(pid: int, price: int | None = None, stock: int | None = None):
-    c = conn()
-    if price is not None: c.execute("UPDATE products SET price=? WHERE id=?", (price, pid))
-    if stock is not None: c.execute("UPDATE products SET stock=? WHERE id=?", (stock, pid))
+    c = get_conn()
+    if price is not None: c.execute(q("UPDATE products SET price=? WHERE id=?"), (price, pid))
+    if stock is not None: c.execute(q("UPDATE products SET stock=? WHERE id=?"), (stock, pid))
     c.commit(); c.close()
     return {"ok": True}
 
 @app.patch("/api/v1/stores/{store_id}/live")
 def toggle_live(store_id: str, live: int = 1):
-    c = conn()
-    c.execute("UPDATE stores SET live=? WHERE id=?", (1 if live else 0, store_id))
+    c = get_conn()
+    c.execute(q("UPDATE stores SET live=? WHERE id=?"), (1 if live else 0, store_id))
     c.commit(); c.close()
     return {"store_id": store_id, "live": bool(live)}
 
 @app.post("/api/v1/orders")
 def create_order(o: OrderItem):
-    c = conn()
+    c = get_conn()
     for it in o.items:
-        sid = it.get("store_id", o.store_id)
         if it.get("pid"):
-            row = c.execute("SELECT stock FROM products WHERE id=?", (it["pid"],)).fetchone()
-            if row and row["stock"] < it.get("qty",1):
-                c.close(); raise HTTPException(409, f"out_of_stock:{it.get('name','')}")
+            row = c.execute(q("SELECT stock FROM products WHERE id=?"), (it["pid"],)).fetchone()
             if row:
-                c.execute("UPDATE products SET stock=MAX(0, stock-?) WHERE id=?", (it.get("qty",1), it["pid"]))
+                cur_stock = row["stock"]
+                if cur_stock < it.get("qty", 1):
+                    c.close(); raise HTTPException(409, f"out_of_stock:{it.get('name','')}")
+                c.execute(q("UPDATE products SET stock=? WHERE id=?"), (max(0, cur_stock - it.get("qty",1)), it["pid"]))
     oid = "ORD-" + str(random.randint(1000, 9999))
     now = datetime.now(timezone.utc).isoformat()
     c.execute(
-      "INSERT INTO orders (id,store_id,items_json,total,payment,phone,status,created_at) VALUES (?,?,?,?,?,?,?,?)",
+      q("INSERT INTO orders (id,store_id,items_json,total,payment,phone,status,created_at) VALUES (?,?,?,?,?,?,?,?)"),
       (oid, o.store_id, json.dumps(o.items), o.total, o.payment, o.phone, "confirmed", now)
     )
     c.commit(); c.close()
@@ -153,19 +180,19 @@ def create_order(o: OrderItem):
 
 @app.get("/api/v1/orders")
 def list_orders(store_id: str | None = None, status: str | None = None):
-    c = conn()
+    c = get_conn()
     sql = "SELECT * FROM orders WHERE 1=1"; args = []
     if store_id: sql += " AND store_id=?"; args.append(store_id)
     if status: sql += " AND status=?"; args.append(status)
-    rows = [dict(r) for r in c.execute(sql + " ORDER BY created_at DESC", args).fetchall()]
+    rows = rows_to_dicts(c.execute(q(sql + " ORDER BY created_at DESC"), args).fetchall())
     c.close()
     for r in rows: r["items"] = json.loads(r.pop("items_json"))
     return {"count": len(rows), "items": rows}
 
 @app.get("/api/v1/orders/{order_id}")
 def get_order(order_id: str):
-    c = conn()
-    r = c.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone()
+    c = get_conn()
+    r = c.execute(q("SELECT * FROM orders WHERE id=?"), (order_id,)).fetchone()
     c.close()
     if not r: raise HTTPException(404, "not_found")
     d = dict(r); d["items"] = json.loads(d.pop("items_json")); return d
@@ -174,8 +201,8 @@ def get_order(order_id: str):
 def update_order(order_id: str, status: str):
     allowed = {"confirmed","packing","ready","completed","cancelled"}
     if status not in allowed: raise HTTPException(400, "bad_status")
-    c = conn()
-    c.execute("UPDATE orders SET status=? WHERE id=?", (status, order_id))
+    c = get_conn()
+    c.execute(q("UPDATE orders SET status=? WHERE id=?"), (status, order_id))
     c.commit(); c.close()
     return {"id": order_id, "status": status}
 
@@ -197,11 +224,12 @@ async def ws_live(ws: WebSocket, store_id: str):
     try:
         while True:
             data = await ws.receive_json()
-            c = conn()
+            c = get_conn()
+            now = datetime.now(timezone.utc).isoformat()
             c.execute(
-              "INSERT INTO live_state (store_id,cam,pinned_json,updated_at) VALUES (?,?,?,datetime('now')) "
-              "ON CONFLICT(store_id) DO UPDATE SET cam=excluded.cam, pinned_json=excluded.pinned_json, updated_at=excluded.updated_at",
-              (store_id, data.get("cam",0), json.dumps(data.get("pinned",[])))
+              q("INSERT INTO live_state (store_id,cam,pinned_json,updated_at) VALUES (?,?,?,?) "
+                "ON CONFLICT(store_id) DO UPDATE SET cam=excluded.cam, pinned_json=excluded.pinned_json, updated_at=excluded.updated_at"),
+              (store_id, data.get("cam",0), json.dumps(data.get("pinned",[])), now)
             )
             c.commit(); c.close()
             await hub.broadcast(store_id, {"store_id": store_id, **data})
