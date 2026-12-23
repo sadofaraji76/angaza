@@ -1204,7 +1204,10 @@ function renderDirectory(market){
   </div>`;
 }
 
-function renderStore(id){
+function renderStore(id) {
+  let sType = 'none';
+  let isHosp = false;
+  let bk = {room:'',guests:'2',date:'',time:'',note:''};
   const x = t();
   const st = getStore(id);
   const shelf = st.shelves[state.shelf] || st.shelves[0];
