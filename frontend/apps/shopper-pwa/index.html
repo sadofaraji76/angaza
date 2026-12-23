@@ -1621,6 +1621,21 @@ tryLoadStoresFromAPI();
 
 
 
+
+/* FIX_STUCK_STORE_V1 */
+window.addEventListener('error', function(ev){
+  try {
+    var d = document.getElementById('errbar');
+    if(!d){
+      d = document.createElement('div');
+      d.id = 'errbar';
+      d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#b91c1c;color:#fff;padding:8px 12px;font-size:11px;font-weight:700;white-space:pre-wrap';
+      document.body.appendChild(d);
+    }
+    d.textContent = 'JS Error: ' + (ev.message || ev.error) + ' @ ' + (ev.filename||'') + ':' + (ev.lineno||'');
+  } catch(e){}
+});
+
 /* BOOKING_LIVE_V1: Stream URLs & Booking Helpers */
 const DEMO_STREAMS = {
   'serengeti-lodge':'https://assets.mixkit.co/videos/preview/mixkit-herd-of-elephants-walking-in-the-savanna-41336-large.mp4',
@@ -1644,6 +1659,8 @@ function toYouTubeEmbed(url){
 }
 
 function getBooking(storeId){
+  if(!state) state = {};
+  if(!state.booking) state.booking = {};
   if(!state.booking[storeId]){
     state.booking[storeId] = { room:'', guests:'2', date:'', time:'', note:'' };
   }
@@ -2168,8 +2185,13 @@ function render(keepScroll){
       state.liveCam = 0;
       state._lastStoreId = r.id;
     }
-    app.innerHTML = renderStore(r.id);
-    connectWS(r.id);
+    try {
+      app.innerHTML = renderStore(r.id);
+      connectWS(r.id);
+    } catch(err){
+      console.error('renderStore error', err);
+      app.innerHTML = '<div class="dir" style="padding:20px"><div class="scard" style="display:block"><b>⚠️ Duka halifunguki (JS Error)</b><small style="display:block;margin-top:6px;color:#b91c1c">' + (err && err.message ? err.message : err) + '</small><div style="margin-top:10px"><a href="#/directory?m=tz" class="chip on">← Rudi Madukani</a></div></div></div>';
+    }
   } else {
     state._lastStoreId = null;
     app.innerHTML = renderHome();
