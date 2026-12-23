@@ -377,7 +377,7 @@ const STORES = [
     pays:['M-Pesa','Airtel Money','Lipa Namba',{sw:'Taslimu dukani',en:'Cash on pickup'}],
     delivery:{sw:'Delivery ya mizigo mikubwa kwa malipo ya ziada. Chukua dukani bure.', en:'Heavy goods delivery for extra fee. Free pickup at shop.'},
     offer:{sw:'Punguzo 10% kwa saruji ya mifuko 20+ leo.', en:'10% off cement on 20+ bags today.'},
-    banners:[IMG.build, IMG.brick, IMG.shop[0]],
+    banners:[IMG.build, IMG.brick, IMG.tools],
     shelves:[
       shelf('Saruji & Matofali','Cement & Bricks',[
         itTz('Saruji ya Twiga 50kg','Twiga Cement 50kg',18500,IMG.build,0,120),
@@ -1975,16 +1975,22 @@ function connectWS(storeId){
     const base = (localStorage.getItem('angaza.apiBase')||'http://127.0.0.1:8000').replace(/^http/,'ws');
     wsConn = new WebSocket(base + '/api/v1/ws/live/' + storeId);
     wsConn.onmessage = (ev) => {
-      try {
-        const m = JSON.parse(ev.data);
-        if(m.store_id === storeId){
-          if(typeof m.cam === 'number'){ state.liveCam = m.cam; state.shelf = m.cam; }
-          if(Array.isArray(m.pinned)) state.livePinned = m.pinned;
-          const r = parseRoute();
-          if(r.name==='store' && r.id===storeId) render(true);
-        }
-      } catch(e){}
-    };
+    try {
+      const m = JSON.parse(ev.data);
+      if (!m || m.store_id !== storeId) return;
+      if (typeof m.cam === 'number') { state.liveCam = m.cam; state.shelf = m.cam; }
+      if (Array.isArray(m.pinned)) state.livePinned = m.pinned;
+      if (typeof m.streamUrl === 'string') state.liveStreamUrl = m.streamUrl;
+      if (typeof m.banner === 'string') state.liveBanner = m.banner;
+      if (typeof m.flashText === 'string') state.flashOffer = m.flashText;
+      if (typeof m.flashEnd === 'number') state.flashEnd = m.flashEnd;
+      try { localStorage.setItem('angaza.live.' + storeId, JSON.stringify(m)); } catch(e){}
+      const r = parseRoute();
+      if ((r.name === 'store' && r.id === storeId) || (r.name === 'operator' && r.storeId === storeId)) {
+        render(true);
+      }
+    } catch(e){}
+  };
   } catch(e){}
 }
 
@@ -2274,6 +2280,7 @@ function render(keepScroll){
       }
     } catch(e){}
     app.innerHTML = renderOperator();
+    connectWS(r.storeId);
   }
   else if(r.name === 'directory'){
     app.innerHTML = renderDirectory(r.market);

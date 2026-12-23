@@ -227,7 +227,7 @@ def update_order(order_id: str, status: str):
     return {"id": order_id, "status": status}
 
 class Hub:
-    def __init__(self): self.rooms = {}
+    def __init__(self): self.rooms = {}; self.last = {}  # WS_LAST_STATE_V1
     async def join(self, sid, ws): self.rooms.setdefault(sid, set()).add(ws)
     def leave(self, sid, ws):
         if sid in self.rooms: self.rooms[sid].discard(ws)
@@ -241,9 +241,13 @@ hub = Hub()
 @app.websocket("/api/v1/ws/live/{store_id}")
 async def ws_live(ws: WebSocket, store_id: str):
     await ws.accept(); await hub.join(store_id, ws)
+    if store_id in hub.last:
+        try: await ws.send_json({"store_id": store_id, **hub.last[store_id]})
+        except Exception: pass
     try:
         while True:
             data = await ws.receive_json()
+            hub.last[store_id] = data
             c = get_conn()
             now = datetime.now(timezone.utc).isoformat()
             c.execute(
