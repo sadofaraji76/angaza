@@ -262,6 +262,7 @@ img{max-width:100%;display:block}
 (function(){
 const RATE = 360;
 
+const HOSP_FALLBACK = "https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=500&q=80";
 const IMG = {
   streamers:[
     'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=400&q=80',
@@ -1661,6 +1662,65 @@ window.operatorSetStream = function(storeId, url){
   toast(state.liveStreamUrl ? '📡 Live stream URL imewekwa' : '📡 Stream URL imefutwa');
   render(true);
 };
+
+
+/* SAFARI_EXP_V1: Luxury Safari Experiences (Boma, Bush Dinner, Tents, Balloon) */
+(function(){
+  const sl = STORES.find(s => s.id === 'serengeti-lodge');
+  if (!sl) return;
+  const P = (f, fallback) => '/angaza/hosp/' + f; // picha za local public/hosp
+  sl.name = 'Serengeti Boma & Poolside Lodge';
+  sl.sub = {
+    sw: 'Pool, Boma Firepit, Bush Dinner & Safari Tents · Serengeti',
+    en: 'Pool, Boma Firepit, Bush Dinner & Safari Tents · Serengeti',
+    zh: '泳池、篝火区、丛林晚餐与游猎帐篷 · 塞伦盖蒂'
+  };
+  sl.offer = {
+    sw: 'Leo: Boma Sundowner + Bush Dinner for 2 kwa TZS 250,000 (weka nafasi kabla 5:00 jioni).',
+    en: 'Today: Boma Sundowner + Bush Dinner for 2 for TZS 250,000 (reserve before 5:00 PM).',
+    zh: '今日优惠：篝火日落酒+双人丛林晚餐 TZS 250,000（下午5点前预订）。'
+  };
+  sl.banners = [
+    '/angaza/hosp/boma.jpg',
+    '/angaza/hosp/bush-dinner.jpg',
+    '/angaza/hosp/tents.jpg',
+    '/angaza/hosp/acacia.jpg'
+  ];
+  sl.shelves = [
+    {
+      sw:'Boma Firepit & Sundowner', en:'Boma Firepit & Sundowner', zh:'篝火区与日落酒',
+      items:[
+        { n:{sw:'Boma Firepit Sundowner (kwa mtu)',en:'Boma Firepit Sundowner (per person)',zh:'篝火日落酒 (每人)'}, p:35000, cny:0, stock:40, img:'/angaza/hosp/boma.jpg' },
+        { n:{sw:'Campfire Private Corner (hadi 6)',en:'Private Campfire Corner (up to 6)',zh:'私人篝火角 (至6人)'}, p:120000, cny:0, stock:6, img:'/angaza/hosp/boma.jpg' },
+        { n:{sw:'Stargazing & Hot Chocolate',en:'Stargazing & Hot Chocolate',zh:'观星与热巧克力'}, p:25000, cny:0, stock:30, img:'/angaza/hosp/platform.jpg' }
+      ]
+    },
+    {
+      sw:'Bush Dinner Under the Stars', en:'Bush Dinner Under the Stars', zh:'星空丛林晚餐',
+      items:[
+        { n:{sw:'Bush Dinner for 2 (Acacia + Lanterns)',en:'Bush Dinner for 2 (Acacia + Lanterns)',zh:'双人丛林晚餐 (金合欢树+灯笼)'}, p:250000, cny:0, stock:8, img:'/angaza/hosp/acacia.jpg' },
+        { n:{sw:'Group Bush Dinner (hadi 8)',en:'Group Bush Dinner (up to 8)',zh:'团体丛林晚餐 (至8人)'}, p:650000, cny:0, stock:3, img:'/angaza/hosp/bush-dinner.jpg' },
+        { n:{sw:'Private Starlit Dining Platform',en:'Private Starlit Dining Platform',zh:'私人星空用餐平台'}, p:350000, cny:0, stock:5, img:'/angaza/hosp/platform.jpg' }
+      ]
+    },
+    {
+      sw:'Safari Tents & Rooms', en:'Safari Tents & Rooms', zh:'游猎帐篷与客房',
+      items:[
+        { n:{sw:'Luxury Safari Tent (usiku 1, B&B)',en:'Luxury Safari Tent (1 night, B&B)',zh:'豪华游猎帐篷 (1晚含早)'}, p:380000, cny:0, stock:12, img:'/angaza/hosp/tents.jpg' },
+        { n:{sw:'Tented Suite + Bush Dinner (2 pax)',en:'Tented Suite + Bush Dinner (2 pax)',zh:'帐篷套房+丛林晚餐 (2人)'}, p:720000, cny:0, stock:4, img:'/angaza/hosp/tents.jpg' },
+        { n:{sw:'Poolside Day Pass + Sundowner',en:'Poolside Day Pass + Sundowner',zh:'泳池日票+日落酒'}, p:45000, cny:0, stock:30, img:'/angaza/hosp/boma.jpg' }
+      ]
+    },
+    {
+      sw:'Sunset Game Drive & Balloon', en:'Sunset Game Drive & Balloon', zh:'日落游猎与热气球',
+      items:[
+        { n:{sw:'Sunset Game Drive (kwa mtu)',en:'Sunset Game Drive (per person)',zh:'日落游猎 (每人)'}, p:120000, cny:0, stock:25, img:'/angaza/hosp/balloon.jpg' },
+        { n:{sw:'Hot Air Balloon Safari + Champagne',en:'Hot Air Balloon Safari + Champagne',zh:'热气球游猎+香槟'}, p:650000, cny:0, stock:6, img:'/angaza/hosp/balloon.jpg' },
+        { n:{sw:'Private 4x4 Photographic Safari',en:'Private 4x4 Photographic Safari',zh:'私人4x4摄影游猎'}, p:300000, cny:0, stock:10, img:'/angaza/hosp/balloon.jpg' }
+      ]
+    }
+  ];
+})();
 
 /* ===== SOFTWARE_V1: Orders, Picker, Admin, Account, API/WS ===== */
 function saveOrders(){ localStorage.setItem('angaza.orders', JSON.stringify(state.orders)); }
