@@ -418,6 +418,20 @@ body.data-saver .hero-visual img,body.data-saver .phone-frame img{filter:blur(8p
 .motion-badge{display:inline-block;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:900;background:#DDF0E3;color:#0F5132}
 .motion-badge.hot{background:#FDE8E8;color:#991B1B;animation:vpulse 1s infinite}
 
+
+/* KEY_C_FRONTEND_V1 */
+/* WECHAT_QR_V1 */
+.wx-card{margin:12px 14px 0;background:#fff;border-radius:18px;padding:14px;box-shadow:var(--shadow);border:1.5px solid rgba(7,193,96,.45)}
+.wx-card h3{margin:0 0 6px;font-size:14px;font-weight:900;color:#07C160;display:flex;align-items:center;gap:6px}
+.wx-row{display:flex;gap:12px;align-items:center;margin-top:8px}
+.wx-qr{width:120px;height:120px;border-radius:12px;border:2px solid #07C160;padding:4px;background:#fff;flex:none}
+.wx-info{flex:1;min-width:0;font-size:12px;color:var(--muted);line-height:1.4}
+.wx-id{font-weight:900;color:#12261C;font-size:14px;letter-spacing:.5px}
+.wx-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.wx-btn{background:#07C160;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-weight:900;font-size:12px}
+.wx-btn.alt{background:#fff;color:#07C160;border:1.5px solid #07C160}
+.wx-steps{margin:8px 0 0;padding-left:16px;font-size:11.5px;color:var(--muted);line-height:1.45}
+
 </style>
 
 <script>
@@ -1461,6 +1475,28 @@ function renderStore(id) {
     <button onclick="window.shareStore('${st.id}')">📤 ${state.lang==='sw'?'Share Duka':state.lang==='zh'?'分享店铺':'Share Store'}</button>
     <button class="qr" onclick="window.openStoreQR('${st.id}')">📱 QR Bango / Meza</button>
   </div>
+
+  
+  ${st.market === 'cn' ? `
+  <div class="wx-card">
+    <h3>🟢 WeChat (China Seller)</h3>
+    <div class="wx-row">
+      <img class="wx-qr" src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=${encodeURIComponent('weixin://dl/chat?username=' + (st.wechat || 'AngazaChina'))}" alt="WeChat QR">
+      <div class="wx-info">
+        <div>WeChat ID:</div>
+        <div class="wx-id">${escHtml(st.wechat || 'AngazaChina')}</div>
+        <div class="wx-btns">
+          <button class="wx-btn" onclick="window.openWeChatDeep('${escHtml(st.wechat || 'AngazaChina')}')">Open WeChat</button>
+          <button class="wx-btn alt" onclick="window.copyWeChatId('${escHtml(st.wechat || 'AngazaChina')}')">Copy ID</button>
+        </div>
+      </div>
+    </div>
+    <ol class="wx-steps">
+      <li>Copy WeChat ID (au scan QR kwa WeChat).</li>
+      <li>Fungua WeChat → Search/Add Contacts.</li>
+      <li>Paste ID → Add → Tuma ujumbe kuhusu oda yako.</li>
+    </ol>
+  </div>` : ''}
 
   <div class="sf-stats">
     ${st.stats.map(s => `<div><b>${s[0]}</b><small>${state.lang==='zh'&&s[3]?s[3]:(state.lang==='sw'?s[1]:s[2])}</small></div>`).join('')}
@@ -3454,12 +3490,27 @@ window.updateStoreMeta = function(st){
     return list.slice(0, 3);
   };
 
-  window.refreshCopilot = function(storeId){
+  window.refreshCopilot = async function(storeId){
     var box = document.getElementById('copilotList');
     if (!box) return;
+    var base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'http://127.0.0.1:8000';
+    var st = getStore(storeId);
+    box.innerHTML = '<div class="copilot-sug">🤖 AI inafikiri...</div>';
+    try {
+      var res = await fetch(base + '/api/v1/ai/suggest', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ store_id: storeId, context: (st ? st.name : '') + ' | viewers:' + (st ? st.viewers : 0), question: 'Toa ushauri wa live sasa' })
+      });
+      var data = await res.json();
+      if (data && data.ok && Array.isArray(data.suggestions) && data.suggestions.length) {
+        box.innerHTML = data.suggestions.slice(0,4).map(function(s){ return '<div class="copilot-sug">' + escHtml(s) + '</div>'; }).join('');
+        toast('🤖 AI Co-Pilot (' + (data.mode||'ai') + ')');
+        return;
+      }
+    } catch(e){}
     var list = window.generateCopilotSuggestions(storeId);
     box.innerHTML = list.map(function(s){ return '<div class="copilot-sug">' + escHtml(s) + '</div>'; }).join('');
-    toast('🤖 AI Co-Pilot imesasisha ushauri');
+    toast('🤖 AI Co-Pilot (local fallback)');
   };
 
   // === 7. Live Auto-Captions & Translation ===
@@ -3570,6 +3621,30 @@ window.updateStoreMeta = function(st){
     render(true);
   };
 
+})();
+
+
+/* WECHAT_QR_V1 */
+(function wxq(){
+  window.openWeChatDeep = function(wechatId){
+    var id = (wechatId || '').trim();
+    if(!id){ toast('WeChat ID haipo'); return; }
+    var deep = 'weixin://dl/chat?username=' + encodeURIComponent(id);
+    try {
+      window.location.href = deep;
+      setTimeout(function(){
+        if (navigator.clipboard) navigator.clipboard.writeText(id).catch(function(){});
+        toast('🟢 WeChat ID imecopy: ' + id + ' — fungua WeChat na u-search');
+      }, 1200);
+    } catch(e){
+      if (navigator.clipboard) navigator.clipboard.writeText(id).catch(function(){});
+      toast('🟢 WeChat ID imecopy: ' + id);
+    }
+  };
+  window.copyWeChatId = function(id){
+    if (navigator.clipboard) navigator.clipboard.writeText(id).catch(function(){});
+    toast('🟢 WeChat ID imecopy: ' + id);
+  };
 })();
 
 function render(keepScroll){
