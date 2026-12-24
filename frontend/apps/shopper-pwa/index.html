@@ -362,6 +362,18 @@ body.data-saver .hero-visual img,body.data-saver .phone-frame img{filter:blur(8p
 .fx-badge{display:inline-block;background:var(--gold-soft);color:#7A5800;font-size:10px;font-weight:900;padding:2px 7px;border-radius:99px;margin-left:4px}
 .bio-btn{width:100%;min-height:44px;border-radius:12px;background:#fff;color:var(--green);border:1.5px solid var(--green);font-weight:900;font-size:13px;margin-top:8px}
 
+
+/* BATCH2A_V1 */
+.copilot-box{margin:10px 14px 0;background:linear-gradient(135deg,#0F172A,#1E293B);color:#F8FAFC;border-radius:16px;padding:12px;border:1.5px solid var(--gold)}
+.copilot-box h3{margin:0 0 6px;font-size:13px;font-weight:900;color:var(--gold);display:flex;justify-content:space-between;align-items:center}
+.copilot-sug{font-size:11.5px;line-height:1.4;padding:6px 8px;background:rgba(255,255,255,.08);border-radius:10px;margin-top:6px;border-left:3px solid var(--gold)}
+.cc-overlay{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(0,0,0,.72);color:#fff;padding:6px 8px;border-radius:8px;font-size:11.5px;text-align:center;z-index:5;pointer-events:none}
+.mstream-grid{display:grid;gap:6px;margin-top:8px}
+.mstream-row{display:flex;align-items:center;gap:6px;font-size:11.5px}
+.mstream-row input[type=text]{flex:1;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:11px}
+.motion-badge{display:inline-block;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:900;background:#DDF0E3;color:#0F5132}
+.motion-badge.hot{background:#FDE8E8;color:#991B1B;animation:vpulse 1s infinite}
+
 </style>
 
 <script>
@@ -973,6 +985,13 @@ PRODUCTS_STRIP.forEach((p, i) => {
 });
 
 let state = {
+  ccEnabled: false,
+  ccText: '',
+  ccTranslated: '',
+  pushEnabled: ('Notification' in window ? Notification.permission === 'granted' : false),
+  multistream: JSON.parse(localStorage.getItem('angaza.multistream')||'{}'),
+  motionAlert: false,
+  lastMotionTs: 0,
   fxRate: parseFloat(localStorage.getItem('angaza.fx')||'360') || 360,
   selectedDate: '',
   safariPass: localStorage.getItem('angaza.safari')==='1',
@@ -1423,6 +1442,7 @@ function renderStore(id) {
         sType === 'youtube' ? `<iframe class="live-iframe" src="${toYouTubeEmbed(streamUrl)}" title="Live" allow="autoplay; encrypted-media" allowfullscreen></iframe>` :
         sType === 'hls' ? `<video class="live-video" id="liveStageVideo" autoplay muted loop playsinline poster="${(st.banners && st.banners[0]) || IMG.shop[0]}"><source src="${streamUrl}" type="application/x-mpegURL"></video>` :
         `<video class="live-video" id="liveStageVideo" autoplay muted loop playsinline poster="${(st.banners && st.banners[0]) || IMG.shop[0]}" onerror="this.style.display='none';var i=document.getElementById('liveStageImg');if(i)i.style.display='block'"><source src="${streamUrl}" type="video/mp4"></video><img id="liveStageImg" style="display:none" src="${(st.banners && st.banners[0]) || IMG.shop[0]}" alt="Live fallback">`}
+      ${(state.ccText || state.ccTranslated) ? `<div id="ccOverlay" class="cc-overlay">💬 ${escHtml(state.ccText || state.ccTranslated)}${state.ccTranslated && state.ccTranslated!==state.ccText ? ' → ' + escHtml(state.ccTranslated) : ''}</div>` : ''}
       <div class="live-scan">
         <span class="live-scan-tag">${x.camPreset} ${state.liveCam + 1}: ${st.shelves[state.liveCam % st.shelves.length][state.lang]}</span>
       </div>
@@ -1686,6 +1706,7 @@ if (liveChannel) {
       if (typeof msg.banner === 'string') state.liveBanner = msg.banner;
       if (typeof msg.flashText === 'string') state.flashOffer = msg.flashText;
       if (typeof msg.flashEnd === 'number') state.flashEnd = msg.flashEnd;
+      if (typeof msg.caption === 'string') { state.ccText = msg.caption; state.ccTranslated = msg.captionTranslated || ''; }
       if (Array.isArray(msg.pinned)) state.livePinned = msg.pinned;
       if (typeof msg.streamUrl === 'string') state.liveStreamUrl = msg.streamUrl;
       if (typeof msg.banner === 'string') state.liveBanner = msg.banner;
@@ -1836,6 +1857,41 @@ function renderOperator(){
       </div>
       <small style="color:var(--muted);display:block;margin-top:4px">Timer itaonekana kwa wateja kwenye Live Stage.</small>
     </div>
+    
+    <div class="copilot-box">
+      <h3>🤖 AI Operator Co-Pilot <button class="chip" style="background:var(--gold);color:#12261C" onclick="window.refreshCopilot('${st.id}')">✨ Refresh</button></h3>
+      <div id="copilotList">${window.generateCopilotSuggestions(st.id).map(function(s){ return '<div class="copilot-sug">' + escHtml(s) + '</div>'; }).join('')}</div>
+    </div>
+
+    <div class="scard" style="display:block;margin-top:12px">
+      <b>💬 Live Auto-Captions & Translation (SW/EN/中文)</b>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+        <button class="chip ${state.ccEnabled?'on':''}" onclick="window.toggleAutoCaptions()">${state.ccEnabled?'⏹ Zima Captions':'🎙️ Washa Captions'}</button>
+        <span class="motion-badge">${state.ccEnabled?'🟢 Live':'⚪ Off'}</span>
+      </div>
+      <small style="color:var(--muted);display:block;margin-top:6px">Manukuu yanaonekana kwenye Live Stage ya mteja na hutafsiriwa kwa maneno makuu (SW/EN/中文).</small>
+    </div>
+
+    <div class="scard" style="display:block;margin-top:12px">
+      <b>📡 Multi-Stream (TikTok / Facebook / YouTube / China)</b>
+      <small style="color:var(--muted);display:block;margin-top:2px">Bandika RTMP URL/Key za kutuma live hiyo hiyo mitandaoni (kupitia OBS/Angaza Gateway).</small>
+      <div class="mstream-grid">
+        <div class="mstream-row"><span>TikTok</span><input type="text" value="${(state.multistream[st.id]&&state.multistream[st.id].tiktok)||''}" placeholder="rtmp://..." onchange="window.saveMultistream('${st.id}','tiktok',this.value)"></div>
+        <div class="mstream-row"><span>Facebook</span><input type="text" value="${(state.multistream[st.id]&&state.multistream[st.id].facebook)||''}" placeholder="rtmps://..." onchange="window.saveMultistream('${st.id}','facebook',this.value)"></div>
+        <div class="mstream-row"><span>YouTube</span><input type="text" value="${(state.multistream[st.id]&&state.multistream[st.id].youtube)||''}" placeholder="rtmp://a.rtmp.youtube.com/..." onchange="window.saveMultistream('${st.id}','youtube',this.value)"></div>
+        <div class="mstream-row"><span>Douyin/WeChat</span><input type="text" value="${(state.multistream[st.id]&&state.multistream[st.id].cn)||''}" placeholder="rtmp://..." onchange="window.saveMultistream('${st.id}','cn',this.value)"></div>
+      </div>
+    </div>
+
+    <div class="scard" style="display:block;margin-top:12px">
+      <b>👁️ AI Motion Detection (Safari Lodges / Poolside)</b>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+        <button class="chip ${motionTimer?'on':''}" onclick="window.toggleMotionDetection('${st.id}')">${motionTimer?'⏹ Zima Motion':'👁️ Washa Motion Detection'}</button>
+        <span class="motion-badge ${state.motionAlert?'hot':''}">${state.motionAlert?'🦁 MOTION DETECTED!':'⚪ Wazi'}</span>
+      </div>
+      <small style="color:var(--muted);display:block;margin-top:6px">Inachunguza picha/video ya Live Stage; mwendo ukionekana inatuma alert na auto-banner (kwa Lodge: "🐘 Mwendo umeonekana poolside!").</small>
+    </div>
+
     <div class="pay-box" style="margin:0 0 14px">
       <h3>${state.lang==='sw'?'Maelekezo ya Opereta':state.lang==='zh'?'操作说明':'Operator Notes'}</h3>
       <p class="pay-note">
@@ -2202,7 +2258,10 @@ function renderAccount(){
     </div>
 
     <div class="scard" style="display:block">
-      <b>PDPA / Data</b>
+      <b>🔔 Push Notifications</b>
+      <button class="chip ${state.pushEnabled?'on':''}" style="margin-top:8px" onclick="window.requestPushPermission()">${state.pushEnabled?'✓ Notifications ON':'🔔 Washa Notifications'}</button>
+      <small style="color:var(--muted);display:block;margin-top:4px">Utaarifiwa Live na Flash Offer za maduka.</small>
+      <b style="display:block;margin-top:10px">PDPA / Data</b>
       <button class="chip" style="margin-top:8px;color:var(--coral)" onclick="window.clearAllData()">🗑️ Clear local data</button>
       <button class="chip" style="margin-top:8px" onclick="window.lockStaff()">🔒 Lock Staff</button>
       <button class="chip" style="margin-top:8px" onclick="window.testApi()">🔌 Test API</button>
@@ -3269,6 +3328,202 @@ window.updateStoreMeta = function(st){
     if (done.indexOf(i) < 0) done.push(i);
     localStorage.setItem('angaza.academy', JSON.stringify(done));
     toast('🎓 Somo limekamilika!');
+    render(true);
+  };
+
+})();
+
+
+/* BATCH2A_V1 — Web Push, AI Co-Pilot, Auto-Captions, Multistream, Motion Detection */
+(function b2a(){
+
+  // === 3. Web Push Notifications ===
+  window.requestPushPermission = async function(){
+    if(!('Notification' in window)){ toast('🔔 Notifications hazitumiki kwenye browser hii'); return; }
+    try {
+      var perm = await Notification.requestPermission();
+      state.pushEnabled = (perm === 'granted');
+      if(state.pushEnabled){
+        toast('🔔 Notifications zimewashwa!');
+        window.sendLocalPush('ANGAZA', 'Utaarifiwa Live na Flash Offer za maduka!');
+      } else {
+        toast('🔔 Ruhusa imekataliwa');
+      }
+      render(true);
+    } catch(e){ toast('🔔 Hitilafu: ' + e.message); }
+  };
+
+  window.sendLocalPush = function(title, body, url){
+    try {
+      if(!('Notification' in window) || Notification.permission !== 'granted') return;
+      if(navigator.serviceWorker && navigator.serviceWorker.ready){
+        navigator.serviceWorker.ready.then(function(reg){
+          if(reg && reg.showNotification){
+            reg.showNotification(title || 'ANGAZA', {
+              body: body || '',
+              icon: '/angaza/icons/icon-192.png',
+              badge: '/angaza/icons/icon-192.png',
+              data: { url: url || '/angaza/' }
+            }).catch(function(){});
+            return;
+          }
+          new Notification(title || 'ANGAZA', { body: body || '', icon: '/angaza/icons/icon-192.png' });
+        }).catch(function(){
+          try { new Notification(title || 'ANGAZA', { body: body || '', icon: '/angaza/icons/icon-192.png' }); } catch(e){}
+        });
+      } else {
+        new Notification(title || 'ANGAZA', { body: body || '', icon: '/angaza/icons/icon-192.png' });
+      }
+    } catch(e){}
+  };
+
+  // === 6. AI Operator Co-Pilot ===
+  window.generateCopilotSuggestions = function(storeId){
+    var st = getStore(storeId);
+    var list = [];
+    var orders = (state.orders || []).filter(function(o){ return o.storeId === storeId; });
+    var camIdx = (state.liveCam || 0) % (st.shelves ? st.shelves.length : 1);
+    var sh = st.shelves ? st.shelves[camIdx] : null;
+    var items = (sh && sh.items) || [];
+
+    if (!state.liveBanner) {
+      list.push('📣 Weka Live Event Banner: "' + (st.market==='hosp' ? '🦁 Wanyama wapo poolside sasa!' : '🔥 Bidhaa mpya zimefika ' + st.name + '!') + '"');
+    }
+    if (!state.flashOffer || state.flashEnd < Date.now()) {
+      list.push('⚡ Washa Flash Offer ya dakika 30 ili kuongeza oda za haraka.');
+    }
+    if (items.length && items[0]) {
+      var best = items[0];
+      var suggested = Math.max(1000, Math.round((best.p * 0.95) / 500) * 500);
+      list.push('💰 Bidhaa inayotazamwa zaidi: ' + (best.n[state.lang] || best.n.sw) + ' (TSh ' + fmt(best.p) + '). Jaribu punguzo la 5%: TSh ' + fmt(suggested) + '.');
+    }
+    if (camIdx === 0 && (st.shelves && st.shelves.length > 1)) {
+      list.push('🎥 Badilisha kwenda Camera 2 (' + st.shelves[1][state.lang] + ') baada ya dakika 5 ili kuonyesha bidhaa nyingine.');
+    }
+    if (orders.length === 0) {
+      list.push('🧾 Bado hakuna oda leo — shiriki link ya duka kwa WhatsApp/WeChat au tumia QR Bango.');
+    } else {
+      list.push('📈 Umefanya oda ' + orders.length + ' leo. Picker aendelee kufunga haraka ili delivery isichelewe.');
+    }
+    if (st.market === 'hosp' && state.safariPass) {
+      list.push('🦁 Virtual Safari Pass ipo hai — tangaza "Live wanyama poolside sasa" ili watazamaji waongezeke.');
+    }
+    return list.slice(0, 3);
+  };
+
+  window.refreshCopilot = function(storeId){
+    var box = document.getElementById('copilotList');
+    if (!box) return;
+    var list = window.generateCopilotSuggestions(storeId);
+    box.innerHTML = list.map(function(s){ return '<div class="copilot-sug">' + escHtml(s) + '</div>'; }).join('');
+    toast('🤖 AI Co-Pilot imesasisha ushauri');
+  };
+
+  // === 7. Live Auto-Captions & Translation ===
+  var ccRec = null;
+  var miniDict = {
+    'mafuta':'oil|油', 'sukari':'sugar|糖', 'unga':'flour|面粉', 'mchele':'rice|大米',
+    'saruji':'cement|水泥', 'matofali':'bricks|砖块', 'simu':'phone|手机', 'viatu':'shoes|鞋',
+    'tembo':'elephant|大象', 'simba':'lion|狮子', 'twiga':'giraffe|长颈鹿', 'poolside':'poolside|泳池边',
+    'karibu':'welcome|欢迎', 'bei':'price|价格', 'ofa':'offer|优惠', 'leo':'today|今天'
+  };
+  function translateCaption(txt){
+    var low = txt.toLowerCase();
+    var found = [];
+    Object.keys(miniDict).forEach(function(k){
+      if (low.indexOf(k) >= 0) found.push(miniDict[k]);
+    });
+    if (!found.length) return txt;
+    return found.map(function(f){ return state.lang==='sw' ? f.split('|')[0] : (state.lang==='zh' ? f.split('|')[1] : f.split('|')[0]); }).join(' · ');
+  }
+
+  window.toggleAutoCaptions = function(){
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast('💬 Auto-Captions haitumiki kwenye browser hii'); return; }
+    if (state.ccEnabled) {
+      state.ccEnabled = false;
+      try { if (ccRec) ccRec.stop(); } catch(e){}
+      toast('💬 Captions zimezimwa');
+      render(true);
+      return;
+    }
+    state.ccEnabled = true;
+    ccRec = new SR();
+    ccRec.lang = (state.lang === 'zh' ? 'zh-CN' : (state.lang === 'en' ? 'en-US' : 'sw-TZ'));
+    ccRec.continuous = true;
+    ccRec.interimResults = true;
+    ccRec.onresult = function(ev){
+      var txt = '';
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        txt += ev.results[i][0].transcript;
+      }
+      state.ccText = txt.trim();
+      state.ccTranslated = translateCaption(state.ccText);
+      try { broadcastLive(state.operatorStoreId || (parseRoute().storeId), { caption: state.ccText, captionTranslated: state.ccTranslated }); } catch(e){}
+      var ov = document.getElementById('ccOverlay');
+      if (ov) ov.textContent = '💬 ' + state.ccText + (state.ccTranslated && state.ccTranslated !== state.ccText ? ' → ' + state.ccTranslated : '');
+    };
+    ccRec.onerror = function(){ toast('💬 Captions: hitilafu ya mic'); };
+    ccRec.onend = function(){ if (state.ccEnabled) { try { ccRec.start(); } catch(e){} } };
+    try { ccRec.start(); toast('💬 Auto-Captions zimewashwa — sema sasa'); } catch(e){}
+    render(true);
+  };
+
+  // === 8. Multi-Stream Config ===
+  window.saveMultistream = function(storeId, platform, url){
+    if (!state.multistream) state.multistream = {};
+    if (!state.multistream[storeId]) state.multistream[storeId] = {};
+    state.multistream[storeId][platform] = (url || '').trim();
+    localStorage.setItem('angaza.multistream', JSON.stringify(state.multistream));
+    toast('📡 ' + platform + ' RTMP imehifadhiwa');
+    render(true);
+  };
+
+  // === 9. Motion Detection (frame-diff kwenye video/image) ===
+  var motionTimer = null;
+  var prevCanvasData = null;
+  window.toggleMotionDetection = function(storeId){
+    if (motionTimer) {
+      clearInterval(motionTimer);
+      motionTimer = null;
+      state.motionAlert = false;
+      toast('👁️ Motion Detection imezimwa');
+      render(true);
+      return;
+    }
+    toast('👁️ Motion Detection imewashwa (inachunguza mwendo)');
+    var canvas = document.createElement('canvas');
+    canvas.width = 48; canvas.height = 48;
+    var ctx = canvas.getContext('2d', { willReadFrequently: true });
+    prevCanvasData = null;
+    motionTimer = setInterval(function(){
+      var img = document.getElementById('liveStageImg') || document.querySelector('.live-stage img');
+      var vid = document.getElementById('liveStageVideo') || document.querySelector('.live-stage video');
+      try {
+        if (vid && vid.readyState >= 2) ctx.drawImage(vid, 0, 0, 48, 48);
+        else if (img && img.complete && img.naturalWidth) ctx.drawImage(img, 0, 0, 48, 48);
+        else return;
+        var data = ctx.getImageData(0, 0, 48, 48).data;
+        if (prevCanvasData) {
+          var diff = 0;
+          for (var i = 0; i < data.length; i += 16) {
+            diff += Math.abs(data[i] - prevCanvasData[i]);
+          }
+          var score = diff / (data.length / 16);
+          if (score > 18 && Date.now() - (state.lastMotionTs||0) > 8000) {
+            state.lastMotionTs = Date.now();
+            state.motionAlert = true;
+            var st = getStore(storeId);
+            toast('🦁 Mwendo umeonekana kwenye camera!');
+            if (st && st.market === 'hosp') {
+              window.operatorSetBanner(storeId, '🐘 Mwendo umeonekana poolside sasa hivi!');
+            }
+            setTimeout(function(){ state.motionAlert = false; render(true); }, 6000);
+          }
+        }
+        prevCanvasData = new Uint8ClampedArray(data);
+      } catch(e){}
+    }, 2000);
     render(true);
   };
 
