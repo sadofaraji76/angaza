@@ -363,6 +363,50 @@ body.data-saver .hero-visual img,body.data-saver .phone-frame img{filter:blur(8p
 .bio-btn{width:100%;min-height:44px;border-radius:12px;background:#fff;color:var(--green);border:1.5px solid var(--green);font-weight:900;font-size:13px;margin-top:8px}
 
 
+
+  function urlBase64ToUint8Array(base64String){
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(base64);
+    const arr = new Uint8Array(raw.length);
+    for (let i=0;i<raw.length;i++) arr[i] = raw.charCodeAt(i);
+    return arr;
+  }
+  window.subscribeWebPush = async function(storeId){
+    if(!('serviceWorker' in navigator) || !('PushManager' in window)){
+      toast('🔔 Web Push haitumiki kwenye browser hii');
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if(perm !== 'granted'){ toast('🔔 Ruhusa imekataliwa'); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'http://127.0.0.1:8000';
+    let pubKey = '';
+    try {
+      const r = await fetch(base + '/api/v1/push/vapid-public-key', {cache:'no-store'});
+      const j = await r.json();
+      pubKey = j.publicKey || '';
+    } catch(e){}
+    if(!pubKey){ toast('🔔 VAPID_PUBLIC_KEY haijawekwa Render'); return; }
+    try {
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(pubKey)
+      });
+      const payload = sub.toJSON();
+      await fetch(base + '/api/v1/push/subscribe', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ endpoint: payload.endpoint, keys: payload.keys, store_id: storeId || '', phone: localStorage.getItem('angaza.phone')||'' })
+      }).catch(()=>{});
+      state.pushEnabled = true;
+      toast('🔔 Web Push imeamilishwa kwa duka hili!');
+      render(true);
+    } catch(e){
+      toast('🔔 Push error: ' + (e.message || 'failed'));
+    }
+  };
+  /* PUSH_SUB_V1 */
+
 /* BATCH2A_V1 */
 .copilot-box{margin:10px 14px 0;background:linear-gradient(135deg,#0F172A,#1E293B);color:#F8FAFC;border-radius:16px;padding:12px;border:1.5px solid var(--gold)}
 .copilot-box h3{margin:0 0 6px;font-size:13px;font-weight:900;color:var(--gold);display:flex;justify-content:space-between;align-items:center}
@@ -3338,7 +3382,7 @@ window.updateStoreMeta = function(st){
 (function b2a(){
 
   // === 3. Web Push Notifications ===
-  window.requestPushPermission = async function(){
+  window.requestPushPermission = async function(storeId){ if(window.subscribeWebPush){ return window.subscribeWebPush(storeId || 'mama-asha'); }
     if(!('Notification' in window)){ toast('🔔 Notifications hazitumiki kwenye browser hii'); return; }
     try {
       var perm = await Notification.requestPermission();

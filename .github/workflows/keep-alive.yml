@@ -1,0 +1,11 @@
+name: Keep Render API Awake
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping ANGAZA Health
+        run: curl -fsS https://angaza-api-fswt.onrender.com/api/v1/health || true

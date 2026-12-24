@@ -30,3 +30,23 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => caches.match(req).then(hit => hit || caches.match('/angaza/index.html')))
   );
 });
+
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch(e) { data = { title: 'ANGAZA', body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'ANGAZA', {
+      body: data.body || '',
+      icon: '/angaza/icons/icon-192.png',
+      badge: '/angaza/icons/icon-192.png',
+      data: { url: data.url || '/angaza/' }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/angaza/';
+  event.waitUntil(clients.openWindow(url));
+});

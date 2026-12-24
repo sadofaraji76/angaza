@@ -49,6 +49,8 @@ def init_db():
         c.execute("""CREATE TABLE IF NOT EXISTS orders (
           id TEXT PRIMARY KEY, store_id TEXT, items_json TEXT, total INTEGER,
           payment TEXT, phone TEXT, booking_json TEXT, status TEXT, created_at TEXT)""")
+        c.execute("""CREATE TABLE IF NOT EXISTS push_subscriptions (
+          endpoint TEXT PRIMARY KEY, store_id TEXT, phone TEXT, sub_json TEXT, created_at TEXT)""")
         c.execute("""CREATE TABLE IF NOT EXISTS devices (
           id TEXT PRIMARY KEY, store_id TEXT, name TEXT, slot INTEGER,
           stream_url TEXT, token TEXT, wifi_ssid TEXT, status TEXT, last_seen TEXT)""")
@@ -67,6 +69,8 @@ def init_db():
         CREATE TABLE IF NOT EXISTS orders (
           id TEXT PRIMARY KEY, store_id TEXT, items_json TEXT, total INTEGER,
           payment TEXT, phone TEXT, booking_json TEXT, status TEXT, created_at TEXT);
+        CREATE TABLE IF NOT EXISTS push_subscriptions (
+          endpoint TEXT PRIMARY KEY, store_id TEXT, phone TEXT, sub_json TEXT, created_at TEXT);
         CREATE TABLE IF NOT EXISTS devices (
           id TEXT PRIMARY KEY, store_id TEXT, name TEXT, slot INTEGER,
           stream_url TEXT, token TEXT, wifi_ssid TEXT, status TEXT, last_seen TEXT);
@@ -416,6 +420,66 @@ def sms_webhook(req: SmsIn):
             "parsed": {"store_code": store_code, "action": action}
         }
     return {"ok": True, "reply": "Karibu ANGAZA. Tuma: ANGAZA <DUKA> ORDER (mfano: ANGAZA MA ORDER)", "from": req.from_phone}
+
+
+# PUSH_API_V1: Web Push (VAPID)
+class PushSubIn(BaseModel):
+    endpoint: str
+    keys: dict = {}
+    store_id: str = ""
+    phone: str = ""
+
+class PushSendIn(BaseModel):
+    store_id: str = ""
+    title: str = "ANGAZA"
+    body: str = ""
+    url: str = "/angaza/"
+
+@app.get("/api/v1/push/vapid-public-key")
+def vapid_public_key():
+    return {"publicKey": os.getenv("VAPID_PUBLIC_KEY", "")}
+
+@app.post("/api/v1/push/subscribe")
+def push_subscribe(sub: PushSubIn):
+    c = get_conn()
+    now = datetime.now(timezone.utc).isoformat()
+    payload = json.dumps({"endpoint": sub.endpoint, "keys": sub.keys})
+    c.execute(
+      q("INSERT INTO push_subscriptions (endpoint,store_id,phone,sub_json,created_at) VALUES (?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET store_id=excluded.store_id, phone=excluded.phone, sub_json=excluded.sub_json"),
+      (sub.endpoint, sub.store_id, sub.phone, payload, now)
+    )
+    c.commit(); c.close()
+    return {"ok": True}
+
+@app.post("/api/v1/push/send")
+def push_send(body: PushSendIn):
+    priv = os.getenv("VAPID_PRIVATE_KEY", "").strip()
+    subj = os.getenv("VAPID_SUBJECT", "mailto:admin@angaza.co.tz").strip()
+    c = get_conn()
+    sql = "SELECT * FROM push_subscriptions"
+    args = []
+    if body.store_id:
+        sql += " WHERE store_id=?"
+        args.append(body.store_id)
+    rows = rows_to_dicts(c.execute(q(sql), args).fetchall())
+    c.close()
+    if not rows:
+        return {"ok": True, "sent": 0, "note": "no_subscribers"}
+    if not priv:
+        return {"ok": True, "sent": 0, "mode": "mock_no_vapid", "subscribers": len(rows)}
+    sent = 0
+    try:
+        from pywebpush import webpush
+        for r in rows:
+            try:
+                sub = json.loads(r["sub_json"])
+                webpush(subscription_info=sub, data=json.dumps({"title": body.title, "body": body.body, "url": body.url}), vapid_private_key=priv, vapid_claims={"sub": subj})
+                sent += 1
+            except Exception:
+                pass
+    except Exception as e:
+        return {"ok": False, "error": str(e), "subscribers": len(rows)}
+    return {"ok": True, "sent": sent, "subscribers": len(rows)}
 
 class Hub:
     def __init__(self): self.rooms = {}; self.last = {}  # WS_LAST_STATE_V1
