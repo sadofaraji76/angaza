@@ -285,7 +285,33 @@ img{max-width:100%;display:block}
 .qr-card img{width:210px;height:210px;margin:0 auto 10px;border:6px solid var(--gold-soft);border-radius:14px;display:block}
 .qr-card .qr-link{font-size:11px;word-break:break-all;color:var(--muted);margin-bottom:12px}
 
+
+/* CHINA_MODE_V1 */
+.btn-wx{background:#07C160;color:#fff;border:0;border-radius:14px;min-height:44px;font-weight:900;font-size:13px;width:100%}
+#qrModal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:none;align-items:center;justify-content:center;padding:16px}
+#qrModal.on{display:flex}
+.qr-card{background:#fff;border-radius:20px;max-width:360px;width:100%;padding:18px;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.35)}
+.qr-card h3{margin:0 0 4px;color:var(--green);font-size:18px}
+.qr-card p{margin:0 0 12px;font-size:12px;color:var(--muted)}
+.qr-card .qr-link{font-size:11px;word-break:break-all;color:var(--muted);margin:10px 0 12px}
+
 </style>
+
+<script>
+(function(){
+  if (window.QRCode) return;
+  function load(src, next){
+    var s = document.createElement('script');
+    s.src = src;
+    s.onerror = function(){ if(next) next(); };
+    document.head.appendChild(s);
+  }
+  load('https://lib.baomitu.com/qrcodejs/1.0.0/qrcode.min.js', function(){
+    load('https://cdn.staticfile.org/qrcodejs/1.0.0/qrcode.min.js');
+  });
+})();
+</script>
+
 </head>
 <body>
 <div id="app"></div>
@@ -1371,6 +1397,7 @@ function renderStore(id) {
     </div>
   </div>` : ''}
 
+  ${st.wechat ? '<div class="sf-actions"><button class="btn-wx" data-wx="' + st.wechat + '" onclick="copyWeChatFromEl(this)">🟢 WeChat: ' + st.wechat + ' (Copy)</button></div>' : ''}
   <div class="feat">
     <span class="ribbon">${x.discount}</span>
     <img src="${item.img}" onerror="this.onerror=null;this.src='${HOSP_FALLBACK}'" alt="${item.n[state.lang]}">
@@ -1668,7 +1695,7 @@ function renderOperator(){
       <input value="${state.liveStreamUrl || DEMO_STREAMS[st.id] || ''}" placeholder="https://...mp4 au YouTube link"
         onchange="window.operatorSetStream('${st.id}', this.value)"
         style="width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit">
-      <small style="color:var(--muted);display:block;margin-top:4px">Ikibandikwa, wateja wote wanaona video hii moja kwa moja kwenye Live Stage.</small>
+      <small style="color:var(--muted);display:block;margin-top:4px">Ikibandikwa, wateja wote wanaona video hii moja kwa moja kwenye Live Stage. <b>China:</b> tumia MP4/HLS (YouTube inaweza kuzuiwa China Bara).</small>
     </div>
 
     <div class="scard" style="display:block;margin-bottom:12px">
@@ -2441,6 +2468,127 @@ window.updateStoreMeta = function(st){
     setMeta('meta[property="og:url"]', 'content', url);
   } catch(e){}
 };
+
+
+/* CHINA_MODE_V1 */
+(function chinaMode(){
+  var CN_WECHAT = {
+    'guangzhou-textiles':'Angaza_GZ',
+    'shenzhen-electronics':'Angaza_SZ',
+    'yiwu-home':'Angaza_YW',
+    'foshan-hardware':'Angaza_FS'
+  };
+  try {
+    STORES.filter(function(s){ return s.market === 'cn'; }).forEach(function(s){
+      if (!s.wechat) s.wechat = CN_WECHAT[s.id] || 'AngazaChina';
+      if (!Array.isArray(s.pays)) s.pays = [];
+      var extra = ['WeChat Pay (CNY)','Alipay (CNY)','UnionPay / CNY Bank','ANGAZA Escrow'];
+      extra.forEach(function(p){ if (s.pays.indexOf(p) < 0) s.pays.push(p); });
+    });
+  } catch(e){}
+
+  window.closeQRModal = function(){
+    var m = document.getElementById('qrModal');
+    if (m) m.classList.remove('on');
+  };
+  window.shareCurrentStoreQR = function(){
+    if (window.__qrStoreId) window.shareStore(window.__qrStoreId);
+  };
+  window.copyWeChat = function(id){
+    id = id || 'AngazaChina';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(id).then(function(){ toast('🟢 WeChat imecopy: ' + id); }).catch(function(){ toast('WeChat: ' + id); });
+    } else { toast('WeChat: ' + id); }
+  };
+  window.copyWeChatFromEl = function(el){
+    if (!el) return;
+    window.copyWeChat(el.getAttribute('data-wx'));
+  };
+
+  function renderQR(el, text, size){
+    if (!el) return;
+    size = size || 210;
+    el.innerHTML = '';
+    if (window.QRCode) {
+      try {
+        new QRCode(el, { text: text, width: size, height: size, colorDark: '#12261C', colorLight: '#FFFFFF', correctLevel: QRCode.CorrectLevel.M });
+        return;
+      } catch(e){}
+    }
+    var img = document.createElement('img');
+    img.width = size; img.height = size;
+    img.style.borderRadius = '12px';
+    img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=' + size + 'x' + size + '&margin=8&data=' + encodeURIComponent(text);
+    el.appendChild(img);
+  }
+
+  function appBaseUrl(){ return location.origin + location.pathname; }
+  function esc(s){ return String(s||'').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  window.openAppQR = function(){
+    var url = appBaseUrl();
+    var sw = (state.lang === 'sw');
+    var zh = (state.lang === 'zh');
+    var modal = document.getElementById('qrModal');
+    if (!modal) { modal = document.createElement('div'); modal.id = 'qrModal'; document.body.appendChild(modal); }
+    var sub = sw ? 'Scan QR kufungua au ku-install ANGAZA kwenye simu' : (zh ? '扫码打开或安装ANGAZA应用到手机' : 'Scan QR to open or install ANGAZA on your phone');
+    modal.innerHTML = '<div class="qr-card"><h3>📱 ANGAZA App</h3><p>' + sub + '</p><div id="qrHolder" style="display:flex;justify-content:center"></div><div class="qr-link">' + esc(url) + '</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="chip on" onclick="window.print()">🖨️ Print</button><button class="chip" onclick="window.shareApp()">📤 Share</button><button class="chip" onclick="window.copyAppLink()">⧉ Link</button><button class="chip" onclick="closeQRModal()">✕</button></div></div>';
+    modal.classList.add('on');
+    modal.onclick = function(e){ if (e.target === modal) modal.classList.remove('on'); };
+    renderQR(document.getElementById('qrHolder'), url, 210);
+  };
+
+  window.openStoreQR = function(storeId){
+    var st = getStore(storeId);
+    window.__qrStoreId = storeId;
+    var url = appBaseUrl() + '#/store/' + storeId;
+    var sw = (state.lang === 'sw');
+    var zh = (state.lang === 'zh');
+    var modal = document.getElementById('qrModal');
+    if (!modal) { modal = document.createElement('div'); modal.id = 'qrModal'; document.body.appendChild(modal); }
+    var sub = sw ? 'Scan QR kuingia dukani live na kuagiza' : (zh ? '扫码进入直播店铺并下单' : 'Scan QR to open live store and order');
+    modal.innerHTML = '<div class="qr-card"><h3>' + esc(st.name) + '</h3><p>' + sub + '</p><div id="qrHolder" style="display:flex;justify-content:center"></div><div class="qr-link">' + esc(url) + '</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="chip on" onclick="window.print()">🖨️ Print</button><button class="chip" onclick="shareCurrentStoreQR()">📤 Share</button><button class="chip" onclick="closeQRModal()">✕</button></div></div>';
+    modal.classList.add('on');
+    modal.onclick = function(e){ if (e.target === modal) modal.classList.remove('on'); };
+    renderQR(document.getElementById('qrHolder'), url, 210);
+  };
+
+  window.chatStore = function(id){
+    var st = getStore(id);
+    if (st && (st.market === 'cn' || state.lang === 'zh')) {
+      var wx = st.wechat || 'AngazaChina';
+      window.copyWeChat(wx);
+      toast('🟢 WeChat: ' + wx + ' (imecopy — add kwenye WeChat)');
+    } else {
+      toast('💬 ' + (typeof t === 'function' ? t().chat : 'Chat') + ' ' + (st ? st.name : '') + ' (WhatsApp demo)');
+    }
+  };
+
+  window.shareApp = function(){
+    var url = appBaseUrl();
+    if (state.lang === 'zh' || !navigator.share) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function(){ toast('🔗 Link imecopy — paste kwenye WeChat'); }).catch(function(){ toast(url); });
+      } else { toast(url); }
+      return;
+    }
+    navigator.share({ title: 'ANGAZA', text: 'ANGAZA — See the Shelf. Order Live.', url: url }).catch(function(){});
+  };
+
+  window.shareStore = function(storeId){
+    var st = getStore(storeId);
+    var url = appBaseUrl() + '#/store/' + storeId;
+    var zh = (state.lang === 'zh');
+    var txt = (zh ? '在ANGAZA查看直播店铺并下单: ' : 'Tazama duka live kwenye ANGAZA: ') + st.name + ' ' + url;
+    if (zh || !navigator.share) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function(){ toast('🔗 Link imecopy — paste kwenye WeChat/WhatsApp'); }).catch(function(){ toast(txt); });
+      } else { toast(txt); }
+      return;
+    }
+    navigator.share({ title: st.name + ' — ANGAZA', text: txt, url: url }).catch(function(){});
+  };
+})();
 
 function render(keepScroll){
   const r = parseRoute();
