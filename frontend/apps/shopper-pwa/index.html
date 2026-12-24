@@ -295,6 +295,13 @@ img{max-width:100%;display:block}
 .qr-card p{margin:0 0 12px;font-size:12px;color:var(--muted)}
 .qr-card .qr-link{font-size:11px;word-break:break-all;color:var(--muted);margin:10px 0 12px}
 
+
+/* VOICE_FIRST_V1 */
+.voice-fab{position:fixed;right:14px;bottom:96px;z-index:80;width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#066B3A,#0A8A4B);color:#fff;font-size:22px;display:grid;place-items:center;box-shadow:0 8px 22px rgba(6,107,58,.35);border:2px solid #F5B700}
+.voice-fab.listening{background:#E63946;animation:vpulse 1s infinite}
+.voice-fab.off{display:none}
+@keyframes vpulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(230,57,70,.6)}50%{transform:scale(1.08);box-shadow:0 0 0 10px rgba(230,57,70,0)}}
+
 </style>
 
 <script>
@@ -2588,6 +2595,185 @@ window.updateStoreMeta = function(st){
     }
     navigator.share({ title: st.name + ' — ANGAZA', text: txt, url: url }).catch(function(){});
   };
+})();
+
+
+/* VOICE_FIRST_V1 */
+(function voiceModule(){
+  var rec = null;
+  var listening = false;
+  var fab = null;
+
+  function langCode(){
+    if(typeof state !== 'undefined'){
+      if(state.lang === 'zh') return 'zh-CN';
+      if(state.lang === 'en') return 'en-US';
+    }
+    return 'sw-TZ';
+  }
+
+  function ensureFab(){
+    if(fab) return fab;
+    fab = document.createElement('button');
+    fab.id = 'voiceFab';
+    fab.className = 'voice-fab off';
+    fab.innerHTML = '🎙️';
+    fab.setAttribute('aria-label', 'Voice search');
+    fab.onclick = window.toggleVoice;
+    document.body.appendChild(fab);
+    return fab;
+  }
+
+  function updateFabVisibility(){
+    if(!fab) ensureFab();
+    var r = parseRoute();
+    if(r.name === 'home' || r.name === 'directory' || r.name === 'operator' || r.name === 'store'){
+      fab.classList.remove('off');
+      var op = (r.name === 'operator');
+      fab.title = op ? 'Amri za sauti (Kamera/Pin)' : 'Tafuta kwa sauti';
+      fab.innerHTML = op ? '🎙️' : '🔍🎙️';
+    } else {
+      fab.classList.add('off');
+    }
+  }
+
+  function stopListen(){
+    listening = false;
+    if(fab) fab.classList.remove('listening');
+    try { if(rec) rec.stop(); } catch(e){}
+  }
+
+  window.toggleVoice = function(){
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR){
+      toast('🎙️ Sauti haitumiki kwenye browser hii — tumia Chrome');
+      return;
+    }
+    if(listening){ stopListen(); return; }
+
+    ensureFab();
+    rec = new SR();
+    rec.lang = langCode();
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.continuous = false;
+
+    rec.onstart = function(){
+      listening = true;
+      fab.classList.add('listening');
+      toast('🎙️ Nasikiliza... (sema sasa)');
+    };
+
+    rec.onerror = function(ev){
+      listening = false;
+      fab.classList.remove('listening');
+      toast('🎙️ Sauti: ' + (ev.error || 'hitilafu'));
+    };
+
+    rec.onend = function(){
+      listening = false;
+      if(fab) fab.classList.remove('listening');
+    };
+
+    rec.onresult = function(ev){
+      var text = (ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript || '').trim();
+      if(!text) return;
+      handleVoiceText(text);
+    };
+
+    try { rec.start(); } catch(e){ toast('🎙️ Haiwezi kuanza'); }
+  };
+
+  function handleVoiceText(raw){
+    var txt = raw.toLowerCase();
+    var r = parseRoute();
+
+    // --- OPERATOR COMMANDS ---
+    if(r.name === 'operator'){
+      var sid = state.operatorStoreId || r.storeId || STORES[0].id;
+      var st = getStore(sid);
+
+      // Camera switch
+      var camMatch = txt.match(/(?:kamera|camera|镜头)\s*(\d+|moja|mbili|tatu|nne|1|2|3|4)/);
+      if(camMatch){
+        var map = { 'moja':1,'mbili':2,'tatu':3,'nne':4,'1':1,'2':2,'3':3,'4':4 };
+        var num = map[camMatch[1]] || parseInt(camMatch[1],10) || 1;
+        window.operatorSetCam(sid, Math.max(0, num - 1));
+        toast('🎥 Kamera ' + num + ' imechaguliwa kwa sauti');
+        return;
+      }
+
+      // Banner
+      var banMatch = txt.match(/(?:banner|tangaza|andika)\s+(.+)/);
+      if(banMatch){
+        window.operatorSetBanner(sid, banMatch[1].trim());
+        toast('📣 Banner imewekwa kwa sauti');
+        return;
+      }
+
+      // Clear
+      if(txt.includes('futa') || txt.includes('clear') || txt.includes('safisha')){
+        window.operatorSetBanner(sid, '');
+        window.operatorClearFlash(sid);
+        toast('🧹 Banner/Flash zimefutwa');
+        return;
+      }
+
+      // Pin item by name
+      if(txt.includes('pin') || txt.includes('pachika') || txt.includes('weka')){
+        var camIdx = (state.liveCam || 0) % st.shelves.length;
+        var sh = st.shelves[camIdx];
+        var found = -1;
+        var q = txt.replace(/pin|pachika|weka|kwenye|rafu|ya|wa/g, '').trim();
+        sh.items.forEach(function(it, idx){
+          var nm = ((it.n && (it.n[state.lang] || it.n.sw)) || '').toLowerCase();
+          if(q && nm.indexOf(q.split(' ')[0]) >= 0) found = idx;
+        });
+        if(found < 0 && sh.items.length) found = 0;
+        window.operatorPinItem(sid, camIdx, found);
+        toast('📌 Pin: ' + sh.items[found].n[state.lang]);
+        return;
+      }
+
+      toast('🎙️ Sauti: "' + raw + '"');
+      return;
+    }
+
+    // --- SEARCH COMMANDS (Home, Directory, Store) ---
+    var cleaned = txt
+      .replace(/^(tafuta|nitafutie|onyesha|search|find|找)\s+/i, '')
+      .replace(/(ana|wapo|ipo|bei|gani|duka la|maduka ya)/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if(typeof state !== 'undefined') state.q = cleaned || raw;
+    try {
+      var input = document.querySelector('input[placeholder*="Tafuta"], input[placeholder*="Search"], input[placeholder*="搜索"]');
+      if(input){ input.value = cleaned || raw; }
+    } catch(e){}
+
+    toast('🎙️ "' + raw + '" → ' + (cleaned || raw));
+
+    if(r.name === 'home'){
+      location.hash = '#/directory?m=tz';
+    } else {
+      if(typeof window.setQ === 'function') window.setQ(cleaned || raw);
+      else render(true);
+    }
+  }
+
+  // Patch render ili kufuatilia visibility ya fab
+  var _origRender = null;
+  setTimeout(function(){
+    if(typeof render === 'function' && !_origRender){
+      _origRender = render;
+      render = function(keepScroll){
+        _origRender(keepScroll);
+        updateFabVisibility();
+      };
+      updateFabVisibility();
+    }
+  }, 500);
 })();
 
 function render(keepScroll){
