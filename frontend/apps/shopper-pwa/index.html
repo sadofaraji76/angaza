@@ -324,6 +324,44 @@ body.data-saver .hero-visual img,body.data-saver .phone-frame img{filter:blur(8p
 .ref-box{background:var(--green-soft);border:1.5px dashed var(--green);border-radius:12px;padding:10px;margin-top:8px;text-align:center}
 .ref-box code{font-size:14px;font-weight:900;color:var(--green-dark);letter-spacing:1px}
 
+
+/* BATCH1B_V1 */
+.an-card{margin:12px 14px 0;background:#fff;border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+.an-card h3{margin:0 0 8px;font-size:14px;font-weight:900;color:var(--green)}
+.an-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.an-kpi{background:var(--green-soft);border-radius:12px;padding:8px;text-align:center}
+.an-kpi b{display:block;font-size:16px;color:var(--green)}
+.an-kpi small{font-size:10px;color:var(--muted)}
+.an-bars{display:flex;align-items:flex-end;gap:6px;height:90px;padding-top:8px}
+.an-bar{flex:1;background:linear-gradient(180deg,#0A8A4B,#066B3A);border-radius:6px 6px 0 0;min-height:4px;position:relative}
+.an-bar span{position:absolute;bottom:-16px;left:0;right:0;text-align:center;font-size:9px;color:var(--muted)}
+.an-list{margin-top:20px}
+.an-row{display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.story-strip{display:flex;gap:10px;overflow-x:auto;padding:8px 14px 4px;scrollbar-width:none}
+.story-strip::-webkit-scrollbar{display:none}
+.story-item{flex:0 0 112px;background:#fff;border-radius:14px;padding:6px;border:1.5px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.05);text-align:center}
+.story-item img{width:100%;height:70px;object-fit:cover;border-radius:10px;margin-bottom:4px}
+.story-item b{font-size:11px;display:block;line-height:1.2}
+.story-item small{font-size:9.5px;color:var(--muted)}
+.cal-box{margin:12px 14px 0;background:#fff;border-radius:16px;padding:12px;box-shadow:var(--shadow);border:1.5px solid rgba(245,183,0,.5)}
+.cal-box h3{margin:0 0 8px;font-size:14px;font-weight:900;color:var(--green)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.cal-day{padding:6px 2px;border-radius:8px;font-size:11px;font-weight:800;text-align:center;background:var(--green-soft);color:var(--green-dark);border:1.5px solid transparent}
+.cal-day.sel{background:var(--gold);color:#12261C;border-color:var(--green)}
+.cal-day.high{background:#FDE8E8;color:#991B1B}
+.cal-legend{display:flex;gap:10px;font-size:10px;color:var(--muted);margin-top:6px}
+.cal-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px}
+.safari-box{margin:12px 14px 0;background:linear-gradient(135deg,#0B3B5A,#0F7A6B);color:#fff;border-radius:16px;padding:14px;position:relative;overflow:hidden}
+.safari-box h3{margin:0 0 4px;font-size:15px;font-weight:900}
+.safari-box p{margin:0 0 8px;font-size:12px;opacity:.9}
+.safari-btn{background:var(--gold);color:#12261C;border:0;border-radius:999px;padding:8px 14px;font-weight:900;font-size:12px}
+.academy-card{margin:10px 14px 0;background:#fff;border-radius:16px;padding:12px;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center}
+.academy-card .num{width:34px;height:34px;border-radius:50%;background:var(--gold);color:#12261C;font-weight:900;display:grid;place-items:center;flex:none}
+.academy-card b{font-size:13px;display:block}
+.academy-card small{font-size:11px;color:var(--muted);display:block;margin-top:2px}
+.fx-badge{display:inline-block;background:var(--gold-soft);color:#7A5800;font-size:10px;font-weight:900;padding:2px 7px;border-radius:99px;margin-left:4px}
+.bio-btn{width:100%;min-height:44px;border-radius:12px;background:#fff;color:var(--green);border:1.5px solid var(--green);font-weight:900;font-size:13px;margin-top:8px}
+
 </style>
 
 <script>
@@ -348,7 +386,7 @@ body.data-saver .hero-visual img,body.data-saver .phone-frame img{filter:blur(8p
 
 <script>
 (function(){
-const RATE = 360;
+let RATE = 360;
 
 const HOSP_FALLBACK = "https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=500&q=80";
 const IMG = {
@@ -935,6 +973,10 @@ PRODUCTS_STRIP.forEach((p, i) => {
 });
 
 let state = {
+  fxRate: parseFloat(localStorage.getItem('angaza.fx')||'360') || 360,
+  selectedDate: '',
+  safariPass: localStorage.getItem('angaza.safari')==='1',
+  stories: JSON.parse(localStorage.getItem('angaza.stories')||'{}'),
   dataSaver: localStorage.getItem('angaza.dataSaver')==='1',
   refCode: localStorage.getItem('angaza.ref') || '',
   agentCode: localStorage.getItem('angaza.agent_code') || '',
@@ -1020,6 +1062,8 @@ function parseRoute(){
     return { name:'directory', market: h.includes('m=cn') ? 'cn' : 'tz' };
   }
   if(h.startsWith('#/order/')) return {name:'order', id: h.replace('#/order/','').split('?')[0]};
+  if(h.startsWith('#/analytics')) return {name:'analytics'};
+  if(h.startsWith('#/academy')) return {name:'academy'};
   if(h.startsWith('#/orders')) return {name:'orders'};
   if(h.startsWith('#/picker')) return {name:'picker'};
   if(h.startsWith('#/admin')) return {name:'admin'};
@@ -1411,6 +1455,34 @@ function renderStore(id) {
 
 
   ${isHosp ? `
+
+  ${isHosp ? `
+  <div class="safari-box">
+    <h3>🦁 Virtual Safari Live Pass</h3>
+    <p>${state.lang==='sw'?'Tazama wanyama live poolside popote ulipo — $2/siku au tip lodge.':state.lang==='zh'?'随时随地观看泳池直播动物 — $2/天或打赏。':'Watch poolside wildlife live from anywhere — $2/day or tip the lodge.'}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="safari-btn" onclick="window.buyVirtualSafari('${st.id}')">${state.safariPass?'✓ Pass Active':'🎟️ Buy Pass ($2/day)'}</button>
+      <button class="safari-btn" style="background:#fff;color:#0B3B5A" onclick="window.tipLodge('${st.id}')">💚 Tip Lodge</button>
+    </div>
+  </div>
+  <div class="cal-box">
+    <h3>📅 Booking Calendar (High / Low Season)</h3>
+    <small style="color:var(--muted)">Chagua tarehe — bei ya msimu wa kilele (+15%) inaonekana kiotomatiki.</small>
+    <div class="cal-grid">
+      ${[1,2,3,4,5,6,7].map(function(d,i){
+        var high = (i>=5);
+        return '<div class="cal-day ' + (high?'high':'') + ' ' + (state.selectedDate===('Day '+(d))?'sel':'') + '" onclick="state.selectedDate=\'Day ' + d + '\';window.setBooking(\'' + st.id + '\',\'date\',\'Day ' + d + '\');render(true)">D' + d + '</div>';
+      }).join('')}
+    </div>
+    <div class="cal-legend"><span><i style="background:#FDE8E8"></i>High Season (+15%)</span><span><i style="background:var(--green-soft)"></i>Low Season</span></div>
+  </div>` : ''}
+  <div class="sec-head" style="margin:14px 14px 0"><h2>${state.lang==='sw'?'Live Replay / Story':state.lang==='zh'?'直播回放':'Live Replay / Story'}</h2><button class="chip" onclick="window.saveStoreStory('${st.id}')">+ Save Replay</button></div>
+  <div class="story-strip">
+    ${(state.stories[st.id] && state.stories[st.id].length ? state.stories[st.id] : [{title:'Demo Replay · ' + st.name, img:(st.banners&&st.banners[0])||IMG.shop[0], ts:Date.now()}]).map(function(s,idx){
+      return '<div class="story-item" onclick="window.openStoryReplay(\'' + st.id + '\',' + idx + ')"><img src="' + s.img + '" alt=""><b>' + escHtml(s.title) + '</b><small>' + new Date(s.ts).toLocaleTimeString() + '</small></div>';
+    }).join('')}
+  </div>
+
   <div class="bk-card">
     <h3>📅 ${state.lang==='sw'?'Taarifa za Booking':state.lang==='zh'?'预订信息':'Booking Details'}</h3>
     <div class="bk-grid">
@@ -2068,6 +2140,7 @@ function renderAdmin(){
         </div>
       </div>
 
+      <div class="scard"><button class="chip on" onclick="window.openShelfPriceTag('${st.id}')">🏷️ Smart Price Tag QR</button></div>
       <div class="scard"><a href="#/picker" style="font-weight:900;color:var(--green)">📦 Fungua Picker Dashboard →</a></div>
     </div></div>`;
 }
@@ -2087,7 +2160,8 @@ function renderAccount(){
     </div>
     ${window.renderLoyaltyCard()}
     <div class="scard" style="display:block">
-      <b>API Base (FastAPI)</b>
+      <b>💱 FX Rate: 1 CNY ≈ TSh ${window.getFxRate()} <button class="chip" onclick="window.refreshFxRate()">Refresh</button></b>
+      <b style="display:block;margin-top:8px">API Base (FastAPI)</b>
       <input value="${api}" onchange="window.saveApiBase(this.value)"
         style="width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit">
       <small style="color:var(--muted);display:block;margin-top:4px">Default: http://127.0.0.1:8000</small>
@@ -2097,6 +2171,8 @@ function renderAccount(){
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
         <a class="chip" href="#/admin">🛠️ Store Admin & Cameras</a>
         <a class="chip" href="#/store/mama-asha">📱 QR ya Duka</a>
+        <a class="chip" href="#/analytics">📊 Analytics</a>
+        <a class="chip" href="#/academy">🎓 Academy</a>
         <a class="chip" href="#/picker">📦 Picker</a>
         <a class="chip" href="#/operator">🎛️ Operator</a>
       </div>
@@ -2174,7 +2250,8 @@ function renderPinGate(){
       <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
         onkeydown="if(event.key==='Enter')window.checkPin()"
         style="width:130px;text-align:center;letter-spacing:8px;font-size:20px;font-weight:900;margin:14px auto 10px;display:block;border:2px solid var(--green);border-radius:12px;padding:8px">
-      <button class="cart-btn" style="width:100%;padding:12px" onclick="window.checkPin()">${state.lang==='sw'?'Ingia':'Unlock'}</button>
+      <button class="cart-btn" style="width:100%;padding:12px" onclick="window.checkPin()">${state.lang==='sw'?'Ingia kwa PIN':'Unlock with PIN'}</button>
+      <button class="bio-btn" onclick="window.biometricStaffLogin()">👆 ${state.lang==='sw'?'Fingerprint / Face ID':'Biometric Login'}</button>
     </div>
   </div>`;
 }
@@ -3004,6 +3081,199 @@ window.updateStoreMeta = function(st){
 
 })();
 
+
+/* BATCH1B_V1 */
+(function b1b(){
+
+  // === 18. Live FX TZS <-> CNY ===
+  window.getFxRate = function(){ return state.fxRate || RATE || 360; };
+  window.refreshFxRate = async function(silent){
+    try {
+      var res = await fetch('https://open.er-api.com/v6/latest/CNY', {cache:'no-store'});
+      if (res.ok) {
+        var data = await res.json();
+        var tzs = data && data.rates && data.rates.TZS;
+        if (tzs && tzs > 100) {
+          RATE = Math.round(tzs);
+          state.fxRate = RATE;
+          localStorage.setItem('angaza.fx', String(RATE));
+          if (!silent) toast('💱 1 CNY ≈ TSh ' + RATE);
+        }
+      }
+    } catch(e){}
+  };
+  setTimeout(function(){ window.refreshFxRate(true); }, 1200);
+
+  // === 20. Biometric Staff Login (WebAuthn) ===
+  window.biometricStaffLogin = async function(){
+    var available = !!(window.PublicKeyCredential && navigator.credentials);
+    if (!available) {
+      toast('👆 Biometric haitumiki kwenye browser hii — tumia PIN 2468');
+      return;
+    }
+    try {
+      var challenge = new Uint8Array(32);
+      crypto.getRandomValues(challenge);
+      var userId = new Uint8Array(16);
+      crypto.getRandomValues(userId);
+      var cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: challenge,
+          rp: { name: 'ANGAZA', id: location.hostname },
+          user: { id: userId, name: 'staff@angaza', displayName: 'ANGAZA Staff' },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+          timeout: 60000
+        }
+      });
+      if (cred) {
+        sessionStorage.setItem('angaza.staff', '1');
+        toast('✅ Biometric imethibitishwa — Staff unlocked');
+        render();
+      }
+    } catch(e) {
+      toast('👆 Biometric: ' + (e.name === 'NotAllowedError' ? 'imekataliwa' : 'tumia PIN 2468'));
+    }
+  };
+
+  // === 22. Virtual Safari Live Pass ===
+  window.buyVirtualSafari = function(storeId){
+    var st = getStore(storeId);
+    state.safariPass = true;
+    localStorage.setItem('angaza.safari', '1');
+    localStorage.setItem('angaza.safari_store', storeId);
+    toast('🦁 Virtual Safari Live Pass imeamilishwa ($2/siku) — karibu!');
+    render(true);
+  };
+  window.tipLodge = function(storeId){
+    toast('💚 Asante kwa tip kwa ' + getStore(storeId).name + ' (demo)');
+  };
+
+  // === 16. ANGAZA Story / Live Replay ===
+  window.saveStoreStory = function(storeId){
+    var st = getStore(storeId);
+    var list = (state.stories && state.stories[storeId]) || [];
+    list.unshift({
+      ts: Date.now(),
+      title: 'Live Replay · ' + (st.shelves[0] ? st.shelves[0][state.lang] : 'Live'),
+      img: (st.banners && st.banners[0]) || IMG.shop[0],
+      shelf: state.liveCam || 0
+    });
+    list = list.slice(0, 5);
+    if (!state.stories) state.stories = {};
+    state.stories[storeId] = list;
+    localStorage.setItem('angaza.stories', JSON.stringify(state.stories));
+    toast('📖 Story imehifadhiwa (Live Replay)');
+    render(true);
+  };
+  window.openStoryReplay = function(storeId, idx){
+    var list = (state.stories && state.stories[storeId]) || [];
+    var s = list[idx];
+    if (!s) return;
+    var st = getStore(storeId);
+    var modal = document.getElementById('qrModal');
+    if (!modal) { modal = document.createElement('div'); modal.id = 'qrModal'; document.body.appendChild(modal); }
+    modal.innerHTML = '<div class="qr-card">' +
+      '<h3>📖 ' + escHtml(s.title) + '</h3>' +
+      '<p>' + escHtml(st.name) + ' · ' + new Date(s.ts).toLocaleString() + '</p>' +
+      '<img src="' + s.img + '" style="width:100%;height:160px;object-fit:cover;border-radius:12px" alt="Replay">' +
+      '<div style="display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap">' +
+        '<button class="chip on" onclick="document.getElementById(\'qrModal\').classList.remove(\'on\');location.hash=\'#/store/' + storeId + '\'">🛒 Order kutoka Replay</button>' +
+        '<button class="chip" onclick="document.getElementById(\'qrModal\').classList.remove(\'on\')">✕</button>' +
+      '</div></div>';
+    modal.classList.add('on');
+  };
+
+  // === 17. Smart Price Tag QR (Rafu / Duka) ===
+  window.openShelfPriceTag = function(storeId){
+    var st = getStore(storeId);
+    var url = location.origin + location.pathname + '#/store/' + storeId;
+    var modal = document.getElementById('qrModal');
+    if (!modal) { modal = document.createElement('div'); modal.id = 'qrModal'; document.body.appendChild(modal); }
+    var qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(url);
+    var rows = (st.shelves[0] ? st.shelves[0].items : []).slice(0, 4).map(function(it){
+      return '<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:3px 0;border-bottom:1px dashed #eee"><span>' + escHtml(it.n[state.lang]) + '</span><b>TSh ' + fmt(it.p) + '</b></div>';
+    }).join('');
+    modal.innerHTML = '<div class="qr-card">' +
+      '<h3>🏷️ Smart Price Tag</h3>' +
+      '<p>' + escHtml(st.name) + '</p>' +
+      '<img src="' + qrSrc + '" style="width:150px;height:150px;margin:0 auto 8px" alt="Price Tag QR">' +
+      '<div style="text-align:left;margin:6px 0">' + rows + '</div>' +
+      '<small style="color:var(--muted);display:block;margin-bottom:8px">Scan QR kwenye rafu kuona bei live na kuagiza</small>' +
+      '<div style="display:flex;gap:8px;justify-content:center">' +
+        '<button class="chip on" onclick="window.print()">🖨️ Print Tag</button>' +
+        '<button class="chip" onclick="document.getElementById(\'qrModal\').classList.remove(\'on\')">✕</button>' +
+      '</div></div>';
+    modal.classList.add('on');
+  };
+
+  // === 13. Store Analytics ===
+  window.renderAnalyticsPage = function(){
+    var orders = state.orders || [];
+    var totalRevenue = orders.reduce(function(a, o){ return a + (o.total||0); }, 0);
+    var avg = orders.length ? Math.round(totalRevenue/orders.length) : 0;
+    var byDay = {};
+    var storeCount = {};
+    orders.forEach(function(o){
+      var d = new Date(o.createdAt || Date.now()).toLocaleDateString('en-GB', {weekday:'short'});
+      byDay[d] = (byDay[d]||0) + (o.total||0);
+      storeCount[o.storeName] = (storeCount[o.storeName]||0) + 1;
+    });
+    var days = Object.keys(byDay);
+    var maxDay = Math.max.apply(null, days.map(function(d){ return byDay[d]; }).concat([1]));
+    var bars = (days.length ? days : ['Leo']).map(function(d){
+      var val = byDay[d] || 0;
+      var h = Math.max(4, Math.round((val/maxDay)*80));
+      return '<div class="an-bar" style="height:' + h + 'px"><span>' + d + '</span></div>';
+    }).join('');
+    var topStores = Object.keys(storeCount).sort(function(a,b){ return storeCount[b]-storeCount[a]; }).slice(0,5);
+    return '<div class="dir"><div class="dir-bar"><a class="dir-back" href="#/account">←</a><h1>📊 Store Analytics</h1></div>' +
+      '<div class="an-card">' +
+        '<h3>Muhtasari wa Mauzo</h3>' +
+        '<div class="an-kpis">' +
+          '<div class="an-kpi"><b>' + orders.length + '</b><small>Oda</small></div>' +
+          '<div class="an-kpi"><b>TSh ' + fmt(totalRevenue) + '</b><small>Mauzo yote</small></div>' +
+          '<div class="an-kpi"><b>TSh ' + fmt(avg) + '</b><small>Wastani</small></div>' +
+        '</div>' +
+        '<div class="an-bars">' + bars + '</div>' +
+      '</div>' +
+      '<div class="an-card an-list">' +
+        '<h3>Maduka Yanayoongoza</h3>' +
+        (topStores.length ? topStores.map(function(n){ return '<div class="an-row"><span>' + escHtml(n) + '</span><b>' + storeCount[n] + ' oda</b></div>'; }).join('') : '<small style="color:var(--muted)">Hakuna oda bado.</small>') +
+      '</div>' +
+      '<div class="an-card">' +
+        '<h3>💡 Ushauri wa AI</h3>' +
+        '<p style="font-size:12px;color:var(--muted);margin:0">' + (orders.length ? 'Fanya live masaa ya jioni (19:00–21:00) — oda nyingi zinatokea wakati huo.' : 'Anza kwa kuweka Flash Offer ya dakika 30 ili kupata oda za kwanza.') + '</p>' +
+      '</div></div>';
+  };
+
+  // === 24. Training Academy ===
+  var LESSONS = [
+    { t:'1. Jinsi ya Kuanza Live', s:'Washa app, chagua duka, bonyeza 🎛️ Op na uanze Camera 1.', ic:'🎬' },
+    { t:'2. Pin to Order', s:'Gusa 📌 kwenye bidhaa ili mteja aione kwenye simu yake.', ic:'📌' },
+    { t:'3. Flash Offer (Timer)', s:'Weka ofa ya dakika 30 kupata oda za haraka.', ic:'⚡' },
+    { t:'4. Kamera za Wi-Fi', s:'#/admin → Cameras & Wi-Fi Devices → Pair Wi-Fi.', ic:'📷' },
+    { t:'5. QR ya Duka & App', s:'Chapisha QR kwa bango dukani au meza za hoteli.', ic:'📱' }
+  ];
+  window.renderAcademyPage = function(){
+    var done = JSON.parse(localStorage.getItem('angaza.academy')||'[]');
+    return '<div class="dir"><div class="dir-bar"><a class="dir-back" href="#/account">←</a><h1>🎓 ANGAZA Academy</h1></div>' +
+      '<div class="scard" style="margin:10px 14px"><div class="sinfo"><b>' + done.length + ' / ' + LESSONS.length + ' masomo yamekamilika</b><small>Masomo mafupi ya dakika 2 kwa mfanyabiashara/opereta</small></div></div>' +
+      LESSONS.map(function(l, i){
+        var isDone = done.indexOf(i) >= 0;
+        return '<div class="academy-card"><div class="num">' + l.ic + '</div><div style="flex:1"><b>' + l.t + (isDone?' ✅':'') + '</b><small>' + l.s + '</small></div><button class="chip ' + (isDone?'':'on') + '" onclick="window.completeLesson(' + i + ')">' + (isDone?'Done':'Mark') + '</button></div>';
+      }).join('') + '</div>';
+  };
+  window.completeLesson = function(i){
+    var done = JSON.parse(localStorage.getItem('angaza.academy')||'[]');
+    if (done.indexOf(i) < 0) done.push(i);
+    localStorage.setItem('angaza.academy', JSON.stringify(done));
+    toast('🎓 Somo limekamilika!');
+    render(true);
+  };
+
+})();
+
 function render(keepScroll){
   const r = parseRoute();
   const app = document.getElementById('app');
@@ -3016,6 +3286,8 @@ function render(keepScroll){
   }
 
   if(r.name === 'order'){ app.innerHTML = renderOrderDetail(r.id); }
+  else if(r.name === 'analytics'){ app.innerHTML = window.renderAnalyticsPage(); }
+  else if(r.name === 'academy'){ app.innerHTML = window.renderAcademyPage(); }
   else if(r.name === 'orders'){ app.innerHTML = renderOrders(); }
   else if(r.name === 'picker'){ app.innerHTML = renderPickerV2(); }
   else if(r.name === 'admin'){ app.innerHTML = renderAdminV2(); }
