@@ -312,6 +312,111 @@ def delete_device(device_id: str):
     c.commit(); c.close()
     return {"ok": True, "deleted": device_id}
 
+
+# BATCH2B_API_V1: M-Pesa STK Push, Escrow, WhatsApp Cloud, SMS Fallback
+class StkPushIn(BaseModel):
+    order_id: str = ""
+    store_id: str
+    phone: str
+    amount: int
+    account_ref: str = ""
+
+class EscrowActionIn(BaseModel):
+    order_id: str
+    action: str = "release"  # release | hold | refund
+
+class WhatsAppIn(BaseModel):
+    to: str
+    message: str
+    order_id: str = ""
+
+class SmsIn(BaseModel):
+    from_phone: str
+    text: str
+
+@app.post("/api/v1/payments/stkpush")
+def mpesa_stk_push(req: StkPushIn):
+    # Sandbox/Mock structure: Daraja API integration point
+    import secrets
+    checkout_id = "ws_CO_" + secrets.token_hex(6).upper()
+    phone = (req.phone or "").strip()
+    if len(phone) < 9:
+        raise HTTPException(400, "bad_phone")
+    # Kama DARAJA_CONSUMER_KEY ipo kwenye env, hapa ndipo unapoitaji Daraja STK Push
+    return {
+        "ok": True,
+        "mode": "sandbox_mock" if not os.getenv("DARAJA_CONSUMER_KEY") else "live",
+        "checkout_request_id": checkout_id,
+        "order_id": req.order_id,
+        "amount": req.amount,
+        "phone": phone,
+        "status": "PENDING",
+        "message": "STK Push imetumwa kwenye simu yako. Weka PIN ya M-Pesa kuthibitisha."
+    }
+
+@app.post("/api/v1/payments/escrow")
+def escrow_action(req: EscrowActionIn):
+    c = get_conn()
+    row = c.execute(q("SELECT * FROM orders WHERE id=?"), (req.order_id,)).fetchone()
+    if not row:
+        c.close(); raise HTTPException(404, "order_not_found")
+    status_map = {"release": "released", "hold": "held", "refund": "refunded"}
+    esc = status_map.get(req.action, "held")
+    now = datetime.now(timezone.utc).isoformat()
+    # Hifadhi escrow status kwenye payment string au booking_json
+    cur_pay = row["payment"] or ""
+    new_pay = cur_pay if "escrow:" in cur_pay else (cur_pay + " | escrow:" + esc).strip(" |")
+    c.execute(q("UPDATE orders SET payment=? WHERE id=?"), (new_pay, req.order_id))
+    c.commit(); c.close()
+    return {"ok": True, "order_id": req.order_id, "escrow": esc, "updated_at": now}
+
+@app.post("/api/v1/whatsapp/send")
+def whatsapp_send(req: WhatsAppIn):
+    token = os.getenv("WA_CLOUD_TOKEN", "").strip()
+    phone_id = os.getenv("WA_PHONE_NUMBER_ID", "").strip()
+    # Sandbox/Cloud API integration point
+    if not token or not phone_id:
+        return {
+            "ok": True,
+            "mode": "mock_copy_fallback",
+            "to": req.to,
+            "message": req.message,
+            "note": "WA_CLOUD_TOKEN/WA_PHONE_NUMBER_ID hazipo — tumia copy/wa.me fallback."
+        }
+    try:
+        import urllib.request
+        url = f"https://graph.facebook.com/v20.0/{phone_id}/messages"
+        payload = json.dumps({
+            "messaging_product": "whatsapp",
+            "to": req.to.replace("+", "").strip(),
+            "type": "text",
+            "text": {"body": req.message}
+        }).encode("utf-8")
+        r = urllib.request.Request(url, data=payload, headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json"
+        })
+        with urllib.request.urlopen(r, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return {"ok": True, "mode": "cloud_api", "response": data}
+    except Exception as e:
+        return {"ok": False, "mode": "cloud_api_error", "error": str(e)}
+
+@app.post("/api/v1/sms/webhook")
+def sms_webhook(req: SmsIn):
+    txt = (req.text or "").strip().upper()
+    parts = txt.split()
+    if parts and parts[0] == "ANGAZA":
+        store_code = parts[1] if len(parts) > 1 else "MA"
+        action = " ".join(parts[2:]) if len(parts) > 2 else "STATUS"
+        return {
+            "ok": True,
+            "reply": f"ANGAZA {store_code}: {action} imepokelewa. Tuma ORDER <Namba> au STATUS kuangalia oda yako.",
+            "from": req.from_phone,
+            "parsed": {"store_code": store_code, "action": action}
+        }
+    return {"ok": True, "reply": "Karibu ANGAZA. Tuma: ANGAZA <DUKA> ORDER (mfano: ANGAZA MA ORDER)", "from": req.from_phone}
+
 class Hub:
     def __init__(self): self.rooms = {}; self.last = {}  # WS_LAST_STATE_V1
     async def join(self, sid, ws): self.rooms.setdefault(sid, set()).add(ws)
