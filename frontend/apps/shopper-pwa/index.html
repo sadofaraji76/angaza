@@ -302,6 +302,28 @@ img{max-width:100%;display:block}
 .voice-fab.off{display:none}
 @keyframes vpulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(230,57,70,.6)}50%{transform:scale(1.08);box-shadow:0 0 0 10px rgba(230,57,70,0)}}
 
+
+/* BATCH1A_V1 */
+body.data-saver img{filter:blur(6px);opacity:.35;transition:filter .2s}
+body.data-saver .hero-visual img,body.data-saver .phone-frame img{filter:blur(8px)}
+.b1a-modal{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:210;display:flex;align-items:center;justify-content:center;padding:16px}
+.b1a-card{background:#fff;border-radius:18px;max-width:340px;width:100%;padding:16px;text-align:center}
+.b1a-card video{width:100%;border-radius:12px;background:#000;margin-bottom:10px}
+.b1a-card h3{margin:0 0 8px;color:var(--green);font-size:16px}
+.b1a-card p{margin:0 0 10px;font-size:12px;color:var(--muted)}
+.b1a-btn{width:100%;min-height:44px;border-radius:12px;background:var(--green);color:#fff;font-weight:900;font-size:13px;margin-top:6px}
+.b1a-btn.alt{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+.b1a-scan-btn{width:44px;height:44px;border-radius:12px;background:var(--gold);color:#12261C;font-size:20px;display:grid;place-items:center;flex:none}
+.b1a-tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:900;background:var(--gold-soft);color:#7A5800;margin:2px 3px 0 0}
+.b1a-tag.bronze{background:#F4D3B8;color:#8A4B12}
+.b1a-tag.silver{background:#E5E7EB;color:#374151}
+.b1a-tag.gold{background:var(--gold);color:#12261C}
+.b1a-points{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.b1a-points:last-child{border-bottom:0}
+.b1a-points b{color:var(--green);font-size:16px}
+.ref-box{background:var(--green-soft);border:1.5px dashed var(--green);border-radius:12px;padding:10px;margin-top:8px;text-align:center}
+.ref-box code{font-size:14px;font-weight:900;color:var(--green-dark);letter-spacing:1px}
+
 </style>
 
 <script>
@@ -913,6 +935,10 @@ PRODUCTS_STRIP.forEach((p, i) => {
 });
 
 let state = {
+  dataSaver: localStorage.getItem('angaza.dataSaver')==='1',
+  refCode: localStorage.getItem('angaza.ref') || '',
+  agentCode: localStorage.getItem('angaza.agent_code') || '',
+  points: parseInt(localStorage.getItem('angaza.points')||'0',10),
   devices: JSON.parse(localStorage.getItem("angaza.devices")||"{}"),
   liveBanner:'',flashOffer:'',flashEnd:0,
   lang: localStorage.getItem('angaza.lang') || 'sw',
@@ -1081,6 +1107,13 @@ window.placeOrder = function(storeId){
   const st = getStore(storeId);
   const c = cartFor(storeId);
   if(!c.qty){ toast(t().emptyCart); return; }
+  if(!navigator.onLine && typeof window.queueOfflineOrder === 'function'){
+    var ordOff = 'ORD-OFF-' + Math.floor(1000+Math.random()*9000);
+    window.queueOfflineOrder(storeId, {id:ordOff, items: [], total: c.total, payment: state.paymentMethod, phone: localStorage.getItem('angaza.phone')||''});
+    Object.keys(state.cart).forEach(k=>{ if(k.startsWith(storeId+'|')) delete state.cart[k]; });
+    saveCart();
+    return;
+  }
   const ord = 'ORD-' + (1000 + Math.floor(Math.random()*9000));
   toast(`✓ ${t().orderOk} ${ord} · ${c.qty} ${state.lang==='sw'?'bidhaa':state.lang==='zh'?'件商品':'items'} · TSh ${fmt(c.total)}`);
   Object.keys(state.cart).forEach(k => { if(k.startsWith(storeId + '|')) delete state.cart[k]; });
@@ -1899,7 +1932,8 @@ window.placeOrder = function(storeId){
   }).catch(()=>{});
   Object.keys(state.cart).forEach(k=>{ if(k.startsWith(storeId+'|')) delete state.cart[k]; });
   saveCart();
-  toast('✓ ' + t().orderOk + ' ' + ord + ' · TSh ' + fmt(c.total));
+  if (typeof window.addLoyaltyPoints === 'function') { try { var pts = window.addLoyaltyPoints(c.total); if (pts>0) setTimeout(function(){ toast('🏆 +' + pts + ' points!'); }, 2500); } catch(e){} }
+toast('✓ ' + t().orderOk + ' ' + ord + ' · TSh ' + fmt(c.total));
   location.hash = '#/orders';
   render();
 };
@@ -2051,6 +2085,7 @@ function renderAccount(){
       </div>
       <small style="color:var(--muted);display:block;margin-top:4px">Inatumika kwenye oda zako tu (local).</small>
     </div>
+    ${window.renderLoyaltyCard()}
     <div class="scard" style="display:block">
       <b>API Base (FastAPI)</b>
       <input value="${api}" onchange="window.saveApiBase(this.value)"
@@ -2066,6 +2101,30 @@ function renderAccount(){
         <a class="chip" href="#/operator">🎛️ Operator</a>
       </div>
     </div>
+    
+    <div class="scard" style="display:block">
+      <h3 style="margin:0 0 8px;color:var(--green);font-size:15px">💾 Data Saver & Offline</h3>
+      <div class="b1a-points">
+        <span>Data Saver Mode</span>
+        <button class="chip ${state.dataSaver?'on':''}" onclick="window.toggleDataSaver()">${state.dataSaver?'ON ✓':'OFF'}</button>
+      </div>
+      <div class="b1a-points">
+        <span>Oda za offline (queue)</span>
+        <button class="chip" onclick="window.syncOfflineOrders()">🔄 Sync (${window.getOfflineQueueCount()})</button>
+      </div>
+      <small style="color:var(--muted);display:block;margin-top:6px">Data Saver inapunguza picha kwa bundle ndogo. Oda offline zitasync mtandao ukirudi.</small>
+    </div>
+    <div class="scard" style="display:block">
+      <h3 style="margin:0 0 8px;color:var(--green);font-size:15px">👥 Referral & Agent</h3>
+      <p style="margin:0 0 8px;font-size:12px;color:var(--muted)">Shiriki link yako — kila mteja anayeagiza kupitia link yako, unapata commission.</p>
+      <div class="ref-box"><code>${window.getAgentCode()}</code></div>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+        <button class="chip on" onclick="window.copyRefLink()">📋 Copy Ref Link</button>
+        <button class="chip" onclick="window.generateAgentCode();render(true)">🔄 New Code</button>
+      </div>
+      ${state.refCode ? '<small style="color:var(--green);display:block;margin-top:6px">✓ Ulialikwa na: <b>' + state.refCode + '</b></small>' : ''}
+    </div>
+
     <div class="scard" style="display:block">
       <b>PDPA / Data</b>
       <button class="chip" style="margin-top:8px;color:var(--coral)" onclick="window.clearAllData()">🗑️ Clear local data</button>
@@ -2774,6 +2833,175 @@ window.updateStoreMeta = function(st){
       updateFabVisibility();
     }
   }, 500);
+})();
+
+
+/* BATCH1A_V1 — Image Search, Data Saver, Offline, Referral, Loyalty */
+(function b1a(){
+
+  // --- Feature 11: Referral capture from URL (?ref=CODE) ---
+  try {
+    var urlRef = new URLSearchParams(location.search).get('ref');
+    if (urlRef) {
+      state.refCode = urlRef;
+      localStorage.setItem('angaza.ref', urlRef);
+    }
+  } catch(e){}
+
+  window.getAgentCode = function(){
+    if (!state.agentCode) {
+      state.agentCode = 'ANG-' + Math.random().toString(36).slice(2,7).toUpperCase();
+      localStorage.setItem('angaza.agent_code', state.agentCode);
+    }
+    return state.agentCode;
+  };
+  window.generateAgentCode = function(){
+    state.agentCode = '';
+    return window.getAgentCode();
+  };
+  window.copyRefLink = function(){
+    var code = window.getAgentCode();
+    var url = location.origin + location.pathname + '?ref=' + code;
+    if (navigator.clipboard) navigator.clipboard.writeText(url).catch(function(){});
+    toast('🔗 Ref link imecopy: ' + code);
+  };
+
+  // --- Feature 12: Loyalty & Gamification ---
+  function badges(){
+    var p = state.points || 0;
+    var out = [];
+    if (p >= 100) out.push({n:'🥉 Bronze', cls:'bronze'});
+    if (p >= 500) out.push({n:'🥈 Silver', cls:'silver'});
+    if (p >= 2000) out.push({n:'🥇 Gold', cls:'gold'});
+    if (p >= 5000) out.push({n:'💎 Diamond', cls:'gold'});
+    return out;
+  }
+  window.addLoyaltyPoints = function(amount){
+    var pts = Math.floor((amount||0)/1000);
+    if (pts > 0) {
+      state.points = (state.points||0) + pts;
+      localStorage.setItem('angaza.points', String(state.points));
+    }
+    return pts;
+  };
+  window.renderLoyaltyCard = function(){
+    var pts = state.points||0;
+    var b = badges();
+    var html = '<div class="scard" style="display:block">';
+    html += '<h3 style="margin:0 0 8px;color:var(--green);font-size:15px">🏆 Loyalty Points</h3>';
+    html += '<div class="b1a-points"><span>Points zako</span><b>' + pts + ' pts</b></div>';
+    html += '<div class="b1a-points"><span>Ngazi (tier)</span><span>' + (b.length ? b.map(function(x){return '<span class="b1a-tag '+x.cls+'">'+x.n+'</span>';}).join('') : '<span class="b1a-tag">Mwanzo</span>') + '</span></div>';
+    html += '<div class="b1a-points"><span>Badges zilizofikiwa</span><span>' + Math.min(4, b.length) + '/4</span></div>';
+    html += '<small style="color:var(--muted);display:block;margin-top:6px">1 point kwa kila TSh 1,000 unayotumia</small>';
+    html += '</div>';
+    return html;
+  };
+
+  // --- Feature 4: Data Saver toggle ---
+  window.toggleDataSaver = function(){
+    state.dataSaver = !state.dataSaver;
+    localStorage.setItem('angaza.dataSaver', state.dataSaver ? '1' : '');
+    document.body.classList.toggle('data-saver', state.dataSaver);
+    toast(state.dataSaver ? '💾 Data Saver ON' : '💾 Data Saver OFF');
+    render(true);
+  };
+
+  // Apply data saver on load
+  try {
+    if (state.dataSaver) document.body.classList.add('data-saver');
+  } catch(e){}
+
+  // --- Feature 4: Offline Orders Queue ---
+  window.queueOfflineOrder = function(storeId, order){
+    var q = JSON.parse(localStorage.getItem('angaza.offline_orders')||'[]');
+    q.push({storeId: storeId, order: order, ts: Date.now()});
+    localStorage.setItem('angaza.offline_orders', JSON.stringify(q));
+    toast('📴 Oda imehifadhiwa offline (itasync)');
+  };
+  window.getOfflineQueueCount = function(){
+    try { return JSON.parse(localStorage.getItem('angaza.offline_orders')||'[]').length; } catch(e){ return 0; }
+  };
+  window.syncOfflineOrders = async function(){
+    var q = JSON.parse(localStorage.getItem('angaza.offline_orders')||'[]');
+    if (!q.length) { toast('📴 Hakuna oda offline'); return; }
+    var base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'http://127.0.0.1:8000';
+    var ok = 0, fail = 0;
+    for (var i=0; i<q.length; i++) {
+      try {
+        var res = await fetch(base + '/api/v1/orders', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            store_id: q[i].storeId,
+            items: q[i].order.items,
+            total: q[i].order.total,
+            payment: q[i].order.payment,
+            phone: q[i].order.phone || ''
+          })
+        });
+        if (res.ok) ok++; else fail++;
+      } catch(e) { fail++; }
+    }
+    if (ok > 0) {
+      localStorage.setItem('angaza.offline_orders', JSON.stringify(q.slice(ok)));
+    }
+    toast('🔄 Sync: ' + ok + ' sent, ' + fail + ' failed');
+    render(true);
+  };
+  window.addEventListener('online', function(){
+    if (window.getOfflineQueueCount() > 0) {
+      toast('🌐 Mtandao umerudi — na-sync oda...');
+      setTimeout(window.syncOfflineOrders, 1500);
+    }
+  });
+
+  // --- Feature 2: Image / Barcode Search ---
+  window.openImageSearch = async function(){
+    var modal = document.createElement('div');
+    modal.className = 'b1a-modal';
+    modal.innerHTML = '<div class="b1a-card">' +
+      '<h3>📸 Piga Picha / Barcode</h3>' +
+      '<p>Elekeza kamera kwenye barcode ya bidhaa au picha</p>' +
+      '<video id="b1aVideo" autoplay playsinline></video>' +
+      '<button class="b1a-btn" id="b1aCapture">📸 Piga Picha</button>' +
+      '<button class="b1a-btn alt" onclick="window.closeB1AModal()">✕ Funga</button>' +
+      '</div>';
+    document.body.appendChild(modal);
+    window.closeB1AModal = function(){ modal.remove(); try { if (window.__b1aStream) window.__b1aStream.getTracks().forEach(function(t){t.stop();}); } catch(e){} };
+
+    try {
+      var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      window.__b1aStream = stream;
+      var video = document.getElementById('b1aVideo');
+      video.srcObject = stream;
+      document.getElementById('b1aCapture').onclick = async function(){
+        try {
+          if ('BarcodeDetector' in window) {
+            var det = new BarcodeDetector({ formats: ['ean_13','ean_8','qr_code','upc_a','upc_e'] });
+            var codes = await det.detect(video);
+            if (codes && codes.length) {
+              var code = codes[0].rawValue;
+              toast('🔖 Barcode: ' + code);
+              if (typeof state !== 'undefined') state.q = code;
+              window.closeB1AModal();
+              location.hash = '#/directory?m=tz';
+              return;
+            }
+          }
+          var promptVal = prompt('Barcode haipatikani. Andika jina la bidhaa:');
+          if (promptVal) {
+            if (typeof state !== 'undefined') state.q = promptVal.trim();
+            window.closeB1AModal();
+            location.hash = '#/directory?m=tz';
+          }
+        } catch(e){ toast('📸 Hitilafu: ' + e.message); }
+      };
+    } catch(e){
+      toast('📸 Camera: ' + (e.message||'imekataa'));
+      modal.remove();
+    }
+  };
+
 })();
 
 function render(keepScroll){
