@@ -2,7 +2,11 @@ const CACHE = 'angaza-pwa-v2';
 const CORE = ['/angaza/', '/angaza/index.html', '/angaza/manifest.webmanifest', '/angaza/icons/icon-192.png', '/angaza/icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE).then(c => {
+      return Promise.all(CORE.map(url => c.add(url).catch(() => null)));
+    }).then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -13,12 +17,15 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
+  if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(req).then(res => {
+    fetch(e.request).then(res => {
       const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+      return res;
+    }).catch(() => caches.match(e.request).then(hit => hit || caches.match('/angaza/index.html')))
+  );
+});
       return res;
     }).catch(() => caches.match(req).then(hit => hit || caches.match('/angaza/index.html')))
   );
