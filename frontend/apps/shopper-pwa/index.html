@@ -3803,5 +3803,140 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<!-- ANGAZA Phase A/B — Live Intelligence -->
+<style>
+#angazaPhaseB{padding:18px 16px;background:#fff;border-top:3px solid #F5B700;margin-top:20px}
+#angazaPhaseB h3{margin:0 0 10px;font-size:17px;color:#066B3A}
+#angazaPhaseB .pb-card{background:#F7FBF8;border:1px solid #E5E9E4;border-radius:14px;padding:12px;margin-bottom:12px}
+#angazaPhaseB .pb-row{display:flex;gap:8px;margin-top:8px}
+#angazaPhaseB input{flex:1;border:1px solid #C9D6CE;border-radius:10px;padding:9px;font-size:14px}
+#angazaPhaseB button{background:#066B3A;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:14px}
+#angazaPhaseB .pb-badge{display:inline-block;background:#066B3A;color:#fff;border-radius:10px;padding:3px 10px;font-size:12px;font-weight:700}
+#angazaPhaseB .pb-out{margin-top:8px;background:#E6F6EE;padding:8px;border-radius:8px;font-size:13px}
+#angazaPhaseB .pb-lite{display:flex;align-items:center;gap:8px;font-weight:700;color:#066B3A}
+</style>
+
+<div id="angazaPhaseB">
+  <h3>🤖 Angaza Live Intelligence</h3>
+
+  <div class="pb-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong id="pbSellerName">Duka la Demo</strong>
+      <span class="pb-badge" id="pbTrustBadge">Trust: --</span>
+    </div>
+    <div id="pbTrustBreakdown" style="font-size:12px;color:#5C6F64;margin-top:4px">Inapakia...</div>
+  </div>
+
+  <div class="pb-card">
+    <strong>🤖 AI Co-Host</strong>
+    <div class="pb-row">
+      <input id="pbAskInput" placeholder="Bei ni ngapi? Ipo stock?" />
+      <button onclick="pbAsk()">Uliza</button>
+    </div>
+    <div id="pbAskOut" class="pb-out" style="display:none"></div>
+  </div>
+
+  <div class="pb-card">
+    <strong>🌐 Tafsiri (Kiswahili ↔ English)</strong>
+    <div class="pb-row">
+      <input id="pbTransInput" placeholder="Andika ujumbe..." />
+      <button onclick="pbTranslate()">Tafsiri</button>
+    </div>
+    <div id="pbTransOut" class="pb-out" style="display:none"></div>
+  </div>
+
+  <div class="pb-card">
+    <label class="pb-lite">
+      <input type="checkbox" id="pbLiteToggle" onchange="pbToggleLite()" />
+      Angaza Lite Mode (DataSaver)
+    </label>
+  </div>
+</div>
+
+<script>
+(function(){
+  const API = 'https://angaza-phase-a-api.onrender.com';
+  const SELLER_ID = 'seller-demo-001';
+  const PRODUCT_ID = 'product-demo-001';
+  let productCache = null;
+
+  async function pbLoadTrust(){
+    try {
+      const r = await fetch(`${API}/api/trust/${SELLER_ID}`);
+      if (!r.ok) throw new Error('trust ' + r.status);
+      const d = await r.json();
+      document.getElementById('pbSellerName').textContent = d.name || 'Seller';
+      document.getElementById('pbTrustBadge').textContent = `Trust: ${d.trust_score}/100`;
+      document.getElementById('pbTrustBreakdown').textContent =
+        `Base ${d.breakdown.base} + LiveProof ${d.breakdown.liveproof_bonus} + Verified ${d.breakdown.verified_bonus} + Products ${d.breakdown.products_bonus}`;
+    } catch(e) {
+      document.getElementById('pbTrustBreakdown').textContent = 'AI/Backend inapakia...';
+    }
+  }
+
+  async function pbLoadProduct(){
+    try {
+      const r = await fetch(`${API}/api/inventory/${PRODUCT_ID}`);
+      if (r.ok) productCache = await r.json();
+    } catch(e) {}
+  }
+
+  window.pbAsk = async function(){
+    const q = document.getElementById('pbAskInput').value.trim();
+    if (!q) return;
+    const out = document.getElementById('pbAskOut');
+    out.style.display = 'block';
+    out.textContent = 'Inafikiri...';
+    try {
+      const r = await fetch(`${API}/api/ai/co-host`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          question: q,
+          product_name: productCache?.name,
+          price: productCache?.price,
+          stock_status: productCache?.stock_status,
+          language: 'sw'
+        })
+      });
+      const d = await r.json();
+      out.innerHTML = `<strong>AI:</strong> ${d.answer}<div style="font-size:11px;color:#666">Chanzo: ${d.source}</div>`;
+    } catch(e) {
+      out.textContent = 'Kosa: ' + e.message;
+    }
+  };
+
+  window.pbTranslate = async function(){
+    const t = document.getElementById('pbTransInput').value.trim();
+    if (!t) return;
+    const out = document.getElementById('pbTransOut');
+    out.style.display = 'block';
+    out.textContent = 'Inatafsiri...';
+    try {
+      const r = await fetch(`${API}/api/ai/translate`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ text: t, from: 'sw', to: 'en' })
+      });
+      const d = await r.json();
+      out.innerHTML = `<strong>EN:</strong> ${d.translated}`;
+    } catch(e) {
+      out.textContent = 'Kosa: ' + e.message;
+    }
+  };
+
+  window.pbToggleLite = function(){
+    const on = document.getElementById('pbLiteToggle').checked;
+    document.body.dataset.lite = on ? 'on' : 'off';
+    const vids = document.querySelectorAll('video');
+    vids.forEach(v => { v.style.display = on ? 'none' : ''; });
+  };
+
+  pbLoadTrust();
+  pbLoadProduct();
+})();
+</script>
+<!-- /ANGAZA Phase A/B -->
+
 </body>
 </html>
