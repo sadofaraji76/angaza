@@ -1,31 +1,40 @@
-<!-- ANGAZA Phase A/B/C + WebRTC Live (Premium UI) -->
+<!-- ANGAZA Cyber Live Frame -->
 <section id="angazaLiveSection">
-  <h2>🔴 ANGAZA Live (WebRTC)</h2>
-
-  <div class="az-card host">
-    <h3>🎥 Muuzaji — Anza Live (Host)</h3>
-    <div class="az-live-badge">LIVE</div>
-    <video id="hostVideo" class="az-video" autoplay muted playsinline></video>
-    <button id="btnStartLive" class="az-btn live">🔴 Anza Live</button>
-    <button id="btnStopLive" class="az-btn stop" style="display:none">⏹ Maliza Live</button>
-    <span id="viewerCount" class="az-viewer-count" style="display:none">👥 Watazamaji: 0</span>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <h2>🎥 ANGAZA Live (WebRTC)</h2>
+    <span class="az-live-badge">LIVE</span>
   </div>
 
+  <!-- HOST CARD -->
+  <div class="az-card host">
+    <h3>📹 Muuzaji — Anza Live (Host)</h3>
+    <video id="hostVideo" class="az-video" autoplay muted playsinline></video>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button id="btnStartLive" class="az-btn live">🔴 Anza Live</button>
+      <button id="btnStopLive" class="az-btn stop" style="display:none">⏹ Maliza Live</button>
+      <span id="viewerCount" class="az-viewer-count" style="display:none">👥 Watazamaji: 0</span>
+    </div>
+  </div>
+
+  <!-- VIEWER CARD -->
   <div class="az-card viewer">
     <h3>📺 Mteja — Tazama Live</h3>
     <video id="viewerVideo" class="az-video" autoplay playsinline controls></video>
-    <button id="btnJoinLive" class="az-btn viewer">📺 Jiunge na Live</button>
-    <span id="viewerStatus" class="az-viewer-count" style="display:none">🔴 Live inaendelea...</span>
+    <div style="display:flex;gap:10px;align-items:center">
+      <button id="btnJoinLive" class="az-btn viewer">📺 Jiunge na Live</button>
+      <span id="viewerStatus" class="az-viewer-count" style="display:none">🔴 Live inaendelea...</span>
+    </div>
   </div>
 
+  <!-- CROSS-BORDER CARD -->
   <div class="az-card crossborder">
     <h3>🚢 Cross-Border Bridge (China → Tanzania)</h3>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <input id="cbCny" value="100" placeholder="Bei CNY" />
       <input id="cbWeight" value="2" placeholder="Uzito kg" />
       <button id="btnCbQuote" class="az-btn cb">Kokotoa Makadirio</button>
     </div>
-    <div id="cbResult" style="margin-top:10px;display:none"></div>
+    <div id="cbResult" style="display:none"></div>
   </div>
 </section>
 
@@ -35,22 +44,16 @@
   const API = 'https://angaza-phase-a-api.onrender.com';
   const LIVE_ID = 'demo-live-001';
   const socket = io(API, { transports: ['websocket', 'polling'] });
-  const ICE_CONFIG = {
-    iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' }
-    ]
-  };
+  const ICE_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
   // HOST
-  let hostStream = null;
-  let hostPeers = new Map();
+  let hostStream = null, hostPeers = new Map();
   const hostVideo = document.getElementById('hostVideo');
   const btnStart = document.getElementById('btnStartLive');
   const btnStop = document.getElementById('btnStopLive');
   const viewerCount = document.getElementById('viewerCount');
 
-  btnStart && btnStart.addEventListener('click', async () => {
+  btnStart.addEventListener('click', async () => {
     try {
       hostStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: true });
       hostVideo.srcObject = hostStream;
@@ -59,36 +62,24 @@
       btnStart.style.display = 'none';
       btnStop.style.display = 'inline-block';
       viewerCount.style.display = 'inline-block';
-      viewerCount.textContent = '👥 Watazamaji: 0';
-    } catch(e) {
-      alert('Kamera haipatikani: ' + e.message);
-    }
+    } catch(e) { alert('Kamera haipatikani: ' + e.message); }
   });
 
-  btnStop && btnStop.addEventListener('click', () => {
+  btnStop.addEventListener('click', () => {
     if (hostStream) hostStream.getTracks().forEach(t => t.stop());
-    hostStream = null;
-    hostPeers.forEach(pc => pc.close());
-    hostPeers.clear();
+    hostStream = null; hostPeers.forEach(pc => pc.close()); hostPeers.clear();
     socket.emit('live:end', { liveId: LIVE_ID });
     btnStart.style.display = 'inline-block';
     btnStop.style.display = 'none';
     viewerCount.style.display = 'none';
   });
 
-  function createHostPeer(viewerId) {
-    const pc = new RTCPeerConnection(ICE_CONFIG);
-    if (hostStream) hostStream.getTracks().forEach(track => pc.addTrack(track, hostStream));
-    pc.onicecandidate = (e) => {
-      if (e.candidate) socket.emit('webrtc:ice', { candidate: e.candidate, to: viewerId });
-    };
-    hostPeers.set(viewerId, pc);
-    return pc;
-  }
-
   socket.on('viewer:joined', async ({ viewerId }) => {
     if (!hostStream) return;
-    const pc = createHostPeer(viewerId);
+    const pc = new RTCPeerConnection(ICE_CONFIG);
+    hostStream.getTracks().forEach(track => pc.addTrack(track, hostStream));
+    pc.onicecandidate = e => { if (e.candidate) socket.emit('webrtc:ice', { candidate: e.candidate, to: viewerId }); };
+    hostPeers.set(viewerId, pc);
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
     socket.emit('webrtc:offer', { liveId: LIVE_ID, offer, to: viewerId });
@@ -101,7 +92,7 @@
 
   socket.on('webrtc:ice', async ({ candidate, from }) => {
     const pc = hostPeers.get(from);
-    if (pc) { try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch(e){} }
+    if (pc) try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch(e){}
   });
 
   socket.on('live:viewerCount', ({ count }) => {
@@ -114,28 +105,19 @@
   const btnJoin = document.getElementById('btnJoinLive');
   const viewerStatus = document.getElementById('viewerStatus');
 
-  btnJoin && btnJoin.addEventListener('click', () => {
-    socket.emit('live:join', { liveId: LIVE_ID });
-  });
+  btnJoin.addEventListener('click', () => socket.emit('live:join', { liveId: LIVE_ID }));
 
-  socket.on('live:started', () => {
-    if (viewerStatus) viewerStatus.style.display = 'inline-block';
-  });
-
+  socket.on('live:started', () => { viewerStatus.style.display = 'inline-block'; });
   socket.on('live:ended', () => {
-    if (viewerStatus) viewerStatus.style.display = 'none';
+    viewerStatus.style.display = 'none';
     if (viewerPc) { viewerPc.close(); viewerPc = null; }
     if (viewerVideo) viewerVideo.srcObject = null;
   });
 
   socket.on('webrtc:offer', async ({ offer, from }) => {
     viewerPc = new RTCPeerConnection(ICE_CONFIG);
-    viewerPc.ontrack = (e) => {
-      if (viewerVideo) viewerVideo.srcObject = e.streams[0];
-    };
-    viewerPc.onicecandidate = (e) => {
-      if (e.candidate) socket.emit('webrtc:ice', { candidate: e.candidate, to: from });
-    };
+    viewerPc.ontrack = e => { if (viewerVideo) viewerVideo.srcObject = e.streams[0]; };
+    viewerPc.onicecandidate = e => { if (e.candidate) socket.emit('webrtc:ice', { candidate: e.candidate, to: from }); };
     await viewerPc.setRemoteDescription(new RTCSessionDescription(offer));
     const answer = await viewerPc.createAnswer();
     await viewerPc.setLocalDescription(answer);
@@ -143,13 +125,13 @@
   });
 
   socket.on('webrtc:ice', async ({ candidate }) => {
-    if (viewerPc) { try { await viewerPc.addIceCandidate(new RTCIceCandidate(candidate)); } catch(e){} }
+    if (viewerPc) try { await viewerPc.addIceCandidate(new RTCIceCandidate(candidate)); } catch(e){}
   });
 
   // CROSS-BORDER
   const btnQuote = document.getElementById('btnCbQuote');
   const cbResult = document.getElementById('cbResult');
-  btnQuote && btnQuote.addEventListener('click', async () => {
+  btnQuote.addEventListener('click', async () => {
     const cny = Number(document.getElementById('cbCny').value);
     const weight = Number(document.getElementById('cbWeight').value);
     cbResult.style.display = 'block';
@@ -166,12 +148,8 @@
         <div>Bei TZS: <strong>TSh ${Number(d.price_tzs).toLocaleString()}</strong></div>
         <div>Usafirishaji: <strong>TSh ${Number(d.shipping_estimate_tzs).toLocaleString()}</strong></div>
         <div>Jumla: <strong>TSh ${Number(d.total_estimate_tzs).toLocaleString()}</strong></div>
-        <div style="font-size:11px;color:#666">${d.assumptions}</div>
       `;
-    } catch(e) {
-      cbResult.textContent = 'Kosa: ' + e.message;
-    }
+    } catch(e) { cbResult.textContent = 'Kosa: ' + e.message; }
   });
 })();
 </script>
-<!-- /ANGAZA Phase A/B/C + WebRTC Live (Premium UI) -->
