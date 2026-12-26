@@ -3914,13 +3914,13 @@ if ('serviceWorker' in navigator) {
     out.style.display = 'block';
     out.textContent = 'Inatafsiri...';
     try {
-      const r = await fetch(`${API}/api/ai/translate`, {
+      const r = await fetch('https://angaza-phase-a-api.onrender.com/api/ai/translate', {
         method: 'POST',
         headers: {'Content-Type':'application/json'},
         body: JSON.stringify({ text: t, from: 'sw', to: 'en' })
       });
       const d = await r.json();
-      out.innerHTML = `<strong>EN:</strong> ${d.translated}`;
+      out.innerHTML = '<strong>EN:</strong> ' + d.translated + '<div style="font-size:11px;color:#666">Chanzo: ' + d.source + '</div>';
     } catch(e) {
       out.textContent = 'Kosa: ' + e.message;
     }
