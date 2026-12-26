@@ -3938,5 +3938,181 @@ if ('serviceWorker' in navigator) {
 </script>
 <!-- /ANGAZA Phase A/B -->
 
+<!-- ANGAZA Phase A/B/C + WebRTC Live -->
+<section id="angazaLiveSection" style="padding:16px;background:#fff;border-top:3px solid #066B3A;margin-top:16px">
+  <h2 style="color:#066B3A;font-size:18px;margin:0 0 12px">🔴 ANGAZA Live (WebRTC)</h2>
+  <div style="border:2px solid #1a7f37;border-radius:12px;padding:12px;background:#f0fdf4;margin-bottom:12px">
+    <h3 style="margin:0 0 8px">🎥 Muuzaji — Anza Live (Host)</h3>
+    <video id="hostVideo" autoplay muted playsinline style="width:100%;max-height:240px;background:#000;border-radius:8px;margin-bottom:8px"></video>
+    <button id="btnStartLive" style="padding:10px 18px;background:#dc2626;color:#fff;border:0;border-radius:8px;font-weight:700">🔴 Anza Live</button>
+    <button id="btnStopLive" style="display:none;padding:10px 18px;background:#555;color:#fff;border:0;border-radius:8px;font-weight:700">⏹ Maliza Live</button>
+    <span id="viewerCount" style="margin-left:10px;font-weight:700;display:none"></span>
+  </div>
+
+  <div style="border:2px solid #0057B8;border-radius:12px;padding:12px;background:#f4f8ff;margin-bottom:12px">
+    <h3 style="margin:0 0 8px">📺 Mteja — Tazama Live</h3>
+    <video id="viewerVideo" autoplay playsinline controls style="width:100%;max-height:240px;background:#000;border-radius:8px;margin-bottom:8px"></video>
+    <button id="btnJoinLive" style="padding:10px 18px;background:#0057B8;color:#fff;border:0;border-radius:8px;font-weight:700">📺 Jiunge na Live</button>
+    <span id="viewerStatus" style="margin-left:10px;font-weight:700;color:#1a7f37;display:none">🔴 Live inaendelea...</span>
+  </div>
+
+  <div style="border:2px solid #0057B8;border-radius:12px;padding:12px;background:#f4f8ff">
+    <h3 style="margin:0 0 8px">🚢 Cross-Border Bridge (China → Tanzania)</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="cbCny" value="100" placeholder="Bei CNY" style="padding:8px;width:110px;border:1px solid #ccc;border-radius:8px" />
+      <input id="cbWeight" value="2" placeholder="Uzito kg" style="padding:8px;width:110px;border:1px solid #ccc;border-radius:8px" />
+      <button id="btnCbQuote" style="padding:8px 16px;background:#0057B8;color:#fff;border:0;border-radius:8px;font-weight:700">Kokotoa Makadirio</button>
+    </div>
+    <div id="cbResult" style="margin-top:10px;background:#e8f5e9;padding:10px;border-radius:8px;font-size:13px;display:none"></div>
+  </div>
+</section>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+(function(){
+  const API = 'https://angaza-phase-a-api.onrender.com';
+  const LIVE_ID = 'demo-live-001';
+  const socket = io(API, { transports: ['websocket', 'polling'] });
+  const ICE_CONFIG = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' }
+    ]
+  };
+
+  // HOST
+  let hostStream = null;
+  let hostPeers = new Map();
+  const hostVideo = document.getElementById('hostVideo');
+  const btnStart = document.getElementById('btnStartLive');
+  const btnStop = document.getElementById('btnStopLive');
+  const viewerCount = document.getElementById('viewerCount');
+
+  btnStart && btnStart.addEventListener('click', async () => {
+    try {
+      hostStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: true });
+      hostVideo.srcObject = hostStream;
+      await hostVideo.play();
+      socket.emit('live:start', { liveId: LIVE_ID });
+      btnStart.style.display = 'none';
+      btnStop.style.display = 'inline-block';
+      viewerCount.style.display = 'inline';
+      viewerCount.textContent = '👥 Watazamaji: 0';
+    } catch(e) {
+      alert('Kamera haipatikani: ' + e.message);
+    }
+  });
+
+  btnStop && btnStop.addEventListener('click', () => {
+    if (hostStream) hostStream.getTracks().forEach(t => t.stop());
+    hostStream = null;
+    hostPeers.forEach(pc => pc.close());
+    hostPeers.clear();
+    socket.emit('live:end', { liveId: LIVE_ID });
+    btnStart.style.display = 'inline-block';
+    btnStop.style.display = 'none';
+    viewerCount.style.display = 'none';
+  });
+
+  function createHostPeer(viewerId) {
+    const pc = new RTCPeerConnection(ICE_CONFIG);
+    if (hostStream) hostStream.getTracks().forEach(track => pc.addTrack(track, hostStream));
+    pc.onicecandidate = (e) => {
+      if (e.candidate) socket.emit('webrtc:ice', { candidate: e.candidate, to: viewerId });
+    };
+    hostPeers.set(viewerId, pc);
+    return pc;
+  }
+
+  socket.on('viewer:joined', async ({ viewerId }) => {
+    if (!hostStream) return;
+    const pc = createHostPeer(viewerId);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    socket.emit('webrtc:offer', { liveId: LIVE_ID, offer, to: viewerId });
+  });
+
+  socket.on('webrtc:answer', async ({ answer, from }) => {
+    const pc = hostPeers.get(from);
+    if (pc) await pc.setRemoteDescription(new RTCSessionDescription(answer));
+  });
+
+  socket.on('webrtc:ice', async ({ candidate, from }) => {
+    const pc = hostPeers.get(from);
+    if (pc) { try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch(e){} }
+  });
+
+  socket.on('live:viewerCount', ({ count }) => {
+    if (viewerCount) viewerCount.textContent = '👥 Watazamaji: ' + count;
+  });
+
+  // VIEWER
+  let viewerPc = null;
+  const viewerVideo = document.getElementById('viewerVideo');
+  const btnJoin = document.getElementById('btnJoinLive');
+  const viewerStatus = document.getElementById('viewerStatus');
+
+  btnJoin && btnJoin.addEventListener('click', () => {
+    socket.emit('live:join', { liveId: LIVE_ID });
+  });
+
+  socket.on('live:started', () => {
+    if (viewerStatus) viewerStatus.style.display = 'inline';
+  });
+
+  socket.on('live:ended', () => {
+    if (viewerStatus) viewerStatus.style.display = 'none';
+    if (viewerPc) { viewerPc.close(); viewerPc = null; }
+    if (viewerVideo) viewerVideo.srcObject = null;
+  });
+
+  socket.on('webrtc:offer', async ({ offer, from }) => {
+    viewerPc = new RTCPeerConnection(ICE_CONFIG);
+    viewerPc.ontrack = (e) => {
+      if (viewerVideo) viewerVideo.srcObject = e.streams[0];
+    };
+    viewerPc.onicecandidate = (e) => {
+      if (e.candidate) socket.emit('webrtc:ice', { candidate: e.candidate, to: from });
+    };
+    await viewerPc.setRemoteDescription(new RTCSessionDescription(offer));
+    const answer = await viewerPc.createAnswer();
+    await viewerPc.setLocalDescription(answer);
+    socket.emit('webrtc:answer', { answer, to: from });
+  });
+
+  socket.on('webrtc:ice', async ({ candidate }) => {
+    if (viewerPc) { try { await viewerPc.addIceCandidate(new RTCIceCandidate(candidate)); } catch(e){} }
+  });
+
+  // CROSS-BORDER
+  const btnQuote = document.getElementById('btnCbQuote');
+  const cbResult = document.getElementById('cbResult');
+  btnQuote && btnQuote.addEventListener('click', async () => {
+    const cny = Number(document.getElementById('cbCny').value);
+    const weight = Number(document.getElementById('cbWeight').value);
+    cbResult.style.display = 'block';
+    cbResult.textContent = 'Inakokotoa...';
+    try {
+      const r = await fetch(API + '/api/phase-c/cross-border/quote', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ product_id: 'product-demo-001', price_cny: cny, weight_kg: weight })
+      });
+      const d = await r.json();
+      cbResult.innerHTML = `
+        <div>Bei CNY: <strong>${d.price_cny}</strong></div>
+        <div>Bei TZS: <strong>TSh ${Number(d.price_tzs).toLocaleString()}</strong></div>
+        <div>Usafirishaji: <strong>TSh ${Number(d.shipping_estimate_tzs).toLocaleString()}</strong></div>
+        <div>Jumla: <strong>TSh ${Number(d.total_estimate_tzs).toLocaleString()}</strong></div>
+        <div style="font-size:11px;color:#666">${d.assumptions}</div>
+      `;
+    } catch(e) {
+      cbResult.textContent = 'Kosa: ' + e.message;
+    }
+  });
+})();
+</script>
+<!-- /ANGAZA Phase A/B/C + WebRTC Live -->
+
 </body>
 </html>
