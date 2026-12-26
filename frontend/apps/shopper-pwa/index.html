@@ -1635,7 +1635,7 @@ function renderStore(id) {
   </div>
 
   <div class="shelves">
-    <div class="sec-head" style="margin:0 0 8px">
+    <div class="sec-head" style="margin:0 0 8px;color:#fff">
       <h2>${x.shelves}</h2>
       <span>${st.shelves.length} ${x.shelves}</span>
     </div>
@@ -3943,23 +3943,23 @@ if ('serviceWorker' in navigator) {
 <!-- ANGAZA Phase A/B/C + WebRTC Live -->
 <section id="angazaLiveSection" style="padding:16px;background:#fff;border-top:3px solid #066B3A;margin-top:16px">
   <h2 style="color:#066B3A;font-size:18px;margin:0 0 12px">🔴 ANGAZA Live (WebRTC)</h2>
-  <div style="border:2px solid #1a7f37;border-radius:12px;padding:12px;background:#f0fdf4;margin-bottom:12px">
-    <h3 style="margin:0 0 8px">🎥 Muuzaji — Anza Live (Host)</h3>
+  <div style="border:2px solid #ff1e2d;border-radius:12px;padding:12px;background:#161923;color:#fff;margin-bottom:12px;box-shadow:0 0 18px rgba(255,30,45,.35)">
+    <h3 style="margin:0 0 8px;color:#fff">🎥 Muuzaji — Anza Live (Host)</h3>
     <video id="hostVideo" autoplay muted playsinline style="width:100%;max-height:240px;background:#000;border-radius:8px;margin-bottom:8px"></video>
     <button id="btnStartLive" style="padding:10px 18px;background:#dc2626;color:#fff;border:0;border-radius:8px;font-weight:700">🔴 Anza Live</button>
     <button id="btnStopLive" style="display:none;padding:10px 18px;background:#555;color:#fff;border:0;border-radius:8px;font-weight:700">⏹ Maliza Live</button>
     <span id="viewerCount" style="margin-left:10px;font-weight:700;display:none"></span>
   </div>
 
-  <div style="border:2px solid #0057B8;border-radius:12px;padding:12px;background:#f4f8ff;margin-bottom:12px">
-    <h3 style="margin:0 0 8px">📺 Mteja — Tazama Live</h3>
+  <div style="border:2px solid #0088ff;border-radius:12px;padding:12px;background:#0e121c;color:#fff;margin-bottom:12px;box-shadow:0 0 18px rgba(0,136,255,.35)">
+    <h3 style="margin:0 0 8px;color:#fff">📺 Mteja — Tazama Live</h3>
     <video id="viewerVideo" autoplay playsinline controls style="width:100%;max-height:240px;background:#000;border-radius:8px;margin-bottom:8px"></video>
     <button id="btnJoinLive" style="padding:10px 18px;background:#0057B8;color:#fff;border:0;border-radius:8px;font-weight:700">📺 Jiunge na Live</button>
     <span id="viewerStatus" style="margin-left:10px;font-weight:700;color:#1a7f37;display:none">🔴 Live inaendelea...</span>
   </div>
 
-  <div style="border:2px solid #0057B8;border-radius:12px;padding:12px;background:#f4f8ff">
-    <h3 style="margin:0 0 8px">🚢 Cross-Border Bridge (China → Tanzania)</h3>
+  <div style="border:2px solid #ff8800;border-radius:12px;padding:12px;background:#161923;color:#fff;box-shadow:0 0 18px rgba(255,136,0,.35)">
+    <h3 style="margin:0 0 8px;color:#fff">🚢 Cross-Border Bridge (China → Tanzania)</h3>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <input id="cbCny" value="100" placeholder="Bei CNY" style="padding:8px;width:110px;border:1px solid #ccc;border-radius:8px" />
       <input id="cbWeight" value="2" placeholder="Uzito kg" style="padding:8px;width:110px;border:1px solid #ccc;border-radius:8px" />
@@ -4134,6 +4134,12 @@ if ('serviceWorker' in navigator) {
 }
 .az-btn.live { background: linear-gradient(90deg,#ff1e2d,#ff8800) !important; color:#fff !important; }
 .az-btn.viewer { background: linear-gradient(90deg,#0055ff,#00ccff) !important; color:#fff !important; }
+</style>
+
+
+<style>
+#angazaLiveSection video { border:2px solid #ff8800 !important; box-shadow:0 0 18px rgba(255,136,0,.4) !important; }
+#angazaLiveSection button { font-weight:800; text-transform:uppercase; letter-spacing:.5px; }
 </style>
 
 </body>
