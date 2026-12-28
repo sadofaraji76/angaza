@@ -108,9 +108,9 @@ var TZ=[
  {id:'mama-asha',ini:'BH',bg:'#1F3A5F',name:'Bongo Hardware',cat:'Ujenzi',dist:'1.5 km',st:1,dl:'dk 40–55',shelf:'saa 2 zilizopita',ver:'Simu + Leseni',pay:'M-Pesa · Airtel'},
  {id:'mama-asha',ini:'BP',bg:'#8A3B5C',name:'Beauty Point',cat:'Urembo',dist:'1.8 km',st:0,dl:'Hufungua 8:00 asubuhi',shelf:'jana',ver:'Simu',pay:'Tigo · Taslimu'}];
 var CN=[
- {id:'yiwu',ini:'YB',bg:'#9C2A2A',name:'Yiwu Bright Home',cat:'Vifaa vya nyumbani',dist:'Yiwu, China',st:1,dl:'Angani siku 7–12 · Baharini 35–45',shelf:'saa 3 zilizopita',ver:'Kampuni + Leseni',pay:'Escrow ya ANGAZA'},
- {id:'yiwu',ini:'GS',bg:'#1F3A5F',name:'Guangzhou Sunrise Trading',cat:'Nguo na mitindo',dist:'Guangzhou, China',st:1,dl:'Angani siku 8–14',shelf:'saa 5 zilizopita',ver:'Kampuni + Leseni',pay:'Escrow ya ANGAZA'},
- {id:'yiwu',ini:'ST',bg:'#0B5C66',name:'Shenzhen TechPoint',cat:'Vifaa vya umeme',dist:'Shenzhen, China',st:0,dl:'Angani siku 7–10',shelf:'jana',ver:'Kampuni',pay:'Escrow ya ANGAZA'}];
+ {id:'yiwu',ini:'YB',bg:'#9C2A2A',name:'Yiwu Bright Home',cat:'Vifaa vya nyumbani',dist:'Yiwu, China',st:1,dl:'Angani siku 7–12 · Baharini 35–45',shelf:'saa 3 zilizopita',ver:'Kampuni + Leseni',pay:'Malipo kwa muuzaji'},
+ {id:'yiwu',ini:'GS',bg:'#1F3A5F',name:'Guangzhou Sunrise Trading',cat:'Nguo na mitindo',dist:'Guangzhou, China',st:1,dl:'Angani siku 8–14',shelf:'saa 5 zilizopita',ver:'Kampuni + Leseni',pay:'Malipo kwa muuzaji'},
+ {id:'yiwu',ini:'ST',bg:'#0B5C66',name:'Shenzhen TechPoint',cat:'Vifaa vya umeme',dist:'Shenzhen, China',st:0,dl:'Angani siku 7–10',shelf:'jana',ver:'Kampuni',pay:'Malipo kwa muuzaji'}];
 var STORES={
  'mama-asha':{cn:0,ini:'MA',name:'Duka la Mama Asha',sub:'Vyakula vya msingi · Kariakoo, Dar · 0.8 km',origin:'Tanzania',hours:'Hadi 8:00 usiku',fresh:'Rafu ilisasishwa dk 12 zilizopita',accent:'#E2B33A',paper:'#FFF6E0',
   stats:[['96%','Oda zimefanikiwa'],['dk 5','Hujibu ndani ya'],['Simu + TIN','Imethibitishwa']],shelf:'Rafu ya Chakula',
@@ -119,8 +119,8 @@ var STORES={
   items:[['Mchele 25kg','Mchele',62000,14,'#F3E7C9'],['Unga wa sembe 2kg','Sembe',3800,40,'#EFD9A0'],['Mafuta ya alizeti 3L','Mafuta',19500,22,'#E8C766'],['Sukari 1kg','Sukari',3200,60,'#FFFFFF'],['Maharage 1kg','Maharage',3500,35,'#C98B5C'],['Chumvi 1kg','Chumvi',1000,80,'#DCE8F2'],['Chai ya majani 250g','Chai',2800,28,'#9CC3A5'],['Sabuni ya unga 1kg','Sabuni',4500,18,'#BFD7EE']]},
  'yiwu':{cn:1,ini:'YB',name:'Yiwu Bright Home',sub:'Vifaa vya nyumbani · Yiwu, China',origin:'China',hours:'Hujibu kwa Kiingereza na Kiswahili',fresh:'Rafu ilisasishwa saa 3 zilizopita',accent:'#E8896B',paper:'#FFF1E4',
   stats:[['94%','Oda zimefanikiwa'],['saa 2','Hujibu ndani ya'],['Kampuni + Leseni','Imethibitishwa']],shelf:'Rafu ya Vifaa vya Nyumbani',
-  offer:'Nunua vipande 50 au zaidi, bei ya jumla inashuka. Ada ya usafirishaji inaonekana kabla ya kulipa.',pays:['M-Pesa','Tigo Pesa','Airtel Money','Escrow ya ANGAZA'],
-  dtext:'Angani siku 7–12, baharini siku 35–45. Ada ya usafirishaji na kodi ya forodha inaonyeshwa kabla ya kulipa. Pesa inashikiliwa na ANGAZA hadi upokee mzigo.',rev:'“Mzigo ulifika kama ilivyoelezwa na ada zilikuwa wazi tangu mwanzo.”',revby:'Mteja wa mfano · oda ya Novemba',
+  offer:'Nunua vipande 50 au zaidi, bei ya jumla inashuka. Ada ya usafirishaji inaonekana kabla ya kulipa.',pays:['M-Pesa','Tigo Pesa','Airtel Money'],
+  dtext:'Angani siku 7–12, baharini siku 35–45. Ada ya usafirishaji na kodi ya forodha inaonyeshwa kabla ya kulipa. Unalipa muuzaji moja kwa moja.',rev:'“Mzigo ulifika kama ilivyoelezwa na ada zilikuwa wazi tangu mwanzo.”',revby:'Mteja wa mfano · oda ya Novemba',
   items:[['Taa ya LED 9W','Taa LED',12,10,'#FFF3C4'],['Chaja ya haraka 20W','Chaja',18,20,'#DCE8F2'],['Kikombe cha chuma','Kikombe',22,12,'#D9DEE3'],['Mfuko wa safari','Mfuko',45,6,'#C98B5C'],['Seti ya visu 6','Visu',38,6,'#E9E4DA'],['Feni ya mkononi','Feni',15,20,'#BFE3D4'],['Mkeka wa plastiki','Mkeka',28,10,'#F4C7B8'],['Seti ya sufuria 3','Sufuria',85,4,'#B8C4D6']]}
 };
 var app=document.getElementById('app');
@@ -128,7 +128,7 @@ function nav(on){var l=[['Nyumbani','#/'],['Karibu','#/'],['Live','#/'],['Oda','
  return '<nav aria-label="Menyu kuu">'+l.map(function(x,i){return '<a href="'+x[1]+'" class="'+(i==on?'on':'')+'">'+x[0]+'</a>'}).join('')+'</nav>'}
 function home(){
  var tz=S.market==='tz';
- var chips=(tz?[['wazi','Wazi sasa'],['delivery','Delivery'],['mpesa','M-Pesa / Tigo / Airtel'],['near','Chini ya 1 km'],['cheap','Bei nafuu']]:[['wazi','Wazi sasa'],['air','Angani siku 7–12'],['sea','Baharini'],['escrow','Escrow'],['moq','Kiasi kidogo']]);
+ var chips=(tz?[['wazi','Wazi sasa'],['delivery','Delivery'],['mpesa','M-Pesa / Tigo / Airtel'],['near','Chini ya 1 km'],['cheap','Bei nafuu']]:[['wazi','Wazi sasa'],['air','Angani siku 7–12'],['sea','Baharini'],['moq','Kiasi kidogo']]);
  var list=tz?TZ:CN;
  var live=tz?[['MA','Mama Asha','#0F5132'],['BH','Bongo Hardware','#1F3A5F'],['JM','Jirani Market','#7A4E12'],['UD','Uchumi Duka','#4A2E5C'],['DP','Duka la Pwani','#0B5C66']]:[['YB','Yiwu Bright Home','#9C2A2A'],['GS','Guangzhou Sunrise','#1F3A5F'],['ST','Shenzhen TechPoint','#0B5C66'],['FB','Foshan Build Co','#4A2E5C']];
  var streets=[['Chakula',42],['Usafi',25],['Mavazi',31],['Umeme',18],['Ujenzi',27],['Kilimo',14],['Urembo',22],['Zaidi',60]];
@@ -142,7 +142,7 @@ function home(){
  if(tz){h+='<div class="cmp"><div class="k">LINGANISHA BEI KARIBU NAWE</div><div class="t">Mchele 25kg</div>'+
   [['Mama Asha','0.8 km · Bei nafuu zaidi','62,000',1],['Jirani Market','0.6 km','63,500',0],['Duka la Pwani','1.4 km','64,800',0]].map(function(p){return '<div class="row '+(p[3]?'best':'')+'"><div><b>'+p[0]+'</b><small>'+p[1]+'</small></div><b>TSh '+p[2]+'</b></div>'}).join('')+
   '<small style="opacity:.8">Bei za mfano. Bei halisi zitatoka kwenye rafu za maduka.</small></div>'}
- else{h+='<div class="cmp"><div class="k">KUAGIZA KUTOKA CHINA KWA USALAMA</div><p style="margin:8px 0 0;line-height:1.5">Bei inaonyeshwa kwa CNY na TSh. Ada ya usafirishaji na kodi vinaonekana kabla ya kulipa. ANGAZA inashikilia pesa (escrow) hadi upokee mzigo.</p><small style="opacity:.8;display:block;margin-top:10px">Maelezo ya mfano.</small></div>'}
+ else{h+='<div class="cmp"><div class="k">KUAGIZA KUTOKA CHINA KWA USALAMA</div><p style="margin:8px 0 0;line-height:1.5">Bei inaonyeshwa kwa CNY na TSh. Ada ya usafirishaji na kodi vinaonekana kabla ya kulipa. Unalipa muuzaji moja kwa moja.</p><small style="opacity:.8;display:block;margin-top:10px">Maelezo ya mfano.</small></div>'}
  h+='<div class="sec"><h2>'+(tz?'Maduka karibu nawe':'Maduka ya China')+'</h2>'+list.map(function(s){
   return '<a class="card" href="#/store/'+s.id+'"><div class="top"><span class="av" style="background:'+s.bg+'">'+s.ini+'</span><div><b>'+s.name+'</b><small>'+s.cat+' · '+s.dist+'</small></div><span class="pill '+(s.st?'ok':'no')+'">'+(s.st?'Wazi':'Imefungwa')+'</span></div>'+
   '<div class="meta"><span>'+(tz?'Delivery':'Usafirishaji')+': '+s.dl+'</span><span>Rafu: '+s.shelf+'</span></div><div class="foot"><b>Imethibitishwa: '+s.ver+'</b><span>'+s.pay+'</span></div></a>'}).join('')+'</div>'+

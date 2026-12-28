@@ -1,6 +1,21 @@
 <!doctype html>
 <html lang="sw">
 <head>
+<script>
+/* AUTH_V1: ufunguo wa wafanyakazi unaenda na kila ombi la API */
+(function(){
+  var f = window.fetch.bind(window);
+  window.fetch = function(u, o){
+    var k = sessionStorage.getItem('angaza.key');
+    var base = localStorage.getItem('angaza.apiBase') || 'https://angaza-api-fswt.onrender.com';
+    if (k && typeof u === 'string' && u.indexOf(base + '/api/v1/') === 0) {
+      o = Object.assign({}, o);
+      o.headers = Object.assign({}, o.headers, {'X-Admin-Key': k});
+    }
+    return f(u, o);
+  };
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ANGAZA — Tazama Bidhaa. Nunua Live.</title>
@@ -14,7 +29,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ANGAZA">
 
-<meta name="theme-color" content="#066B3A">
+<meta name="theme-color" content="#04392B">
 <link rel="manifest" href="/angaza/manifest.webmanifest">
 <style>
 :root{
@@ -380,7 +395,7 @@ body.data-saver .hero-visual img,body.data-saver .phone-frame img{filter:blur(8p
     const perm = await Notification.requestPermission();
     if(perm !== 'granted'){ toast('🔔 Ruhusa imekataliwa'); return; }
     const reg = await navigator.serviceWorker.ready;
-    const base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'http://127.0.0.1:8000';
+    const base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'https://angaza-api-fswt.onrender.com';
     let pubKey = '';
     try {
       const r = await fetch(base + '/api/v1/push/vapid-public-key', {cache:'no-store'});
@@ -451,6 +466,22 @@ body.data-saver .hero-visual img,body.data-saver .phone-frame img{filter:blur(8p
 
   <link rel="stylesheet" href="phase-abc-style.css">
   <link rel="stylesheet" href="phase-abc-cyber.css">
+<style>
+/* THEME_V2: rangi angavu za Kitanzania */
+:root{--green:#007A4D;--green-dark:#04392B;--green-bright:#00B374;--green-soft:#DDF8EC;--gold:#FFC21A;--coral:#FF4D5E;--blue:#1466E0;--cream:#FFF8EC;--line:#F0E6D2}
+body{background:radial-gradient(circle at 0 0,#FFF0C2 0,transparent 42%),radial-gradient(circle at 100% 12%,#D3F5E6 0,transparent 46%),var(--cream);background-attachment:fixed}
+.hero{background:linear-gradient(135deg,#04392B 0%,#007A4D 52%,#0A8FA8 100%)!important;box-shadow:0 14px 32px rgba(0,122,77,.35)!important}
+.dir-bar{background:linear-gradient(120deg,#007A4D,#0A8FA8)!important;color:#fff;box-shadow:0 8px 20px rgba(0,122,77,.28)}
+.dir-bar h1{color:#fff}
+.dir-back{background:var(--gold)!important;color:#12261C!important}
+.scard{border-left:5px solid var(--gold)!important;box-shadow:0 8px 20px rgba(120,84,0,.10)!important}
+.scard:nth-of-type(3n+2){border-left-color:var(--coral)!important}
+.scard:nth-of-type(3n){border-left-color:var(--blue)!important}
+.chip.on{background:linear-gradient(120deg,#007A4D,#00B374)!important;border-color:transparent!important}
+.chip.live.on{background:linear-gradient(120deg,#FF4D5E,#FF8A3D)!important}
+.cart-btn,.hero-btn{background:linear-gradient(120deg,#FFC21A,#FF8A3D)!important;box-shadow:0 8px 18px rgba(255,138,61,.35)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -692,9 +723,9 @@ const STORES = [
     hours:{sw:'Hujibu saa 2', en:'Replies in 2 hrs'},
     fresh:{sw:'Rafu ilisasishwa saa 3 zilizopita', en:'Shelf updated 3 hrs ago'},
     verified:{sw:'Kampuni + Leseni', en:'Company + License'},
-    stats:[['94%','Oda zimefanikiwa','Orders fulfilled'],['Saa 2','Hujibu ndani ya','Replies in'],['Escrow','Ulinzi wa malipo','Buyer protection']],
-    pays:['M-Pesa','Tigo Pesa','Airtel Money',{sw:'Escrow ya ANGAZA',en:'ANGAZA Escrow'}],
-    delivery:{sw:'Angani siku 7–12, baharini 35–45. Pesa inashikiliwa hadi upokee mzigo.', en:'Air 7–12 days, sea 35–45. Funds held in escrow until delivery.'},
+    stats:[['94%','Oda zimefanikiwa','Orders fulfilled'],['Saa 2','Hujibu ndani ya','Replies in']],
+    pays:['M-Pesa','Tigo Pesa','Airtel Money'],
+    delivery:{sw:'Angani siku 7–12, baharini 35–45. Unalipa muuzaji moja kwa moja.', en:'Air 7–12 days, sea 35–45. You pay the seller directly.'},
     offer:{sw:'Nunua vipande 50+, bei ya jumla inashuka.', en:'Buy 50+ pieces for lower wholesale price.'},
     banners:[IMG.dress, IMG.jeans, IMG.heels],
     shelves:[
@@ -723,8 +754,8 @@ const STORES = [
     hours:{sw:'Hujibu saa 2', en:'Replies in 2 hrs'},
     fresh:{sw:'Rafu ilisasishwa saa 5 zilizopita', en:'Shelf updated 5 hrs ago'},
     verified:{sw:'Kampuni + Leseni', en:'Company + License'},
-    stats:[['95%','Oda zimefanikiwa','Orders fulfilled'],['Saa 2','Hujibu ndani ya','Replies in'],['Escrow','Ulinzi wa malipo','Buyer protection']],
-    pays:['M-Pesa','Tigo Pesa',{sw:'Escrow ya ANGAZA',en:'ANGAZA Escrow'}],
+    stats:[['95%','Oda zimefanikiwa','Orders fulfilled'],['Saa 2','Hujibu ndani ya','Replies in']],
+    pays:['M-Pesa','Tigo Pesa'],
     delivery:{sw:'Angani siku 7–10. Tracking ya moja kwa moja.', en:'Air 7–10 days. Live tracking included.'},
     offer:{sw:'Power bank 20,000mAh punguzo la jumla.', en:'Wholesale discount on 20,000mAh power banks.'},
     banners:[IMG.phone, IMG.earbuds, IMG.charger],
@@ -754,8 +785,8 @@ const STORES = [
     hours:{sw:'Hujibu saa 3', en:'Replies in 3 hrs'},
     fresh:{sw:'Rafu ilisasishwa jana', en:'Shelf updated yesterday'},
     verified:{sw:'Kampuni + Leseni', en:'Company + License'},
-    stats:[['93%','Oda zimefanikiwa','Orders fulfilled'],['Saa 3','Hujibu ndani ya','Replies in'],['Escrow','Ulinzi wa malipo','Buyer protection']],
-    pays:['M-Pesa','Tigo Pesa',{sw:'Escrow ya ANGAZA',en:'ANGAZA Escrow'}],
+    stats:[['93%','Oda zimefanikiwa','Orders fulfilled'],['Saa 3','Hujibu ndani ya','Replies in']],
+    pays:['M-Pesa','Tigo Pesa'],
     delivery:{sw:'Baharini siku 35–45. Angani inapatikana kwa ada ya ziada.', en:'Sea 35–45 days. Air available for extra fee.'},
     offer:{sw:'Vyombo vya jikoni seti 10 kwa bei ya jumla.', en:'10-piece cookware set at wholesale price.'},
     banners:[IMG.cook, IMG.cup, IMG.school],
@@ -785,8 +816,8 @@ const STORES = [
     hours:{sw:'Hujibu saa 2', en:'Replies in 2 hrs'},
     fresh:{sw:'Rafu ilisasishwa saa 4 zilizopita', en:'Shelf updated 4 hrs ago'},
     verified:{sw:'Kampuni + Leseni', en:'Company + License'},
-    stats:[['94%','Oda zimefanikiwa','Orders fulfilled'],['Saa 2','Hujibu ndani ya','Replies in'],['Escrow','Ulinzi wa malipo','Buyer protection']],
-    pays:['M-Pesa','Tigo Pesa',{sw:'Escrow ya ANGAZA',en:'ANGAZA Escrow'}],
+    stats:[['94%','Oda zimefanikiwa','Orders fulfilled'],['Saa 2','Hujibu ndani ya','Replies in']],
+    pays:['M-Pesa','Tigo Pesa'],
     delivery:{sw:'Baharini siku 30–40. Ufungashaji wa kontena unapatikana.', en:'Sea 30–40 days. Container packing available.'},
     offer:{sw:'Mabomba ya PVC (100) bei ya kiwanda.', en:'Factory price on 100 PVC pipes.'},
     banners:[IMG.build, IMG.pipe, IMG.door],
@@ -955,8 +986,8 @@ const ZH_STORES = {
     cat:'时尚服饰', sub:'服装批发 · 广州, 中国 · 空运7–12天',
     hours:'2小时内回复', fresh:'3小时前更新货架', verified:'公司 + 营业执照',
     stats:['订单完成率','回复时间','买家保障'],
-    pays:['M-Pesa','Tigo Pesa','Airtel Money','ANGAZA担保交易'],
-    delivery:'空运7–12天，海运35–45天。款项托管至收货为止。',
+    pays:['M-Pesa','Tigo Pesa','Airtel Money'],
+    delivery:'空运7–12天，海运35–45天。货款直接支付给卖家。',
     offer:'50件以上起批，享更低批发价。',
     shelves:['服装批发','蜡染布与制服','鞋类批发'],
     items:[
@@ -969,7 +1000,7 @@ const ZH_STORES = {
     cat:'电子产品', sub:'电子配件 · 深圳, 中国 · 空运7–10天',
     hours:'2小时内回复', fresh:'5小时前更新货架', verified:'公司 + 营业执照',
     stats:['订单完成率','回复时间','买家保障'],
-    pays:['M-Pesa','Tigo Pesa','ANGAZA担保交易'],
+    pays:['M-Pesa','Tigo Pesa'],
     delivery:'空运7–10天，全程物流追踪。',
     offer:'20,000mAh充电宝批发优惠。',
     shelves:['手机与配件','充电器与电池','音频与照明'],
@@ -983,7 +1014,7 @@ const ZH_STORES = {
     cat:'家居日用', sub:'家居百货 · 义乌, 中国 · 海运35–45天',
     hours:'3小时内回复', fresh:'昨天更新货架', verified:'公司 + 营业执照',
     stats:['订单完成率','回复时间','买家保障'],
-    pays:['M-Pesa','Tigo Pesa','ANGAZA担保交易'],
+    pays:['M-Pesa','Tigo Pesa'],
     delivery:'海运35–45天。空运需另加费用。',
     offer:'10件套厨具批发特价。',
     shelves:['厨房用具','家居装饰','文具用品'],
@@ -997,7 +1028,7 @@ const ZH_STORES = {
     cat:'建材五金', sub:'建材供应 · 佛山, 中国 · 海运30–40天',
     hours:'2小时内回复', fresh:'4小时前更新货架', verified:'公司 + 营业执照',
     stats:['订单完成率','回复时间','买家保障'],
-    pays:['M-Pesa','Tigo Pesa','ANGAZA担保交易'],
+    pays:['M-Pesa','Tigo Pesa'],
     delivery:'海运30–40天。支持整柜装箱。',
     offer:'100根PVC管工厂直销价。',
     shelves:['水泥与钢材','管道与配件','门窗五金'],
@@ -1678,7 +1709,7 @@ let lastScrollY = 0;
 
 
 /* ===== ALL4_V1: WhatsApp + API + Operator Live Sync ===== */
-window.API_BASE = localStorage.getItem('angaza.apiBase') || 'http://127.0.0.1:8000';
+window.API_BASE = localStorage.getItem('angaza.apiBase') || 'https://angaza-api-fswt.onrender.com';
 
 async function tryLoadStoresFromAPI(){
   if (state.apiLoaded) return;
@@ -2118,38 +2149,57 @@ function saveOrders(){ localStorage.setItem('angaza.orders', JSON.stringify(stat
 function saveStock(){ localStorage.setItem('angaza.stock', JSON.stringify(state.stockOverride)); }
 function stockOf(storeId, si, ii, def){ return state.stockOverride[storeId+'|'+si+'|'+ii] ?? def; }
 
-window.placeOrder = function(storeId){
+window.placeOrder = async function(storeId){
+  if(window.angazaSending) return;
   const st = getStore(storeId);
   const c = cartFor(storeId);
   if(!c.qty){ toast(t().emptyCart); return; }
-  const ord = 'ORD-' + (1000 + Math.floor(Math.random()*9000));
-  const items = [];
+    const items = [];
   st.shelves.forEach((sh,si)=> sh.items.forEach((it,ii)=>{
     const q = state.cart[storeId+'|'+si+'|'+ii] || 0;
     if(q>0){
       items.push({si, ii, qty:q, name:it.n[state.lang]||it.n.sw, price:it.p, total:q*it.p});
-      const k = storeId+'|'+si+'|'+ii;
-      const cur = stockOf(storeId,si,ii,it.stock||10);
-      state.stockOverride[k] = Math.max(0, cur - q);
     }
   }));
-  saveStock();
   const bkData = st.market==='hosp' ? getBooking(storeId) : null;
   const bkText = bkData && (bkData.room || bkData.date) ? [bkData.room ? 'Room/Table: '+bkData.room : '', bkData.guests ? 'Guests: '+bkData.guests : '', bkData.date ? 'Date: '+bkData.date : '', bkData.time ? 'Time: '+bkData.time : '', bkData.note ? 'Note: '+bkData.note : ''].filter(Boolean).join(' · ') : '';
-  const order = { id:ord, storeId, storeName:st.name, items, total:c.total, payment:state.paymentMethod, phone:localStorage.getItem('angaza.phone')||'', booking:bkData, bookingText:bkText, status:'confirmed', createdAt:Date.now() };
+  const order = { id:null, storeId, storeName:st.name, items, total:c.total, payment:state.paymentMethod, phone:localStorage.getItem('angaza.phone')||'', booking:bkData, bookingText:bkText, status:'confirmed', createdAt:Date.now() };
+  const wa = buildWhatsAppOrder(storeId);
+  let saved;
+  window.angazaSending = true;
+  toast('⏳ Inatuma oda...');
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(function(){ ctl.abort(); }, 60000);
+    const res = await fetch((localStorage.getItem('angaza.apiBase')||'https://angaza-api-fswt.onrender.com')+'/api/v1/orders', {
+      method:'POST', headers:{'Content-Type':'application/json'}, signal: ctl.signal,
+      body: JSON.stringify({store_id:storeId, items, total:c.total, payment:state.paymentMethod, phone:(order.phone + (bkText ? ' | ' + bkText : '')).trim(), booking:bkData || undefined})
+    });
+    clearTimeout(timer);
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    saved = await res.json();
+  } catch(e) {
+    toast('❌ Oda haijatumwa. Kikapu kimehifadhiwa, jaribu tena.');
+    return;
+  } finally {
+    window.angazaSending = false;
+  }
+  order.id = saved.id;
+  items.forEach(function(x){
+    const k = storeId+'|'+x.si+'|'+x.ii;
+    const it = st.shelves[x.si].items[x.ii];
+    state.stockOverride[k] = Math.max(0, stockOf(storeId,x.si,x.ii,it.stock||10) - x.qty);
+  });
+  saveStock();
   state.orders.unshift(order);
   saveOrders();
-  // API sync (best effort)
-  fetch((localStorage.getItem('angaza.apiBase')||'http://127.0.0.1:8000')+'/api/v1/orders', {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({store_id:storeId, items, total:c.total, payment:state.paymentMethod, phone:(order.phone + (bkText ? ' | ' + bkText : '')).trim(), booking:bkData || undefined})
-  }).catch(()=>{});
   Object.keys(state.cart).forEach(k=>{ if(k.startsWith(storeId+'|')) delete state.cart[k]; });
   saveCart();
-  if (typeof window.addLoyaltyPoints === 'function') { try { var pts = window.addLoyaltyPoints(c.total); if (pts>0) setTimeout(function(){ toast('🏆 +' + pts + ' points!'); }, 2500); } catch(e){} }
-toast('✓ ' + t().orderOk + ' ' + ord + ' · TSh ' + fmt(c.total));
+  if (typeof window.addLoyaltyPoints === 'function') { try { window.addLoyaltyPoints(c.total); } catch(e){} }
+  toast('✓ ' + t().orderOk + ' ' + order.id + ' · TSh ' + fmt(c.total));
   location.hash = '#/orders';
   render();
+  if (wa.url) window.location.assign(wa.url.replace(encodeURIComponent(wa.ord), encodeURIComponent(order.id)));
 };
 
 window.setPayment = function(p){ state.paymentMethod = p; toast('💳 ' + p); render(true); };
@@ -2158,7 +2208,7 @@ window.setOrderStatus = function(id, status){
   const o = state.orders.find(x=>x.id===id);
   if(!o) return;
   o.status = status; saveOrders();
-  fetch((localStorage.getItem('angaza.apiBase')||'http://127.0.0.1:8000')+'/api/v1/orders/'+id+'?status='+status, {method:'PATCH'}).catch(()=>{});
+  fetch((localStorage.getItem('angaza.apiBase')||'https://angaza-api-fswt.onrender.com')+'/api/v1/orders/'+id+'?status='+status, {method:'PATCH'}).catch(()=>{});
   toast('📦 ' + id + ' → ' + status);
   render(true);
 };
@@ -2169,8 +2219,8 @@ window.clearAllData = function(){
   localStorage.clear(); location.reload();
 };
 window.saveApiBase = function(v){
-  localStorage.setItem('angaza.apiBase', v || 'http://127.0.0.1:8000');
-  toast('🔌 API: ' + (v || 'http://127.0.0.1:8000'));
+  localStorage.setItem('angaza.apiBase', v || 'https://angaza-api-fswt.onrender.com');
+  toast('🔌 API: ' + (v || 'https://angaza-api-fswt.onrender.com'));
   render(true);
 };
 
@@ -2290,7 +2340,7 @@ function renderAdmin(){
 function renderAccount(){
   const x = t();
   const phone = localStorage.getItem('angaza.phone') || '';
-  const api = localStorage.getItem('angaza.apiBase') || 'http://127.0.0.1:8000';
+  const api = localStorage.getItem('angaza.apiBase') || 'https://angaza-api-fswt.onrender.com';
   return `<div class="dir"><div class="dir-bar"><a class="dir-back" href="#/">←</a><h1>${x.accountNav}</h1></div>
     <div class="scard" style="display:block">
       <b>${state.lang==='sw'?'Namba ya simu (Guest)':state.lang==='zh'?'手机号（访客）':'Phone (Guest)'}</b>
@@ -2361,8 +2411,8 @@ let wsConn = null;
 function connectWS(storeId){
   try {
     if(wsConn) wsConn.close();
-    const base = (localStorage.getItem('angaza.apiBase')||'http://127.0.0.1:8000').replace(/^http/,'ws');
-    wsConn = new WebSocket(base + '/api/v1/ws/live/' + storeId);
+    const base = (localStorage.getItem('angaza.apiBase')||'https://angaza-api-fswt.onrender.com').replace(/^http/,'ws');
+    wsConn = new WebSocket(base + '/api/v1/ws/live/' + storeId + (sessionStorage.getItem('angaza.key') ? '?key=' + encodeURIComponent(sessionStorage.getItem('angaza.key')) : ''));
     wsConn.onmessage = (ev) => {
     try {
       const m = JSON.parse(ev.data);
@@ -2390,32 +2440,36 @@ function renderPinGate(){
     <div class="dir-bar"><a class="dir-back" href="#/">←</a><h1>Staff Access</h1></div>
     <div class="scard" style="display:block;text-align:center;padding:22px">
       <div style="font-size:40px">🔐</div>
-      <b style="display:block;margin:8px 0 4px;font-size:16px">${state.lang==='sw'?'Weka PIN ya wafanyakazi':state.lang==='zh'?'输入员工PIN':'Enter staff PIN'}</b>
-      <small style="color:var(--muted)">Demo PIN: 2468</small>
-      <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
+      <b style="display:block;margin:8px 0 4px;font-size:16px">${state.lang==='sw'?'Weka ufunguo wa wafanyakazi':state.lang==='zh'?'输入员工密钥':'Enter staff key'}</b>
+      <input id="pinInput" type="password" placeholder="Ufunguo wa wafanyakazi"
         onkeydown="if(event.key==='Enter')window.checkPin()"
-        style="width:130px;text-align:center;letter-spacing:8px;font-size:20px;font-weight:900;margin:14px auto 10px;display:block;border:2px solid var(--green);border-radius:12px;padding:8px">
-      <button class="cart-btn" style="width:100%;padding:12px" onclick="window.checkPin()">${state.lang==='sw'?'Ingia kwa PIN':'Unlock with PIN'}</button>
-      <button class="bio-btn" onclick="window.biometricStaffLogin()">👆 ${state.lang==='sw'?'Fingerprint / Face ID':'Biometric Login'}</button>
+        style="width:100%;text-align:center;font-size:20px;font-weight:900;margin:14px auto 10px;display:block;border:2px solid var(--green);border-radius:12px;padding:8px">
+      <button class="cart-btn" style="width:100%;padding:12px" onclick="window.checkPin()">${state.lang==='sw'?'Ingia':'Unlock'}</button>
     </div>
   </div>`;
 }
 
-window.checkPin = function(){
+window.checkPin = async function(){
   const el = document.getElementById('pinInput');
   const val = (el && el.value || '').trim();
-  if(val === '2468'){
+  if(!val) return;
+  sessionStorage.setItem('angaza.key', val);
+  try {
+    const base = localStorage.getItem('angaza.apiBase') || window.API_BASE;
+    const res = await fetch(base + '/api/v1/auth/check', {cache:'no-store'});
+    if(!res.ok) throw new Error('no');
     sessionStorage.setItem('angaza.staff', '1');
-    toast('🔓 Staff unlocked');
+    toast('🔓 Umeingia');
     render();
-  } else {
-    toast('❌ PIN si sahihi (2468)');
-    if(el){ el.value = ''; el.focus(); }
+  } catch(e) {
+    sessionStorage.removeItem('angaza.key');
+    toast('❌ Ufunguo si sahihi au server haipatikani');
   }
 };
 
 window.lockStaff = function(){
   sessionStorage.removeItem('angaza.staff');
+  sessionStorage.removeItem('angaza.key');
   toast('🔒 Staff locked');
   render();
 };
@@ -2597,7 +2651,7 @@ window.installPWA = async function(){
   }
 };
 window.testApi = async function(){
-  const base = localStorage.getItem('angaza.apiBase') || 'http://127.0.0.1:8000';
+  const base = localStorage.getItem('angaza.apiBase') || 'https://angaza-api-fswt.onrender.com';
   toast('Testing ' + base + ' ...');
   try {
     const res = await fetch(base + '/api/v1/health', { cache: 'no-store' });
@@ -2665,7 +2719,7 @@ window.addStoreDevice = function(storeId){
   list.push(dev);
   saveDevices();
   // Sync best-effort kwenye Render API
-  const base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'http://127.0.0.1:8000';
+  const base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'https://angaza-api-fswt.onrender.com';
   fetch(base + '/api/v1/devices', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({ store_id: storeId, name, slot, stream_url: streamUrl, wifi_ssid: wifiSsid, token })
@@ -2683,7 +2737,7 @@ window.pairStoreDevice = function(storeId, devId){
   dev.status = 'online';
   dev.lastSeen = Date.now();
   saveDevices();
-  const base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'http://127.0.0.1:8000';
+  const base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'https://angaza-api-fswt.onrender.com';
   fetch(base + '/api/v1/devices/pair', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({ store_id: storeId, device_id: dev.id, token: dev.token, wifi_ssid: ssid })
@@ -2695,7 +2749,7 @@ window.pairStoreDevice = function(storeId, devId){
 window.deleteStoreDevice = function(storeId, devId){
   state.devices[storeId] = getDevices(storeId).filter(d => d.id !== devId);
   saveDevices();
-  const base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'http://127.0.0.1:8000';
+  const base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'https://angaza-api-fswt.onrender.com';
   fetch(base + '/api/v1/devices/' + devId, { method:'DELETE' }).catch(()=>{});
   toast('🗑️ Kamera imefutwa');
   render(true);
@@ -2770,7 +2824,7 @@ window.updateStoreMeta = function(st){
     STORES.filter(function(s){ return s.market === 'cn'; }).forEach(function(s){
       if (!s.wechat) s.wechat = CN_WECHAT[s.id] || 'AngazaChina';
       if (!Array.isArray(s.pays)) s.pays = [];
-      var extra = ['WeChat Pay (CNY)','Alipay (CNY)','UnionPay / CNY Bank','ANGAZA Escrow'];
+      var extra = ['WeChat Pay (CNY)','Alipay (CNY)','UnionPay / CNY Bank'];
       extra.forEach(function(p){ if (s.pays.indexOf(p) < 0) s.pays.push(p); });
     });
   } catch(e){}
@@ -3141,7 +3195,7 @@ window.updateStoreMeta = function(st){
   window.syncOfflineOrders = async function(){
     var q = JSON.parse(localStorage.getItem('angaza.offline_orders')||'[]');
     if (!q.length) { toast('📴 Hakuna oda offline'); return; }
-    var base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'http://127.0.0.1:8000';
+    var base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'https://angaza-api-fswt.onrender.com';
     var ok = 0, fail = 0;
     for (var i=0; i<q.length; i++) {
       try {
@@ -3495,7 +3549,7 @@ window.updateStoreMeta = function(st){
   window.refreshCopilot = async function(storeId){
     var box = document.getElementById('copilotList');
     if (!box) return;
-    var base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'http://127.0.0.1:8000';
+    var base = localStorage.getItem('angaza.apiBase') || window.API_BASE || 'https://angaza-api-fswt.onrender.com';
     var st = getStore(storeId);
     box.innerHTML = '<div class="copilot-sug">🤖 AI inafikiri...</div>';
     try {
@@ -3974,7 +4028,7 @@ if ('serviceWorker' in navigator) {
 (function(){
   const API = 'https://angaza-phase-a-api.onrender.com';
   const LIVE_ID = 'demo-live-001';
-  const socket = io(API, { transports: ['websocket', 'polling'] });
+  const socket = typeof io === 'function' ? io(API, { transports: ['websocket', 'polling'] }) : { on: function(){}, emit: function(){} };
   const ICE_CONFIG = {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },

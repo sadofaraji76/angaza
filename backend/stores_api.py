@@ -1,8 +1,9 @@
-import os, sqlite3, json, random
+import os, sqlite3, json, random, secrets, re
 from pathlib import Path
 from datetime import datetime, timezone
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
@@ -18,6 +19,24 @@ def get_conn():
     c = sqlite3.connect(DB); c.row_factory = sqlite3.Row; return c
 
 app = FastAPI(title="ANGAZA Full API", version="3.1.0")
+# AUTH_V1: ufunguo mmoja wa wafanyakazi (suluhisho la muda)
+def key_ok(key: str) -> bool:
+    admin = os.getenv("ANGAZA_ADMIN_KEY", "").strip()
+    return len(admin) >= 16 and secrets.compare_digest(key.encode(), admin.encode())
+
+PUBLIC_GET = re.compile(r"/api/v1/(health|push/vapid-public-key|stores(/[^/]+)?)")
+PUBLIC_POST = {"/api/v1/orders", "/api/v1/push/subscribe", "/api/v1/sms/webhook"}
+
+@app.middleware("http")
+async def staff_guard(request: Request, call_next):
+    m, p = request.method, request.url.path
+    public = (m == "OPTIONS" or not p.startswith("/api/")
+              or (m == "GET" and PUBLIC_GET.fullmatch(p))
+              or (m == "POST" and p in PUBLIC_POST))
+    if not public and not key_ok(request.headers.get("X-Admin-Key", "")):
+        return JSONResponse({"detail": "staff_key_required"}, status_code=401)
+    return await call_next(request)
+
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 def ensure_booking_col():
@@ -148,6 +167,10 @@ class ProductIn(BaseModel):
 def rows_to_dicts(rows):
     return [dict(r) for r in rows]
 
+@app.get("/api/v1/auth/check")
+def auth_check():
+    return {"ok": True}
+
 @app.get("/api/v1/health")
 def health():
     return {"status": "ok", "db": "postgres" if IS_PG else "sqlite", "time": datetime.now(timezone.utc).isoformat()}
@@ -203,6 +226,16 @@ def toggle_live(store_id: str, live: int = 1):
 
 @app.post("/api/v1/orders")
 def create_order(o: OrderItem):
+    total = 0
+    for it in o.items:
+        ok = isinstance(it, dict)
+        qty = it.get("qty") if ok else None
+        price = it.get("price") if ok else None
+        if type(qty) is not int or not 1 <= qty <= 1000 or type(price) not in (int, float) or price < 0:
+            raise HTTPException(400, "bad_item")
+        total += qty * price
+    if not o.items or total != o.total:
+        raise HTTPException(400, "bad_total")
     c = get_conn()
     for it in o.items:
         if it.get("pid"):
@@ -212,7 +245,7 @@ def create_order(o: OrderItem):
                 if cur_stock < it.get("qty", 1):
                     c.close(); raise HTTPException(409, f"out_of_stock:{it.get('name','')}")
                 c.execute(q("UPDATE products SET stock=? WHERE id=?"), (max(0, cur_stock - it.get("qty",1)), it["pid"]))
-    oid = "ORD-" + str(random.randint(1000, 9999))
+    oid = "ORD-" + secrets.token_hex(4).upper()
     now = datetime.now(timezone.utc).isoformat()
     c.execute(
       q("INSERT INTO orders (id,store_id,items_json,total,payment,phone,booking_json,status,created_at) VALUES (?,?,?,?,?,?,?,?,?)"),
@@ -317,17 +350,13 @@ def delete_device(device_id: str):
     return {"ok": True, "deleted": device_id}
 
 
-# BATCH2B_API_V1: M-Pesa STK Push, Escrow, WhatsApp Cloud, SMS Fallback
+# BATCH2B_API_V1: M-Pesa STK Push, WhatsApp Cloud, SMS Fallback
 class StkPushIn(BaseModel):
     order_id: str = ""
     store_id: str
     phone: str
     amount: int
     account_ref: str = ""
-
-class EscrowActionIn(BaseModel):
-    order_id: str
-    action: str = "release"  # release | hold | refund
 
 class WhatsAppIn(BaseModel):
     to: str
@@ -357,22 +386,6 @@ def mpesa_stk_push(req: StkPushIn):
         "status": "PENDING",
         "message": "STK Push imetumwa kwenye simu yako. Weka PIN ya M-Pesa kuthibitisha."
     }
-
-@app.post("/api/v1/payments/escrow")
-def escrow_action(req: EscrowActionIn):
-    c = get_conn()
-    row = c.execute(q("SELECT * FROM orders WHERE id=?"), (req.order_id,)).fetchone()
-    if not row:
-        c.close(); raise HTTPException(404, "order_not_found")
-    status_map = {"release": "released", "hold": "held", "refund": "refunded"}
-    esc = status_map.get(req.action, "held")
-    now = datetime.now(timezone.utc).isoformat()
-    # Hifadhi escrow status kwenye payment string au booking_json
-    cur_pay = row["payment"] or ""
-    new_pay = cur_pay if "escrow:" in cur_pay else (cur_pay + " | escrow:" + esc).strip(" |")
-    c.execute(q("UPDATE orders SET payment=? WHERE id=?"), (new_pay, req.order_id))
-    c.commit(); c.close()
-    return {"ok": True, "order_id": req.order_id, "escrow": esc, "updated_at": now}
 
 @app.post("/api/v1/whatsapp/send")
 def whatsapp_send(req: WhatsAppIn):
@@ -502,6 +515,8 @@ async def ws_live(ws: WebSocket, store_id: str):
     try:
         while True:
             data = await ws.receive_json()
+            if not key_ok(ws.query_params.get("key", "")):
+                continue  # mtazamaji anapokea tu
             hub.last[store_id] = data
             c = get_conn()
             now = datetime.now(timezone.utc).isoformat()

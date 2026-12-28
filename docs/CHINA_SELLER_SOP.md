@@ -11,7 +11,7 @@ Lengo: Wauzaji wa Guangzhou/Shenzhen/Yiwu/Foshan kuuza kwenda Tanzania kupitia A
 - Picha za bidhaa (au ziweke kwenye rafu/zone)
 - Njia ya usafirishaji: Air (siku 7–12) au Sea (siku 35–45)
 - MOQ, bei kwa **CNY**, na bei ya **TSh** (≈ CNY × 360)
-- Njia ya malipo: **ANGAZA Escrow** (default), WeChat Pay/Alipay kwa wanunuzi wa China, M-Pesa kwa wanunuzi wa Tanzania
+- Njia ya malipo: WeChat Pay/Alipay kwa wanunuzi wa China, M-Pesa kwa wanunuzi wa Tanzania
 
 ### Hatua za Kuingiza Duka
 1. **Usajili**: Andika duka kwenye ANGAZA (`POST /api/v1/stores` au `#/admin`).
@@ -22,12 +22,12 @@ Lengo: Wauzaji wa Guangzhou/Shenzhen/Yiwu/Foshan kuuza kwenda Tanzania kupitia A
    - `#/admin` → Cameras & Wi-Fi Devices → Ongeza kamera (Slot 0–3) + Wi-Fi SSID.
    - Stream URL: HLS/MP4 (au RTMP→HLS kwa media server ya baadaye).
    - Kwa China Bara: epuka YouTube iframe; tumia MP4/HLS.
-6. **Malipo**: Weka Escrow ya ANGAZA kama njia kuu; ongeza WeChat Pay/Alipay kwa wanunuzi wa China.
+6. **Malipo**: Weka njia zako mwenyewe za malipo (M-Pesa, benki, WeChat Pay/Alipay). ANGAZA haishiki pesa.
 7. **Jaribio la Oda**: Weka bidhaa kapuni → Order → thibitisha `ORD-XXXX` kwenye `#/picker`.
 8. **Go Live**: Opereta (`#/operator`) aweka Banner + Flash Offer (hiari), Pin to Order.
 
 ### Mkataba wa Msingi (Vipengele Muhimu)
-- ANGAZA ni jukwaa la oda/live; malipo ya Escrow yanashikiliwa hadi mzigo upokewe.
+- ANGAZA ni jukwaa la oda/live; mnunuzi analipa muuzaji moja kwa moja; muuzaji analipa ANGAZA ada ya subscription tu.
 - Mzabuni anahakikisha ubora, picha halisi, na muda wa kusafirisha.
 - Usafirishaji/kodi ya forodha: eleza wazi nani analipa kabla ya oda.
 - Uhakiki (verification): license, WeChat, na uthibitisho wa bidhaa.
@@ -43,7 +43,7 @@ Lengo: Wauzaji wa Guangzhou/Shenzhen/Yiwu/Foshan kuuza kwenda Tanzania kupitia A
 - [ ] License imethibitishwa
 - [ ] WeChat ID imewekwa kwenye duka
 - [ ] Bei CNY + TSh zimewekwa
-- [ ] Escrow imechaguliwa
+- [ ] Njia ya malipo ya muuzaji imewekwa
 - [ ] Rafu 3+ na bidhaa 9+
 - [ ] Kamera/stream URL imepair
 - [ ] Test order imefanikiwa
