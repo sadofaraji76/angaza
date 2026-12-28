@@ -16,7 +16,7 @@ export const sw = {
     compareBest:'0.8 km · Bei nafuu zaidi',
     compareNote:'Bei za mfano. Bei halisi zitatoka kwenye rafu za maduka.',
     chinaKicker:'KUAGIZA KUTOKA CHINA KWA USALAMA',
-    chinaText:'Bei kwa CNY na TSh. Usafirishaji na kodi vinaonekana kabla ya kulipa. Pesa inashikiliwa (escrow) hadi upokee mzigo.',
+    chinaText:'Bei kwa CNY na TSh. Usafirishaji na kodi vinaonekana kabla ya kulipa. Unalipa muuzaji moja kwa moja.',
     storesNear:'Maduka karibu nawe',storesCn:'Maduka ya China',
     storesNearSub:'ziko karibu nawe',storesCnSub:'ziko kwenye ANGAZA',
     searchResultsFor:'matokeo kwa',
@@ -40,7 +40,7 @@ export const sw = {
     resultMeta:'Maduka {total} · Live {live}',
     chipOpen:'Wazi sasa',chipDelivery:'Delivery',chipMpesa:'M-Pesa / Tigo / Airtel',
     chipNear:'Chini ya 1 km',chipCheap:'Bei nafuu',
-    chipAir:'Angani 7–12',chipSea:'Baharini',chipEscrow:'Escrow'
+    chipAir:'Angani 7–12',chipSea:'Baharini'
   },
   store:{
     shelves:'Rafu za duka',shelvesCount:'rafu',items:'bidhaa',

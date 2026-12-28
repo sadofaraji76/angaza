@@ -16,7 +16,7 @@ export const en = {
     compareBest:'0.8 km · Best price',
     compareNote:'Sample prices. Real prices come from store shelves.',
     chinaKicker:'ORDER FROM CHINA SAFELY',
-    chinaText:'Prices in CNY and TSh. Shipping and duty are shown before you pay. Funds are held (escrow) until you receive the goods.',
+    chinaText:'Prices in CNY and TSh. Shipping and duty are shown before you pay. You pay the seller directly.',
     storesNear:'Stores near you',storesCn:'China stores',
     storesNearSub:'near you',storesCnSub:'on ANGAZA',
     searchResultsFor:'results for',
@@ -40,7 +40,7 @@ export const en = {
     resultMeta:'Stores {total} · Live {live}',
     chipOpen:'Open now',chipDelivery:'Delivery',chipMpesa:'M-Pesa / Tigo / Airtel',
     chipNear:'Under 1 km',chipCheap:'Best value',
-    chipAir:'Air 7–12',chipSea:'Sea freight',chipEscrow:'Escrow'
+    chipAir:'Air 7–12',chipSea:'Sea freight'
   },
   store:{
     shelves:'Store shelves',shelvesCount:'shelves',items:'items',
