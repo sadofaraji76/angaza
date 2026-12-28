@@ -1,7 +1,7 @@
-function shops3dHTML(){
-var L=[['Simu','📱🎧'],['Viatu','👟👠'],['Jikoni','🍳🫖'],['Nguo','👗👔'],['Urembo','💄🧴'],['Nyumbani','🛋️💡']];
+function shops3dHTML(m,STORES){
+var L=STORES.filter(function(s){return !m||s.market===m}).slice(0,6).map(function(s){return [s.name,s.ini,s.city]});
 return '<div class="s3d"><div class="s3r" id="s3r">'+L.map(function(d,i){
-return '<div class="s3s" style="transform:rotateY('+i*60+'deg) translateZ(190px)"><p>'+d[1]+'</p><b>Duka la '+d[0]+'</b></div>';
+return '<div class="s3s" style="transform:rotateY('+i*360/L.length+'deg) translateZ(190px)"><p>'+d[1]+'</p><b>'+d[0]+'</b></div>';
 }).join('')+'</div></div>';
 }
 var c=document.createElement('style');
