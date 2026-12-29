@@ -513,6 +513,57 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 }
 </style>
 
+
+<style>
+/* Cyber Hero Banner */
+.hero-banner, .banner, .sf-banner, .featured-banner {
+  background: linear-gradient(145deg, #0a0b10 0%, #161923 100%) !important;
+  border: 2px solid #ff1e2d !important;
+  box-shadow: 0 8px 30px rgba(255, 30, 45, 0.45), inset 0 0 15px rgba(255, 136, 0, 0.15) !important;
+  color: #fff !important;
+  border-radius: 18px !important;
+  position: relative;
+  overflow: hidden;
+}
+.hero-banner h1, .hero-banner h2, .banner h1, .banner h2 {
+  color: #fff !important;
+  text-shadow: 0 0 12px rgba(255, 30, 45, 0.7) !important;
+}
+.hero-banner p, .banner p {
+  color: #d0d5e0 !important;
+}
+.hero-banner .btn, .banner .btn, .hero-banner button, .banner button {
+  background: linear-gradient(90deg, #ff1e2d, #ff8800) !important;
+  color: #fff !important;
+  border: 1px solid #ff8800 !important;
+  box-shadow: 0 0 15px rgba(255, 30, 45, 0.6) !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+}
+
+/* Store Cards (Duka la Mama Asha, n.k.) */
+.store-card, .shop-card, .store-item, .card-store {
+  background: linear-gradient(145deg, #161923, #0a0b10) !important;
+  border: 1.5px solid #ff8800 !important;
+  box-shadow: 0 0 15px rgba(255, 136, 0, 0.3) !important;
+  color: #fff !important;
+  border-radius: 16px !important;
+}
+.store-card h3, .shop-card h3, .store-card .name, .shop-card .name {
+  color: #fff !important;
+  text-shadow: 0 0 8px rgba(255, 30, 45, 0.6) !important;
+}
+.store-card p, .shop-card p, .store-card .desc, .shop-card .desc {
+  color: #ff8800 !important;
+}
+.store-card .initials, .shop-card .initials, .store-card .avatar, .shop-card .avatar {
+  background: #08090d !important;
+  color: #FFD700 !important;
+  border: 1.5px solid #FFD700 !important;
+  box-shadow: 0 0 12px rgba(255, 215, 0, 0.5) !important;
+}
+</style>
+
 </head>
 <body>
 <div id="app"></div>
@@ -4061,7 +4112,7 @@ if ('serviceWorker' in navigator) {
   <div id="angazaHostLiveBlock" style="display:none;border:2px solid #ff1e2d;border-radius:12px;padding:12px;background:#161923;color:#fff;margin-bottom:12px;box-shadow:0 0 18px rgba(255,30,45,.35)">
     <h3 style="margin:0 0 8px;color:#fff">🎥 Muuzaji — Anza Live (Host)</h3>
     <video id="hostVideo" autoplay muted playsinline style="width:100%;max-height:240px;background:#000;border-radius:8px;margin-bottom:8px"></video>
-    <button id="btnStartLive" style="padding:10px 18px;background:#dc2626;color:#fff;border:0;border-radius:8px;font-weight:700">🔴 Anza Live</button>
+    <button id="btnStartLive" style="padding:10px 18px;background:linear-gradient(90deg,#ff1e2d,#ff8800);color:#fff;border:0;border-radius:8px;font-weight:700">🔴 Anza Live</button>
     <button id="btnStopLive" style="display:none;padding:10px 18px;background:#555;color:#fff;border:0;border-radius:8px;font-weight:700">⏹ Maliza Live</button>
     <span id="viewerCount" style="margin-left:10px;font-weight:700;display:none"></span>
   </div>
