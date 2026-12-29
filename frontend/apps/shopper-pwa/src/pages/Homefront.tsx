@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '@angaza/shared/i18n';
 import { LanguageSwitch } from '../components/LanguageSwitch';
+import Shops3D from '../components/Shops3D';
 import './homefront.css';
 
 export default function Homefront() {
@@ -36,6 +37,8 @@ export default function Homefront() {
         {/* Sehemu ya picha ya simu (unaweza kuweka img halisi kama ipo) */}
         <div className="hf-hero-phone">📱</div>
       </section>
+
+      <Shops3D />
 
       {/* Trust bar ya icons */}
       <div className="hf-trust-strip">
