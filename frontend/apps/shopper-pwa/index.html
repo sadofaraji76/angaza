@@ -483,6 +483,36 @@ body{background:radial-gradient(circle at 0 0,#FFF0C2 0,transparent 42%),radial-
 .cart-btn,.hero-btn{background:linear-gradient(120deg,#FFC21A,#FF8A3D)!important;box-shadow:0 8px 18px rgba(255,138,61,.35)}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </style>
+
+<style>
+/* Cyber Live Header */
+.hdr {
+  background: linear-gradient(180deg, #0a0b10, #161923) !important;
+  color: #fff !important;
+  border-bottom: 2px solid #ff1e2d;
+  box-shadow: 0 4px 20px rgba(255, 30, 45, 0.35);
+}
+.hdr .brand {
+  color: #fff !important;
+  font-size: 22px !important;
+  font-weight: 900 !important;
+  letter-spacing: 2px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hdr .brand .star {
+  color: #FFD700 !important;
+  text-shadow: 0 0 10px #FF8800;
+}
+.hdr .brand-sub {
+  font-size: 10px;
+  color: #FF8800;
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+</style>
+
 </head>
 <body>
 <div id="app"></div>
@@ -1333,7 +1363,35 @@ function renderHome(){
   return `
   <div class="hdr">
     <div class="hdr-top">
-      <div class="brand"><span class="star">✳</span> ANGAZA</div>
+      
+<div class="brand">
+  <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ff1e2d" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#08090d" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFD700"/>
+        <stop offset="100%" stop-color="#FF8800"/>
+      </linearGradient>
+    </defs>
+    <circle cx="32" cy="32" r="30" fill="#08090d" stroke="url(#goldGrad)" stroke-width="2.5"/>
+    <circle cx="32" cy="32" r="30" fill="url(#glow)"/>
+    <path d="M32 12 L36 23 L47 23 L38 30 L41.5 41 L32 34 L22.5 41 L26 30 L17 23 L28 23 Z"
+          fill="url(#goldGrad)" stroke="#fff" stroke-width="0.8"/>
+    <rect x="18" y="46" width="28" height="4" rx="2" fill="#ff8800"/>
+    <rect x="22" y="52" width="20" height="2" rx="1" fill="#fff" opacity="0.6"/>
+    <circle cx="48" cy="16" r="5" fill="#ff1e2d" stroke="#fff" stroke-width="1.5">
+      <animate attributeName="opacity" values="1;0.4;1" dur="1.2s" repeatCount="indefinite"/>
+    </circle>
+  </svg>
+  <div>
+    <div style="font-size:22px;font-weight:900;letter-spacing:2px;color:#fff;line-height:1">ANGAZA</div>
+    <div class="brand-sub">LIVE COMMERCE</div>
+  </div>
+</div>
+
       <div class="hdr-right">
         <div class="lang">
           <button class="${state.lang==='sw'?'on':''}" onclick="setLang('sw')">SW</button>
