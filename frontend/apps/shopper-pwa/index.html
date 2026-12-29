@@ -4000,7 +4000,7 @@ if ('serviceWorker' in navigator) {
 <!-- ANGAZA Phase A/B/C + WebRTC Live -->
 <section id="angazaLiveSection" style="padding:16px;background:#fff;border-top:3px solid #066B3A;margin-top:16px">
   <h2 style="color:#066B3A;font-size:18px;margin:0 0 12px">🔴 ANGAZA Live (WebRTC)</h2>
-  <div style="border:2px solid #ff1e2d;border-radius:12px;padding:12px;background:#161923;color:#fff;margin-bottom:12px;box-shadow:0 0 18px rgba(255,30,45,.35)">
+  <div id="angazaHostLiveBlock" style="display:none;border:2px solid #ff1e2d;border-radius:12px;padding:12px;background:#161923;color:#fff;margin-bottom:12px;box-shadow:0 0 18px rgba(255,30,45,.35)">
     <h3 style="margin:0 0 8px;color:#fff">🎥 Muuzaji — Anza Live (Host)</h3>
     <video id="hostVideo" autoplay muted playsinline style="width:100%;max-height:240px;background:#000;border-radius:8px;margin-bottom:8px"></video>
     <button id="btnStartLive" style="padding:10px 18px;background:#dc2626;color:#fff;border:0;border-radius:8px;font-weight:700">🔴 Anza Live</button>
@@ -4008,7 +4008,17 @@ if ('serviceWorker' in navigator) {
     <span id="viewerCount" style="margin-left:10px;font-weight:700;display:none"></span>
   </div>
 
-  <div style="border:2px solid #0088ff;border-radius:12px;padding:12px;background:#0e121c;color:#fff;margin-bottom:12px;box-shadow:0 0 18px rgba(0,136,255,.35)">
+  
+  <div id="angazaShopNotice" style="display:none;padding:10px;margin-bottom:10px;background:#fff3cd;color:#664d03;border:1px solid #ffecb5;border-radius:8px;font-size:13px">
+    🔒 Sehemu ya kurusha Live (Host) ni kwa akaunti ya duka pekee. Tazama Live za maduka hapa chini.
+  </div>
+  <div style="margin-bottom:10px;font-size:12px">
+    <button id="btnToggleShopMode" type="button" style="padding:6px 10px;border:1px solid #066B3A;background:#e8f5e9;color:#066B3A;border-radius:6px;font-weight:700">
+      Mode ya majaribio: <span id="shopModeLabel">Mteja</span> (bonyeza kubadili)
+    </button>
+  </div>
+
+  <div id="angazaViewerLiveBlock" style="border:2px solid #0088ff;border-radius:12px;padding:12px;background:#0e121c;color:#fff;margin-bottom:12px;box-shadow:0 0 18px rgba(0,136,255,.35)">
     <h3 style="margin:0 0 8px;color:#fff">📺 Mteja — Tazama Live</h3>
     <video id="viewerVideo" autoplay playsinline controls style="width:100%;max-height:240px;background:#000;border-radius:8px;margin-bottom:8px"></video>
     <button id="btnJoinLive" style="padding:10px 18px;background:#0057B8;color:#fff;border:0;border-radius:8px;font-weight:700">📺 Jiunge na Live</button>
@@ -4198,6 +4208,59 @@ if ('serviceWorker' in navigator) {
 #angazaLiveSection video { border:2px solid #ff8800 !important; box-shadow:0 0 18px rgba(255,136,0,.4) !important; }
 #angazaLiveSection button { font-weight:800; text-transform:uppercase; letter-spacing:.5px; }
 </style>
+
+
+<script>
+(function(){
+  function isShopAccount(){
+    try{
+      if(localStorage.getItem('angaza.role') === 'shop') return true;
+      if(localStorage.getItem('angaza.role') === 'customer') return false;
+      if(sessionStorage.getItem('angaza.staff')==='1') return true;
+      if(sessionStorage.getItem('angaza.key')) return true;
+      if(localStorage.getItem('angaza.safari_store')) return true;
+      if(localStorage.getItem('angaza.shop_id')||localStorage.getItem('angaza.store_id')) return true;
+      if(window.state && (state.role==='shop'||state.role==='seller'||state.shopId||state.storeId)) return true;
+    }catch(e){}
+    return false;
+  }
+
+  window.applyAngazaLiveRoleUI = function(){
+    var shop = isShopAccount();
+    var host = document.getElementById('angazaHostLiveBlock');
+    var viewer = document.getElementById('angazaViewerLiveBlock');
+    var notice = document.getElementById('angazaShopNotice');
+    var label = document.getElementById('shopModeLabel');
+    if(host) host.style.display = shop ? 'block' : 'none';
+    if(notice) notice.style.display = shop ? 'none' : 'block';
+    if(viewer) viewer.style.display = 'block';
+    if(label) label.textContent = shop ? 'Duka (Muuzaji)' : 'Mteja';
+  };
+
+  window.isAngazaShopAccount = isShopAccount;
+
+  document.addEventListener('DOMContentLoaded', function(){
+    window.applyAngazaLiveRoleUI();
+    var toggle = document.getElementById('btnToggleShopMode');
+    if(toggle){
+      toggle.addEventListener('click', function(){
+        var cur = isShopAccount();
+        localStorage.setItem('angaza.role', cur ? 'customer' : 'shop');
+        window.applyAngazaLiveRoleUI();
+      });
+    }
+    var btn = document.getElementById('btnStartLive');
+    if(btn){
+      btn.addEventListener('click', function(e){
+        if(!isShopAccount()){
+          e.preventDefault(); e.stopImmediatePropagation();
+          alert('Sehemu hii ni kwa akaunti ya duka pekee. Ingia kwenye akaunti ya duka ili kuanza Live.');
+        }
+      }, true);
+    }
+  });
+})();
+</script>
 
 </body>
 </html>
