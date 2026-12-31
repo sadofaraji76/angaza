@@ -448,6 +448,19 @@ body.data-saver .hero-visual img,body.data-saver .phone-frame img{filter:blur(8p
 .wx-btn.alt{background:#fff;color:#07C160;border:1.5px solid #07C160}
 .wx-steps{margin:8px 0 0;padding-left:16px;font-size:11.5px;color:var(--muted);line-height:1.45}
 
+
+/* BATCH_TRUST1_V1 */
+.inspect-badge{display:inline-flex;align-items:center;gap:4px;background:#DDF0E3;color:#0F5132;font-size:10px;font-weight:900;padding:3px 8px;border-radius:99px;border:1px solid rgba(15,81,50,.25)}
+.inspect-badge.pending{background:#FEF3C7;color:#92400E;border-color:rgba(146,64,14,.25)}
+.otp-box{margin:12px 14px 0;background:linear-gradient(135deg,#055D33,#0A8A4B);color:#fff;border-radius:16px;padding:14px;text-align:center}
+.otp-box h3{margin:0 0 4px;font-size:14px;font-weight:900;color:#F5B700}
+.otp-code{font-size:34px;font-weight:900;letter-spacing:10px;margin:8px 0;color:#F5B700;font-family:'Courier New',monospace}
+.otp-box small{display:block;opacity:.85;font-size:11px}
+.otp-input{width:140px;text-align:center;letter-spacing:10px;font-size:22px;font-weight:900;border:2px solid #F5B700;border-radius:12px;padding:8px;margin:8px auto;display:block;background:#fff;color:#0F5132}
+.otp-verify{background:#F5B700;color:#12261C;border:0;border-radius:12px;padding:10px 20px;font-weight:900;font-size:13px}
+.here-btn{background:linear-gradient(135deg,#E63946,#FF6B35);color:#fff;border:0;border-radius:99px;padding:10px 18px;font-weight:900;font-size:13px;box-shadow:0 6px 16px rgba(230,57,70,.35)}
+.here-count{display:inline-block;background:#fff;color:#E63946;font-size:11px;font-weight:900;padding:2px 8px;border-radius:99px;margin-left:4px}
+
 </style>
 
 <script>
@@ -1158,6 +1171,11 @@ PRODUCTS_STRIP.forEach((p, i) => {
 });
 
 let state = {
+  otpCodes: JSON.parse(localStorage.getItem('angaza.otp')||'{}'),
+  inspected: JSON.parse(localStorage.getItem('angaza.inspected')||'{}'),
+  hereCount: JSON.parse(localStorage.getItem('angaza.here')||'{}'),
+  soundOn: localStorage.getItem('angaza.sound')!=='0',
+  lastHereTs: {},
   ccEnabled: false,
   ccText: '',
   ccTranslated: '',
@@ -1595,6 +1613,7 @@ function renderStore(id) {
         <p>${st.sub[state.lang]}</p>
       </div>
     </div>
+    <div style="margin-top:8px"><span class="${window.getInspectionLabel(st.id).cls}">${window.getInspectionLabel(st.id).text}</span></div>
     <div class="sf-badges">
       <span class="gold">★ ${st.rating} / 5</span>
       <span>${st.viewers || 234} ${state.lang==='sw'?'wateja':state.lang==='zh'?'位顾客':'customers'}</span>
@@ -1651,9 +1670,10 @@ function renderStore(id) {
 
   
   <div class="live-box">
-    <div class="live-head">
+    <div class="live-head" style="flex-wrap:wrap">
       <span class="live-pill"><i></i> LIVE</span>
       <span>${x.liveTitle} · 👁 ${st.viewers || 234} ${x.liveViewers}</span>
+      <button class="here-btn" onclick="window.sendImHere('${st.id}')" style="padding:5px 12px;font-size:11px">✋ Nipo Hapa (${state.hereCount[st.id] || 0})</button>
     </div>
     ${state.liveBanner ? `<div class="live-msg">📣 ${escHtml(state.liveBanner)}</div>` : ''}
     ${state.flashOffer && state.flashEnd > Date.now() ? `<div class="flash-offer">⚡ ${escHtml(state.flashOffer)} <span id="flashTimer">${flashLeftText()}</span></div>` : ''}
@@ -2118,6 +2138,22 @@ function renderOperator(){
       <small style="color:var(--muted);display:block;margin-top:6px">Inachunguza picha/video ya Live Stage; mwendo ukionekana inatuma alert na auto-banner (kwa Lodge: "🐘 Mwendo umeonekana poolside!").</small>
     </div>
 
+    
+    <div class="scard" style="display:block;margin-top:12px">
+      <b>✋ "Nipo Hapa" (Interest Counter)</b>
+      <small style="color:var(--muted);display:block;margin-top:2px">Wateja wanaobonyeza "I'm Here" kwenye live yako — wako tayari kununua!</small>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+        <span style="font-size:24px;font-weight:900;color:var(--coral)">${state.hereCount[st.id] || 0}</span>
+        <span style="font-size:12px;color:var(--muted)">wateja tayari</span>
+        <button class="chip" onclick="window.resetHereCount('${st.id}')">🔄 Reset</button>
+      </div>
+    </div>
+    <div class="scard" style="display:block;margin-top:12px">
+      <b>✅ Inspection Badge</b>
+      <small style="color:var(--muted);display:block;margin-top:2px">Weka beji ya ukaguzi wa duka kwa mwezi huu.</small>
+      <button class="chip on" style="margin-top:8px" onclick="window.markStoreInspected('${st.id}')">✔ Weka Imekaguliwa</button>
+    </div>
+
     <div class="pay-box" style="margin:0 0 14px">
       <h3>${state.lang==='sw'?'Maelekezo ya Opereta':state.lang==='zh'?'操作说明':'Operator Notes'}</h3>
       <p class="pay-note">
@@ -2318,6 +2354,7 @@ window.setOrderStatus = function(id, status){
   if(!o) return;
   o.status = status; saveOrders();
   fetch((localStorage.getItem('angaza.apiBase')||'https://angaza-api-fswt.onrender.com')+'/api/v1/orders/'+id+'?status='+status, {method:'PATCH'}).catch(()=>{});
+  if (status === 'completed' && typeof window.playChaChing === 'function') window.playChaChing();
   toast('📦 ' + id + ' → ' + status);
   render(true);
 };
@@ -2352,7 +2389,20 @@ function renderOrders(){
   }
   return `<div class="dir"><div class="dir-bar"><a class="dir-back" href="#/">←</a><h1>${x.ordersNav}</h1></div>
     <div class="slist">${state.orders.map(o=>`
-      <div class="scard" style="display:block">
+      
+  ${o.status === 'ready' || o.status === 'packing' ? `
+  <div class="otp-box">
+    <h3>🔒 Delivery OTP — Code ya Mzigo</h3>
+    <small>Mpe boda au agent code hii baada ya kuona bidhaa zako.</small>
+    <div class="otp-code">${window.getDeliveryOTP(o.id)}</div>
+    <small>Boda ataingiza code kwenye app yake kuthibitisha.</small>
+    <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+      <input id="otpCheckInput" class="otp-input" type="tel" maxlength="4" placeholder="••••">
+      <button class="otp-verify" onclick="window.verifyDeliveryOTP('${o.id}', document.getElementById('otpCheckInput').value)">Verify</button>
+    </div>
+  </div>` : ''}
+
+    <div class="scard" style="display:block">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <b><a href="#/order/${o.id}" style="color:var(--green);text-decoration:underline">${o.id}</a> · ${o.storeName}</b>
           <span class="jumla">${statusLabel(o.status)}</span>
@@ -2461,7 +2511,10 @@ function renderAccount(){
     </div>
     ${window.renderLoyaltyCard()}
     <div class="scard" style="display:block">
-      <b>💱 FX Rate: 1 CNY ≈ TSh ${window.getFxRate()} <button class="chip" onclick="window.refreshFxRate()">Refresh</button></b>
+      <b>🔔 Sauti / Sound</b>
+      <button class="chip" style="margin-top:8px" onclick="window.toggleSound()">${state.soundOn ? '🔔 Sound ON' : '🔕 Sound OFF'}</button>
+      <small style="color:var(--muted);display:block;margin-top:4px">Cha-ching! inasikika oda inapoingia.</small>
+      <b style="display:block;margin-top:10px">💱 FX Rate: 1 CNY ≈ TSh ${window.getFxRate()} <button class="chip" onclick="window.refreshFxRate()">Refresh</button></b>
       <b style="display:block;margin-top:8px">API Base (FastAPI)</b>
       <input value="${api}" onchange="window.saveApiBase(this.value)"
         style="width:100%;margin-top:8px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit">
@@ -3809,6 +3862,95 @@ window.updateStoreMeta = function(st){
   window.copyWeChatId = function(id){
     if (navigator.clipboard) navigator.clipboard.writeText(id).catch(function(){});
     toast('🟢 WeChat ID imecopy: ' + id);
+  };
+})();
+
+
+/* BATCH_TRUST1_V1 — Inspection Badge, Delivery OTP, Cha-ching Sound, Im Here */
+(function trust1(){
+  window.markStoreInspected = function(storeId){
+    var dt = new Date().toLocaleDateString('en-GB', {month:'short', year:'numeric'});
+    state.inspected[storeId] = dt;
+    localStorage.setItem('angaza.inspected', JSON.stringify(state.inspected));
+    toast('✅ Duka limekaguliwa: ' + dt);
+    render(true);
+  };
+  window.getInspectionLabel = function(storeId){
+    var dt = state.inspected[storeId];
+    if (dt) return {text: '✔ Imekaguliwa ' + dt, cls: 'inspect-badge'};
+    return {text: '⏳ Ukaguzi unafuata', cls: 'inspect-badge pending'};
+  };
+  window.generateDeliveryOTP = function(orderId){
+    var code = String(Math.floor(1000 + Math.random()*9000));
+    state.otpCodes[orderId] = { code: code, ts: Date.now(), verified: false };
+    localStorage.setItem('angaza.otp', JSON.stringify(state.otpCodes));
+    return code;
+  };
+  window.getDeliveryOTP = function(orderId){
+    var o = state.otpCodes[orderId];
+    if (!o) { return window.generateDeliveryOTP(orderId); }
+    return o.code;
+  };
+  window.verifyDeliveryOTP = function(orderId, entered){
+    var o = state.otpCodes[orderId];
+    if (!o) { toast('⚠️ OTP haipo'); return; }
+    if (String(entered).trim() === String(o.code)){
+      o.verified = true;
+      state.otpCodes[orderId] = o;
+      localStorage.setItem('angaza.otp', JSON.stringify(state.otpCodes));
+      toast('✅ OTP imethibitishwa — mzigo unaweza kukabidhiwa!');
+      if (typeof window.setOrderStatus === 'function') window.setOrderStatus(orderId, 'completed');
+      render(true);
+    } else {
+      toast('❌ OTP si sahihi — hakikisha na mteja');
+    }
+  };
+  window.playChaChing = function(){
+    if(!state.soundOn) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      var ctx = window.__angazaAC || (window.__angazaAC = new AC());
+      if(ctx.state === 'suspended') ctx.resume().catch(function(){});
+      [523.25, 659.25].forEach(function(freq, i){
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i*0.09);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime + i*0.09);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i*0.09 + 0.15);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i*0.09);
+        osc.stop(ctx.currentTime + i*0.09 + 0.18);
+      });
+    } catch(e){}
+  };
+  window.toggleSound = function(){
+    state.soundOn = !state.soundOn;
+    localStorage.setItem('angaza.sound', state.soundOn ? '1' : '0');
+    toast(state.soundOn ? '🔔 Sauti imewashwa' : '🔕 Sauti imezimwa');
+    if(state.soundOn) window.playChaChing();
+    render(true);
+  };
+  window.sendImHere = function(storeId){
+    var now = Date.now();
+    var last = state.lastHereTs[storeId] || 0;
+    if (now - last < 3000) { return; }
+    state.lastHereTs[storeId] = now;
+    state.hereCount[storeId] = (state.hereCount[storeId]||0) + 1;
+    localStorage.setItem('angaza.here', JSON.stringify(state.hereCount));
+    try {
+      if (typeof broadcastLive === 'function') {
+        broadcastLive(storeId, { here: state.hereCount[storeId] });
+      }
+    } catch(e){}
+    toast('✋ Umeonyesha uko tayari kununua — opereta anaona!');
+    render(true);
+  };
+  window.resetHereCount = function(storeId){
+    state.hereCount[storeId] = 0;
+    localStorage.setItem('angaza.here', JSON.stringify(state.hereCount));
+    render(true);
   };
 })();
 
