@@ -1170,6 +1170,7 @@ PRODUCTS_STRIP.forEach((p, i) => {
 });
 
 let state = {
+  phaseAUrl: 'https://angaza-phase-a-api.onrender.com',
   otpCodes: JSON.parse(localStorage.getItem('angaza.otp')||'{}'),
   inspected: JSON.parse(localStorage.getItem('angaza.inspected')||'{}'),
   hereCount: JSON.parse(localStorage.getItem('angaza.here')||'{}'),
