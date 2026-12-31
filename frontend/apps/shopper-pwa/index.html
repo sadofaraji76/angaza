@@ -460,6 +460,12 @@ body.data-saver .hero-visual img,body.data-saver .phone-frame img{filter:blur(8p
 .here-btn{background:linear-gradient(135deg,#E63946,#FF6B35);color:#fff;border:0;border-radius:99px;padding:10px 18px;font-weight:900;font-size:13px;box-shadow:0 6px 16px rgba(230,57,70,.35)}
 .here-count{display:inline-block;background:#fff;color:#E63946;font-size:11px;font-weight:900;padding:2px 8px;border-radius:99px;margin-left:4px}
 
+
+/* WEBRTC_LIVE_V1 */
+.live-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:2;display:none}
+.live-video.on{display:block}
+.live-cam-badge{display:inline-flex;align-items:center;gap:5px;background:#E63946;color:#fff;font-size:10px;font-weight:900;padding:3px 9px;border-radius:99px}
+
 </style>
 
 <script>
@@ -1679,7 +1685,8 @@ function renderStore(id) {
     ${state.flashOffer && state.flashEnd > Date.now() ? `<div class="flash-offer">⚡ ${escHtml(state.flashOffer)} <span id="flashTimer">${flashLeftText()}</span></div>` : ''}
     
     <div class="live-stage">
-      ${sType === 'none' ? `<img id="liveStageImg" src="${(st.banners && st.banners[state.liveCam % st.banners.length]) || IMG.shop[0]}" onerror="this.onerror=null;this.src='${HOSP_FALLBACK}'" alt="Live shelf">` :
+      ${sType === 'none' ? `<video id="liveStageVideo" class="live-video" autoplay playsinline muted></video>
+      <img id="liveStageImg" src="${(st.banners && st.banners[state.liveCam % st.banners.length]) || IMG.shop[0]}" onerror="this.onerror=null;this.src='${HOSP_FALLBACK}'" alt="Live shelf">` :
         sType === 'youtube' ? `<iframe class="live-iframe" src="${toYouTubeEmbed(streamUrl)}" title="Live" allow="autoplay; encrypted-media" allowfullscreen></iframe>` :
         sType === 'hls' ? `<video class="live-video" id="liveStageVideo" autoplay muted loop playsinline poster="${(st.banners && st.banners[0]) || IMG.shop[0]}"><source src="${streamUrl}" type="application/x-mpegURL"></video>` :
         `<video class="live-video" id="liveStageVideo" autoplay muted loop playsinline poster="${(st.banners && st.banners[0]) || IMG.shop[0]}" onerror="this.style.display='none';var i=document.getElementById('liveStageImg');if(i)i.style.display='block'"><source src="${streamUrl}" type="video/mp4"></video><img id="liveStageImg" style="display:none" src="${(st.banners && st.banners[0]) || IMG.shop[0]}" alt="Live fallback">`}
@@ -2069,7 +2076,15 @@ function renderOperator(){
     </div>
 
     <div class="scard" style="display:block;margin-bottom:12px">
-      <b>📡 Live Stream URL (MP4 / HLS / YouTube Live)</b>
+      <div class="scard" style="display:block;margin-bottom:12px">
+      <b>📹 WebRTC Camera Live (video halisi)</b>
+      <small style="color:var(--muted);display:block;margin-top:2px">Tumia kamera ya simu/kompyuta kama live stream ya kweli — wateja wanaona video moja kwa moja.</small>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button class="chip on" onclick="window.startLiveCamera('${st.id}')">📹 Anzisha Camera Live</button>
+        <button class="chip" onclick="window.stopLiveCamera()">⏹ Simamisha</button>
+      </div>
+    </div>
+    <b>📡 Live Stream URL (MP4 / HLS / YouTube Live)</b>
       <small style="display:block;color:var(--green);font-weight:800;margin-top:4px">📷 Kamera zilizopair: ${getDevices(st.id).filter(d=>d.streamUrl).map(d=>d.name+' (Cam '+(d.slot+1)+')').join(', ') || 'Hakuna (tumia URL hapa chini)'}</small>
       <input value="${state.liveStreamUrl || DEMO_STREAMS[st.id] || ''}" placeholder="https://...mp4 au YouTube link"
         onchange="window.operatorSetStream('${st.id}', this.value)"
@@ -3954,6 +3969,175 @@ window.updateStoreMeta = function(st){
   };
 })();
 
+
+/* WEBRTC_LIVE_V1 */
+(function webrtcLive(){
+  var SOCKET_URL = 'https://angaza-phase-a-api.onrender.com';
+  var socket = null;
+  var localStream = null;
+  var viewerPCs = new Map();
+  var currentLiveId = null;
+  var isHost = false;
+  var currentPC = null;
+  var socketReady = false;
+
+  function loadSocketIO(cb){
+    if (window.io) { cb(); return; }
+    var s = document.createElement('script');
+    s.src = 'https://cdn.socket.io/4.8.4/socket.io.min.js';
+    s.onload = function(){ cb(); };
+    s.onerror = function(){ toast('⚠️ Socket.IO imeshindwa kupakia'); };
+    document.head.appendChild(s);
+  }
+
+  function ensureSocket(cb){
+    if (socket && socketReady) { cb && cb(); return; }
+    loadSocketIO(function(){
+      try {
+        socket = window.io(SOCKET_URL, {
+          transports: ['websocket', 'polling'],
+          reconnection: true,
+          reconnectionAttempts: 5,
+          timeout: 20000
+        });
+        socket.on('connect', function(){
+          socketReady = true;
+          console.log('[WebRTC] connected:', socket.id);
+          cb && cb();
+        });
+        socket.on('disconnect', function(){ socketReady = false; });
+
+        // HOST
+        socket.on('viewer:joined', async function(data){
+          if (!isHost || !localStream) return;
+          var viewerId = data.viewerId;
+          try {
+            var pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] });
+            localStream.getTracks().forEach(function(t){ pc.addTrack(t, localStream); });
+            pc.onicecandidate = function(e){ if (e.candidate) socket.emit('webrtc:ice', { candidate: e.candidate, to: viewerId }); };
+            pc.onconnectionstatechange = function(){ if (pc.connectionState === 'failed' || pc.connectionState === 'closed') viewerPCs.delete(viewerId); };
+            var offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            socket.emit('webrtc:offer', { liveId: currentLiveId, offer: offer, to: viewerId });
+            viewerPCs.set(viewerId, pc);
+          } catch(e){ console.error('[WebRTC] offer error:', e); }
+        });
+
+        socket.on('webrtc:answer', async function(data){
+          if (!isHost) return;
+          var pc = viewerPCs.get(data.from);
+          if (pc) { try { await pc.setRemoteDescription(new RTCSessionDescription(data.answer)); } catch(e){} }
+        });
+
+        socket.on('webrtc:ice', async function(data){
+          if (!isHost) return;
+          var pc = viewerPCs.get(data.from);
+          if (pc) { try { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch(e){} }
+        });
+
+        // VIEWER
+        socket.on('webrtc:offer', async function(data){
+          if (isHost) return;
+          try {
+            currentPC = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] });
+            currentPC.ontrack = function(e){
+              var stream = e.streams[0];
+              window.__liveStream = stream;
+              var v = document.getElementById('liveStageVideo');
+              if (v) { v.srcObject = stream; v.classList.add('on'); v.play().catch(function(){}); }
+              var img = document.getElementById('liveStageImg');
+              if (img) img.style.display = 'none';
+              toast('📺 Live video imeunganishwa');
+            };
+            currentPC.onicecandidate = function(e){ if (e.candidate) socket.emit('webrtc:ice', { candidate: e.candidate, to: data.from }); };
+            await currentPC.setRemoteDescription(new RTCSessionDescription(data.offer));
+            var answer = await currentPC.createAnswer();
+            await currentPC.setLocalDescription(answer);
+            socket.emit('webrtc:answer', { answer: answer, to: data.from });
+          } catch(e){ console.error('[WebRTC] answer error:', e); }
+        });
+
+        socket.on('webrtc:ice', async function(data){
+          if (isHost) return;
+          if (currentPC) { try { await currentPC.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch(e){} }
+        });
+
+        socket.on('live:ended', function(){
+          if (isHost) return;
+          stopViewer();
+          toast('⏹ Live imeisha');
+        });
+      } catch(e){ console.error('[WebRTC] init:', e); toast('⚠️ Socket: ' + e.message); }
+    });
+  }
+
+  function stopViewer(){
+    if (currentPC) { try { currentPC.close(); } catch(e){} currentPC = null; }
+    window.__liveStream = null;
+    var v = document.getElementById('liveStageVideo');
+    if (v) { v.srcObject = null; v.classList.remove('on'); }
+    var img = document.getElementById('liveStageImg');
+    if (img) img.style.display = 'block';
+  }
+
+  window.startLiveCamera = async function(liveId){
+    liveId = liveId || 'default';
+    try {
+      var stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: true
+      });
+      localStream = stream;
+      isHost = true;
+      currentLiveId = liveId;
+      window.__liveStream = stream;
+      var v = document.getElementById('liveStageVideo');
+      if (v) { v.srcObject = stream; v.classList.add('on'); v.muted = true; v.play().catch(function(){}); }
+      var img = document.getElementById('liveStageImg');
+      if (img) img.style.display = 'none';
+      ensureSocket(function(){
+        socket.emit('live:start', { liveId: liveId });
+        toast('📹 Live camera imeanza — wateja wanaweza kujiunga');
+      });
+    } catch(e){ toast('📹 Camera: ' + e.message); }
+  };
+
+  window.stopLiveCamera = function(){
+    if (localStream) { localStream.getTracks().forEach(function(t){ t.stop(); }); localStream = null; }
+    viewerPCs.forEach(function(pc){ try{pc.close();}catch(e){} });
+    viewerPCs.clear();
+    if (socket && isHost && currentLiveId) socket.emit('live:end', { liveId: currentLiveId });
+    isHost = false; currentLiveId = null; window.__liveStream = null;
+    var v = document.getElementById('liveStageVideo');
+    if (v) { v.srcObject = null; v.classList.remove('on'); }
+    var img = document.getElementById('liveStageImg');
+    if (img) img.style.display = 'block';
+    toast('⏹ Live imesimama');
+  };
+
+  window.joinLiveViewer = function(liveId){
+    liveId = liveId || 'default';
+    ensureSocket(function(){
+      socket.emit('live:join', { liveId: liveId });
+    });
+  };
+
+  // Re-attach after DOM re-render
+  if (window.MutationObserver) {
+    var observer = new MutationObserver(function(){
+      if (window.__liveStream) {
+        var v = document.getElementById('liveStageVideo');
+        if (v && v.srcObject !== window.__liveStream) {
+          v.srcObject = window.__liveStream;
+          v.classList.add('on');
+          v.play().catch(function(){});
+        }
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+
 function render(keepScroll){
   const r = parseRoute();
   const app = document.getElementById('app');
@@ -4014,6 +4198,7 @@ function render(keepScroll){
     }
     try {
       app.innerHTML = renderStore(r.id);
+      setTimeout(function(){ if(window.joinLiveViewer) try{ window.joinLiveViewer(r.id); }catch(e){} }, 800);
       connectWS(r.id);
     } catch(err){
       console.error('renderStore error', err);
