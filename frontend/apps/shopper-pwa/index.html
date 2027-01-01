@@ -1683,7 +1683,40 @@ function renderStore(id) {
       <li>Fungua WeChat → Search/Add Contacts.</li>
       <li>Paste ID → Add → Tuma ujumbe kuhusu oda yako.</li>
     </ol>
-  </div>` : ''}
+  
+  /* STORE_LIVE_FRAME_V1 */
+  <div id="liveCamPanelV1" style="margin:14px 14px 96px;padding:16px;background:linear-gradient(160deg,#0d1018,#06070a);border:1.5px solid rgba(255,215,0,.35);border-radius:22px;color:#fff">
+    <h2 style="color:#FFD700;font-size:18px;margin:0 0 10px;font-weight:900">🔴 ANGAZA LIVE (WEBRTC)</h2>
+
+    <div class="cam-box" style="background:#000;border:1.5px solid rgba(255,215,0,.55);border-radius:16px;min-height:180px;display:flex;align-items:center;justify-content:center;color:#b8c0ce;margin-bottom:12px;overflow:hidden;position:relative">
+      <span id="camHostPlaceholder">Muuza­ji — Anza Live (Host)</span>
+      <video id="liveStageVideo" class="live-video" autoplay playsinline muted></video>
+    </div>
+    <button class="cam-btn" onclick="window.startLiveCamera && window.startLiveCamera('${st.id}')" style="background:linear-gradient(90deg,#ff1e2d,#ff8800);color:#fff;border:1px solid #FFD700;border-radius:99px;padding:10px 20px;font-weight:900;box-shadow:0 0 18px rgba(255,30,45,.6);cursor:pointer;margin-right:8px">📹 ANZA LIVE (Host)</button>
+    <button class="cam-btn alt" onclick="window.stopLiveCamera && window.stopLiveCamera()" style="background:#12151f;color:#FFD700;border:1px solid #FFD700;border-radius:99px;padding:10px 20px;font-weight:900;cursor:pointer">⏹ Simamisha</button>
+
+    <hr style="border-color:rgba(255,215,0,.2);margin:16px 0">
+
+    <h2 style="color:#FFD700;font-size:18px;margin:0 0 10px;font-weight:900">📺 MTEJA — TAZAMA LIVE</h2>
+    <div class="cam-box" style="background:#000;border:1.5px solid rgba(255,215,0,.55);border-radius:16px;min-height:180px;display:flex;align-items:center;justify-content:center;color:#b8c0ce;margin-bottom:12px;overflow:hidden;position:relative">
+      <span id="camViewerPlaceholder">Mteja — Tazama Live</span>
+      <video id="liveViewerVideo" autoplay playsinline muted></video>
+    </div>
+    <button class="cam-btn" onclick="window.joinLiveViewer && window.joinLiveViewer('${st.id}')" style="background:linear-gradient(90deg,#ff1e2d,#ff8800);color:#fff;border:1px solid #FFD700;border-radius:99px;padding:10px 20px;font-weight:900;box-shadow:0 0 18px rgba(255,30,45,.6);cursor:pointer">📺 Jiunge na Live</button>
+
+    <hr style="border-color:rgba(255,215,0,.2);margin:16px 0">
+
+    <h2 style="color:#FFD700;font-size:18px;margin:0 0 10px;font-weight:900">🤖 Angaza Live Intelligence</h2>
+    <div style="color:#d0d5e0;font-size:13px;margin-bottom:8px">
+      <strong id="pbSellerName" style="color:#FFD700">${st.name}</strong><br>
+      Trust: ${Math.round((st.rating || 4.5) * 20)}/100
+    </div>
+    <input id="aiQuestion" placeholder="Uliza AI Co-Host..." style="background:#12151f;color:#fff;border:1px solid rgba(255,215,0,.35);border-radius:10px;padding:8px 10px;width:100%;box-sizing:border-box;margin-bottom:8px">
+    <button class="cam-btn" onclick="window.pbAsk && window.pbAsk()" style="background:linear-gradient(90deg,#ff1e2d,#ff8800);color:#fff;border:1px solid #FFD700;border-radius:99px;padding:10px 20px;font-weight:900;cursor:pointer">🤖 Uliza</button>
+    <input id="translateInput" placeholder="Tafsiri (Kiswahili ↔ English)..." style="background:#12151f;color:#fff;border:1px solid rgba(255,215,0,.35);border-radius:10px;padding:8px 10px;width:100%;box-sizing:border-box;margin:8px 0">
+    <button class="cam-btn alt" onclick="window.pbTranslate && window.pbTranslate()" style="background:#12151f;color:#FFD700;border:1px solid #FFD700;border-radius:99px;padding:10px 20px;font-weight:900;cursor:pointer">🌐 Tafsiri</button>
+  </div>
+</div>` : ''}
 
   <div class="sf-stats">
     ${st.stats.map(s => `<div><b>${s[0]}</b><small>${state.lang==='zh'&&s[3]?s[3]:(state.lang==='sw'?s[1]:s[2])}</small></div>`).join('')}
