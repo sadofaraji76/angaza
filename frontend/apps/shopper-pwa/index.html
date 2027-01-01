@@ -5073,6 +5073,42 @@ body:has(a[href="#/"]) #aiPanel {
 </style>
 
 <script src="/angaza/shops3d.js"></script>
+<script>
+
+/* HIDE_HOME_WEBRTC_JS_V1 */
+(function hideHomeWebrtc(){
+  function hideOnHome(){
+    var isHome = location.hash === '' || location.hash === '#/' || location.hash === '#';
+    var sels = [
+      '#webrtcSection', '.webrtc-section', '#liveWebrtcSection',
+      '.live-intel', '#aiPanel', '.ai-panel',
+      '[id*="webrtc"]', '[class*="webrtc"]',
+      '[id*="liveIntel"]', '[class*="live-intel"]'
+    ];
+    sels.forEach(function(sel){
+      document.querySelectorAll(sel).forEach(function(el){
+        // Usificha kama iko ndani ya storefront (ina .sf-top au .live-box)
+        if (el.closest('.sf-top') || el.closest('.live-box')) return;
+        el.style.display = isHome ? 'none' : '';
+      });
+    });
+  }
+  window.addEventListener('hashchange', hideOnHome);
+  document.addEventListener('DOMContentLoaded', hideOnHome);
+  // Re-check baada ya renderHome
+  var origRender = window.render;
+  if (typeof origRender === 'function') {
+    window.render = function(){
+      origRender.apply(this, arguments);
+      setTimeout(hideOnHome, 50);
+    };
+  }
+  // MutationObserver kama render inaitwa bila window.render
+  new MutationObserver(function(){ setTimeout(hideOnHome, 20); })
+    .observe(document.body, { childList: true, subtree: true });
+})();
+
+</script>
 </body>
 </html>
 
