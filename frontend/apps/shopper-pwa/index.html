@@ -1499,7 +1499,7 @@ function renderHome(){
     <div class="dots">${IMG.streamers.map((_,i)=>`<i class="${i===state.heroIdx%IMG.streamers.length?'on':''}"></i>`).join('')}</div>
   </section>
 
-  ${shops3dHTML('',STORES)}
+  
   <div class="trust fu">
     ${x.trust.map((label,i)=>{
       const ic = ['🛒','🛡️','🚚','🎧'][i];
@@ -1587,7 +1587,7 @@ function renderDirectory(market){
       ${x.storesCount} ${all.length} · ${x.liveWord} ${all.filter(s=>s.live).length}
     </div>
 
-    ${shops3dHTML(market,STORES)}
+    
     <div class="slist" id="slist"></div>
   </div>`;
 }
