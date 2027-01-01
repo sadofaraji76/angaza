@@ -1628,6 +1628,23 @@ function renderStore(id) {
       <span>🕗 ${st.hours[state.lang]}</span>
       <span>📦 ${st.fresh[state.lang]}</span>
     </div>
+
+  <div class="seller-bio-card">
+    <div style="display:flex;gap:12px;align-items:center">
+      <div class="bio-logo">${st.ini || 'AN'}</div>
+      <div>
+        <div class="bio-title">${st.name}</div>
+        <div class="bio-text">${st.sub[state.lang]}</div>
+      </div>
+    </div>
+    <div class="bio-text" style="margin-top:8px">
+      ${state.lang === 'sw' ? 'Karibu dukani kwangu! Tunauza bidhaa bora za moja kwa moja kupitia live. Karibu uulize chochote.' : 'Welcome to my store! We sell quality products directly through live stream. Feel free to ask anything.'}
+    </div>
+    <div class="seller-gallery">
+      ${(st.banners || IMG.shop).slice(0, 6).map(img => '<img src="' + img + '" alt="product">').join('')}
+    </div>
+  </div>
+
   </div>
 
   <div class="sf-banner">
@@ -4393,7 +4410,7 @@ if ('serviceWorker' in navigator) {
         })
       });
       const d = await r.json();
-      out.innerHTML = `<strong>AI:</strong> ${d.answer}<div style="font-size:11px;color:#666">Chanzo: ${d.source}</div>`;
+      out.innerHTML = `<strong>AI:</strong> ${d.answer}<div style="font-size:11px;color:#666">${d.source}</div>`;
     } catch(e) {
       out.textContent = 'Kosa: ' + e.message;
     }
@@ -4412,7 +4429,7 @@ if ('serviceWorker' in navigator) {
         body: JSON.stringify({ text: t, from: 'sw', to: 'en' })
       });
       const d = await r.json();
-      out.innerHTML = '<strong>EN:</strong> ' + d.translated + '<div style="font-size:11px;color:#666">Chanzo: ' + d.source + '</div>';
+      out.innerHTML = '<strong>EN:</strong> ' + d.translated + '<div style="font-size:11px;color:#666">' + d.source + '</div>';
     } catch(e) {
       out.textContent = 'Kosa: ' + e.message;
     }
@@ -4973,6 +4990,24 @@ body{background:radial-gradient(circle at 0 0,#2a0a10 0,transparent 40%),radial-
   padding: 2px 10px !important;
   box-shadow: 0 0 10px rgba(255, 30, 45, 0.8) !important;
 }
+
+
+/* SELLER_BIO_AI_CYBER_V1 */
+.seller-bio-card{background:linear-gradient(160deg,#12151f,#08090d)!important;border:1.5px solid rgba(255,215,0,.4)!important;border-radius:18px!important;padding:14px!important;margin:12px 0!important;box-shadow:0 8px 24px rgba(0,0,0,.6)!important}
+.seller-bio-card .bio-logo{width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,#ff1e2d,#ff8800);border:2px solid #FFD700;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#fff;box-shadow:0 0 14px rgba(255,136,0,.5)}
+.seller-bio-card .bio-text{color:#d0d5e0;font-size:13px;line-height:1.4;margin-top:8px}
+.seller-bio-card .bio-title{color:#FFD700;font-weight:900;font-size:16px}
+.seller-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.seller-gallery img{width:100%;height:80px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,215,0,.3)}
+#aiPanel,.ai-panel,.ai-box,#aiBox,.live-intel,#liveIntel{background:#0d1018!important;color:#fff!important;border:1px solid rgba(255,215,0,.3)!important;border-radius:18px!important;padding:14px!important;margin:12px 0!important}
+#aiPanel h1,#aiPanel h2,#aiPanel h3,.ai-panel h1,.ai-panel h2,.ai-panel h3,.live-intel h1,.live-intel h2,.live-intel h3{color:#FFD700!important}
+#aiPanel p,#aiPanel small,.ai-panel p,.live-intel p{color:#d0d5e0!important}
+#aiPanel input,.ai-panel input,.live-intel input{background:#12151f!important;color:#fff!important;border:1px solid rgba(255,215,0,.35)!important;border-radius:10px!important}
+#aiPanel button,.ai-panel button,.live-intel button{background:linear-gradient(90deg,#ff1e2d,#ff8800)!important;color:#fff!important;border:1px solid #FFD700!important;border-radius:99px!important;font-weight:900!important}
+.wx-card,.pay-card,.payment-card,.pay-note{background:#12151f!important;color:#fff!important;border:1px solid rgba(255,215,0,.35)!important;border-radius:16px!important}
+.wx-card h3,.pay-card h3{color:#FFD700!important}
+.wx-card p,.pay-card p,.pay-card small{color:#c9d0dd!important}
+.pin-box,.shelf-pin,.sf-pin,.pin-to-order{background:#12151f!important;color:#fff!important;border:1px solid rgba(255,215,0,.25)!important;border-radius:14px!important}
 
 </style>
 
