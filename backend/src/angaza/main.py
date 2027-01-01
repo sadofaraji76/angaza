@@ -100,7 +100,7 @@ def get_app() -> FastAPI:
 
 app = create_app()  # module-level instance for standard ASGI imports
 @app.get("/")
-async def root() -> None:
+async def root() -> dict[str, str]:
     return {
         "status": "ok",
         "service": "angaza-api",
