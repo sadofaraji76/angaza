@@ -601,8 +601,8 @@ const IMG = {
     'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'
   ],
   dar:[
-    'https://images.unsplash.com/photo-1514924013411-cbf25faa35bb?auto=format&fit=crop&w=500&q=80',
-    'https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?auto=format&fit=crop&w=500&q=80'
+    './kariakoo.jpg',
+    './kariakoo.jpg'
   ],
   china:[
     'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=500&q=80',
@@ -5817,6 +5817,21 @@ body:has(#app .hero) .prods .pcard img{border-radius:36px 36px 10px 10px!importa
 body:has(#app .hero) .sec-head h2::before{width:10px!important;height:10px!important;border-radius:1px!important;transform:rotate(45deg)}
 body:has(#app .hero) .prods .pcard .pcart{background:#D4AF6A!important;color:#1A1407!important;box-shadow:none!important}
 </style>
+<!-- AZ_CREDIT_V1 -->
+<script>
+(function(){
+  function add(){
+    var m=document.querySelector('#app .markets');
+    if(!m||document.getElementById('azCredit'))return;
+    var p=document.createElement('p');p.id='azCredit';
+    p.style.cssText='margin:8px 14px 0;font-size:10px;color:#8F9AAE;text-align:center';
+    p.innerHTML='Picha ya Kariakoo: <a style="color:inherit;text-decoration:underline" href="https://en.wikipedia.org/wiki/Kariakoo">Prof. Chen Hualin</a>, <a style="color:inherit;text-decoration:underline" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> (imekatwa)';
+    m.after(p);
+  }
+  new MutationObserver(add).observe(document.getElementById('app'),{childList:true,subtree:true});
+  add();
+})();
+</script>
 </body>
 </html>
 
