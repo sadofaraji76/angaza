@@ -3,6 +3,7 @@
 <head>
 <script>
 /* AUTH_V1: ufunguo wa wafanyakazi unaenda na kila ombi la API */
+window.motionTimer = null;
 (function(){
   var f = window.fetch.bind(window);
   window.fetch = function(u, o){
@@ -951,7 +952,7 @@ const PRODUCTS_STRIP = [
 
 const L = {
   sw:{
-    liveNow:'LIVE SASA: 18 maduka',h1:'Tazama Bidhaa.',h1b:'Nunua Live.',
+    liveNow:'LIVE SASA',h1:'Tazama Bidhaa.',h1b:'Nunua Live.',
     sub:'Maduka ya Tanzania na China yanauza moja kwa moja kupitia live stream.',
     enterLive:'Ingia Live Sasa',
     trust:['Bidhaa Bora','Wauzaji Waliothibitishwa','Usafirishaji Salama','Msaada wa Haraka'],
@@ -970,7 +971,7 @@ const L = {
     notFound:'Hakuna duka lililopatikana',liveTitle:'LIVE · Rafu ya duka',liveViewers:'wanaotazama',camPreset:'Kamera',pinTitle:'Pin to Order · Bidhaa za live',pinBtn:'Weka kapuni'
   },
   en:{
-    liveNow:'LIVE NOW: 18 stores',h1:'See the Shelf.',h1b:'Order Live.',
+    liveNow:'LIVE NOW',h1:'See the Shelf.',h1b:'Order Live.',
     sub:'Stores from Tanzania and China selling directly through live stream.',
     enterLive:'Enter Live Now',
     trust:['Quality Goods','Verified Sellers','Safe Delivery','Fast Support'],
@@ -992,7 +993,7 @@ const L = {
 
 
 L.zh = {
-  liveNow:'直播中：18家店', h1:'看货架。', h1b:'直播下单。',
+  liveNow:'直播中', h1:'看货架。', h1b:'直播下单。',
   sub:'坦桑尼亚和中国的店铺通过直播直接销售。',
   enterLive:'立即进入直播',
   trust:['优质商品','认证卖家','安全配送','快速客服'],
@@ -1242,6 +1243,7 @@ function toast(msg){
   window._tt = setTimeout(()=>el.classList.remove('on'), 2200);
 }
 
+window.azToast = toast; window.azStores = function(){ return STORES; };
 function getStore(id){
   return STORES.find(s => s.id === id) || STORES[0];
 }
@@ -1543,7 +1545,7 @@ function renderHome(){
             <img src="${p.img}" alt="${p.n[state.lang]}">
             <b>${p.n[state.lang]}</b>
             <small>${p.s[state.lang]}</small>
-            <button class="pcart" onclick="location.hash='#/store/mama-asha'">🛒</button>
+            <button class="pcart" onclick="location.hash='#/store/mama-asha'">${state.lang==='zh'?'直播购买':state.lang==='en'?'Buy Live':'Nunua Live'}</button>
           </div>
         `).join('')}
       </div>
@@ -1589,25 +1591,6 @@ function renderDirectory(market){
 
     
     <div class="slist" id="slist"></div>
-  <script>
-  (function(){
-    function addTrustBadges(){
-      if (location.hash.indexOf('directory') === -1) return;
-      document.querySelectorAll('.store-card, .shop-card, .store-item, .card-store').forEach(function(card){
-        if (card.querySelector('.trust-badge')) return;
-        var nameEl = card.querySelector('h3, .name');
-        if (!nameEl) return;
-        var score = Math.floor(70 + Math.random() * 25); // fallback hadi tuwe na data halisi
-        var badge = document.createElement('span');
-        badge.className = 'trust-badge';
-        badge.textContent = (state.lang === 'zh' ? '信任分 ' : 'Trust ') + score;
-        nameEl.appendChild(badge);
-      });
-    }
-    window.addEventListener('hashchange', function(){ setTimeout(addTrustBadges, 300); });
-    setTimeout(addTrustBadges, 500);
-  })();
-  </script>
   </div>`;
 }
 
@@ -2704,13 +2687,13 @@ window.checkPin = async function(){
   try {
     const base = localStorage.getItem('angaza.apiBase') || window.API_BASE;
     const res = await fetch(base + '/api/v1/auth/check', {cache:'no-store'});
-    if(!res.ok) throw new Error('no');
+    if(!res.ok) throw new Error('HTTP '+res.status);
     sessionStorage.setItem('angaza.staff', '1');
     toast('🔓 Umeingia');
     render();
   } catch(e) {
     sessionStorage.removeItem('angaza.key');
-    toast('❌ Ufunguo si sahihi au server haipatikani');
+    toast(e.message==='HTTP 401' ? '❌ Ufunguo si sahihi' : '❌ Imeshindikana: '+e.message);
   }
 };
 
@@ -3545,38 +3528,6 @@ window.updateStoreMeta = function(st){
   };
   setTimeout(function(){ window.refreshFxRate(true); }, 1200);
 
-  // === 20. Biometric Staff Login (WebAuthn) ===
-  window.biometricStaffLogin = async function(){
-    var available = !!(window.PublicKeyCredential && navigator.credentials);
-    if (!available) {
-      toast('👆 Biometric haitumiki kwenye browser hii — tumia PIN 2468');
-      return;
-    }
-    try {
-      var challenge = new Uint8Array(32);
-      crypto.getRandomValues(challenge);
-      var userId = new Uint8Array(16);
-      crypto.getRandomValues(userId);
-      var cred = await navigator.credentials.create({
-        publicKey: {
-          challenge: challenge,
-          rp: { name: 'ANGAZA', id: location.hostname },
-          user: { id: userId, name: 'staff@angaza', displayName: 'ANGAZA Staff' },
-          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
-          timeout: 60000
-        }
-      });
-      if (cred) {
-        sessionStorage.setItem('angaza.staff', '1');
-        toast('✅ Biometric imethibitishwa — Staff unlocked');
-        render();
-      }
-    } catch(e) {
-      toast('👆 Biometric: ' + (e.name === 'NotAllowedError' ? 'imekataliwa' : 'tumia PIN 2468'));
-    }
-  };
-
   // === 22. Virtual Safari Live Pass ===
   window.buyVirtualSafari = function(storeId){
     var st = getStore(storeId);
@@ -4213,6 +4164,7 @@ function render(keepScroll){
   const app = document.getElementById('app');
   if(keepScroll) lastScrollY = window.scrollY;
 
+  if(r.name === 'picker' && window.azPicker){ window.azPicker(app); return; }
   if(['admin','picker','operator'].includes(r.name) && sessionStorage.getItem('angaza.staff') !== '1'){
     app.innerHTML = renderPinGate();
     if(!keepScroll) window.scrollTo(0,0);
@@ -4475,13 +4427,10 @@ if ('serviceWorker' in navigator) {
     out.style.display = 'block';
     out.textContent = 'Inatafsiri...';
     try {
-      const r = await fetch('https://angaza-phase-a-api.onrender.com/api/ai/translate', {
-        method: 'POST',
-        headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ text: t, from: 'sw', to: 'en' })
-      });
+      const base = localStorage.getItem('angaza.apiBase') || 'https://angaza-api-fswt.onrender.com';
+      const r = await fetch(base + '/api/v1/ai/translate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text: t.slice(0,500), to:'en'})});
       const d = await r.json();
-      out.innerHTML = '<strong>EN:</strong> ' + d.translated + '<div style="font-size:11px;color:#666">' + d.source + '</div>';
+      out.textContent = r.ok ? 'EN: ' + d.text : (d.detail || 'Imeshindikana');
     } catch(e) {
       out.textContent = 'Kosa: ' + e.message;
     }
@@ -4565,7 +4514,7 @@ if ('serviceWorker' in navigator) {
       hostStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: true });
       hostVideo.srcObject = hostStream;
       await hostVideo.play();
-      socket.emit('live:start', { liveId: LIVE_ID });
+      socket.emit('live:start', { liveId: (window.azHostId = window.azStore()) });
       btnStart.style.display = 'none';
       btnStop.style.display = 'inline-block';
       viewerCount.style.display = 'inline';
@@ -4580,7 +4529,7 @@ if ('serviceWorker' in navigator) {
     hostStream = null;
     hostPeers.forEach(pc => pc.close());
     hostPeers.clear();
-    socket.emit('live:end', { liveId: LIVE_ID });
+    socket.emit('live:end', { liveId: window.azHostId });
     btnStart.style.display = 'inline-block';
     btnStop.style.display = 'none';
     viewerCount.style.display = 'none';
@@ -4601,7 +4550,7 @@ if ('serviceWorker' in navigator) {
     const pc = createHostPeer(viewerId);
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    socket.emit('webrtc:offer', { liveId: LIVE_ID, offer, to: viewerId });
+    socket.emit('webrtc:offer', { liveId: window.azHostId, offer, to: viewerId });
   });
 
   socket.on('webrtc:answer', async ({ answer, from }) => {
@@ -4625,7 +4574,7 @@ if ('serviceWorker' in navigator) {
   const viewerStatus = document.getElementById('viewerStatus');
 
   btnJoin && btnJoin.addEventListener('click', () => {
-    socket.emit('live:join', { liveId: LIVE_ID });
+    socket.emit('live:join', { liveId: window.azStore() });
   });
 
   socket.on('live:started', () => {
@@ -4716,6 +4665,7 @@ if ('serviceWorker' in navigator) {
 <script>
 (function(){
   function isShopAccount(){
+    if (window.azCanHost) return window.azCanHost();
     try{
       if(localStorage.getItem('angaza.role') === 'shop') return true;
       if(localStorage.getItem('angaza.role') === 'customer') return false;
@@ -5228,28 +5178,6 @@ section:has(#pbSellerName) button, div:has(#pbSellerName) button {
   margin-bottom: 8px;
 }
 
-
-/* PHASE3_SAFE_LIVE_TRUST_PAY_V1 */
-.live-now-strip{display:flex;gap:10px;overflow-x:auto;padding:8px 14px 12px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
-.live-now-strip::-webkit-scrollbar{display:none}
-.live-now-card{flex:0 0 150px;scroll-snap-align:start;background:linear-gradient(160deg,#12151f,#08090d);border:1.5px solid rgba(255,30,45,.45);border-radius:16px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.6);position:relative;text-decoration:none;color:#fff}
-.live-now-card img{width:100%;height:90px;object-fit:cover;display:block}
-.live-now-card .lnc-badge{position:absolute;top:6px;left:6px;background:linear-gradient(90deg,#ff1e2d,#ff8800);color:#fff;font-size:9px;font-weight:900;padding:2px 8px;border-radius:99px;box-shadow:0 0 10px rgba(255,30,45,.8);animation:lncPulse 1.4s infinite}
-@keyframes lncPulse{0%,100%{opacity:1}50%{opacity:.6}}
-.live-now-card .lnc-info{padding:8px 10px}
-.live-now-card .lnc-name{font-size:12px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.live-now-card .lnc-meta{font-size:10px;color:#FFD700;font-weight:700;margin-top:2px}
-
-/* Filters chips */
-.trust-chip{display:inline-block;background:rgba(255,215,0,.12);color:#FFD700;border:1px solid rgba(255,215,0,.4);border-radius:99px;padding:4px 10px;font-size:11px;font-weight:800;margin-right:6px;cursor:pointer}
-.trust-chip.on{background:linear-gradient(90deg,#ff1e2d,#ff8800);color:#fff;border-color:#FFD700}
-
-/* Payment & Pin to Order Cyber dark fix */
-.pay-card,.payment-card,.pay-note,.pin-box,.shelf-pin,.sf-pin,.pin-to-order{background:#12151f!important;color:#fff!important;border:1px solid rgba(255,215,0,.35)!important;border-radius:16px!important}
-.pay-card h3,.payment-card h3{color:#FFD700!important}
-.pay-card p,.pay-card small,.pin-box p{color:#c9d0dd!important}
-.pay-card button,.pin-box button{background:linear-gradient(90deg,#ff1e2d,#ff8800)!important;color:#fff!important;border-radius:99px!important;font-weight:900!important}
-
 </style>
 
 <script src="/angaza/shops3d.js"></script>
@@ -5310,61 +5238,276 @@ section:has(#pbSellerName) button, div:has(#pbSellerName) button {
   setInterval(hide, 400);
 })();
 </script>
+<!-- AZ_OWNER_V1 -->
+<style>
+.pcart{width:auto!important;min-width:44px;padding:0 10px!important;font-size:11px!important;font-weight:900;white-space:nowrap}
+#btnToggleShopMode,#angazaShopNotice{display:none!important}
+#angazaHostLiveBlock,#angazaViewerLiveBlock{position:relative;border:3px solid transparent!important;border-radius:22px!important;padding:14px!important}
+#angazaHostLiveBlock{background:linear-gradient(#11131a,#11131a) padding-box,linear-gradient(135deg,#ff1e2d,#FFD700,#ff1e2d) border-box!important;box-shadow:0 0 22px rgba(255,80,40,.45)!important}
+#angazaViewerLiveBlock{background:linear-gradient(#0c1119,#0c1119) padding-box,linear-gradient(135deg,#0A8A4B,#00ccff,#0057B8) border-box!important;box-shadow:0 0 22px rgba(0,150,255,.4)!important}
+.az-cam{position:relative;margin-bottom:10px}
+.az-cam video{width:100%;aspect-ratio:4/3;max-height:none!important;object-fit:cover;display:block;margin:0!important;border:0!important;border-radius:14px}
+.az-cam i{position:absolute;width:26px;height:26px;border:3px solid #FFD700;pointer-events:none}
+.az-cam i:nth-of-type(1){top:8px;left:8px;border-width:3px 0 0 3px}.az-cam i:nth-of-type(2){top:8px;right:8px;border-width:3px 3px 0 0}
+.az-cam i:nth-of-type(3){bottom:8px;left:8px;border-width:0 0 3px 3px}.az-cam i:nth-of-type(4){bottom:8px;right:8px;border-width:0 3px 3px 0}
+.az-tools{margin-top:10px;font-size:12px;color:#fff}.az-tools label{display:flex;align-items:center;gap:8px;margin:4px 0}.az-tools input[type=range]{flex:1}
+.az-tools select,.az-tools input[type=text]{width:100%;padding:8px;border-radius:8px;border:1px solid #FFD700;background:#1b1e27;color:#fff;margin:4px 0}
+.az-tools button,.az-b{padding:9px 14px;border:0;border-radius:10px;background:#FFD700;color:#111;font-weight:900;margin:4px 4px 0 0}
+.az-tools canvas{width:100%;border-radius:12px;margin-top:8px}
+#azPk .scard{display:block}#azPk input,#azPk textarea,#azPk select{width:100%;padding:10px;border:2px solid var(--green);border-radius:10px;margin:6px 0;font:inherit}
+</style>
 <script>
 (function(){
-  /* PHASE3_SAFE_LIVE_TRUST_PAY_V1 */
-  function injectLiveStrip(){
-    if (location.hash && location.hash !== '' && location.hash !== '#/') return;
-    if (document.getElementById('liveNowStripV1')) return;
-    var sec = document.createElement('section');
-    sec.className = 'sec fu';
-    sec.id = 'liveNowStripV1';
-    sec.innerHTML = '<div class="sec-head"><h2>' + (state.lang==='zh'?'正在直播':state.lang==='sw'?'LIVE SASA':'LIVE NOW') + '</h2><a href="#/directory?m=tz">' + (state.lang==='zh'?'查看全部 →':state.lang==='sw'?'Tazama Zote →':'See All →') + '</a></div><div class="live-now-strip"></div>';
-    var strip = sec.querySelector('.live-now-strip');
-    STORES.filter(function(s){return s.live;}).slice(0,6).forEach(function(s){
-      var img = (s.banners && s.banners[0]) || IMG.shop[0];
-      var score = s.rating ? Math.round(s.rating * 20) : 80;
-      var a = document.createElement('a');
-      a.className = 'live-now-card';
-      a.href = '#/store/' + s.id;
-      a.innerHTML = '<img src="' + img + '" alt="' + s.name + '">' +
-        '<span class="lnc-badge">LIVE</span>' +
-        '<div class="lnc-info"><div class="lnc-name">' + s.name + '</div>' +
-        '<div class="lnc-meta">' + (state.lang === 'zh' ? '信任分 ' : 'Trust ') + score + '</div></div>';
-      strip.appendChild(a);
-    });
-    // Ingiza baada ya hero/trust kabla ya "Chagua Soko"
-    var target = document.querySelector('.markets');
-    if (target && target.parentElement) {
-      target.parentElement.parentElement.insertBefore(sec, target.parentElement);
+  var api = function(){ return localStorage.getItem('angaza.apiBase') || 'https://angaza-api-fswt.onrender.com'; };
+  var toast = function(m){ window.azToast(m); };
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); };
+  window.azStore = function(){ var m = location.hash.match(/^#\/store\/([^\/?]+)/); return m ? m[1] : ''; };
+  var ownerKey = function(){ return localStorage.getItem('az.storeKey') || ''; };
+  var ownerId = function(){ return localStorage.getItem('az.storeId') || ''; };
+  var adminKey = function(){ return sessionStorage.getItem('angaza.key') || ''; };
+
+  function call(path, opt){
+    opt = opt || {};
+    opt.headers = Object.assign({'Content-Type':'application/json'}, ownerKey() ? {'X-Store-Key': ownerKey()} : {'X-Admin-Key': adminKey()});
+    opt.cache = 'no-store';
+    return fetch(api() + path, opt).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); });
+  }
+
+  /* ---- Picker ---- */
+  window.azPicker = function(app){
+    if ($('azPk')) return;
+    var logged = ownerKey() || adminKey();
+    app.innerHTML = '<div class="dir" id="azPk"><div class="dir-bar"><a class="dir-back" href="#/">←</a><h1>Picker ya Muuzaji</h1></div>' +
+      (!logged ? '<div class="scard"><b>Ingia kwa ufunguo wa duka</b><input id="azKey" type="password" placeholder="Ufunguo"><button class="az-b" id="azIn">Ingia</button></div>'
+        : '<div id="azTop"></div><div class="slist" id="azList">Inapakia...</div><button class="az-b" id="azOut">Toka</button>') + '</div>';
+    if (!logged) { $('azIn').onclick = login; return; }
+    $('azOut').onclick = function(){ localStorage.removeItem('az.storeKey'); localStorage.removeItem('az.storeId'); sessionStorage.removeItem('angaza.key'); sessionStorage.removeItem('angaza.staff'); app.innerHTML = ''; window.azPicker(app); };
+    if (ownerKey()) {
+      $('azTop').innerHTML = '<div class="scard"><b>Duka: ' + esc(ownerId()) + '</b><textarea id="azBio" rows="4" maxlength="500" placeholder="Jieleze wewe na duka lako (si lazima)"></textarea><button class="az-b" id="azSave">Hifadhi bio</button></div>';
+      call('/api/v1/owner/me').then(function(d){ if($('azBio')) $('azBio').value = d.bio; }).catch(function(){});
+      $('azSave').onclick = function(){ call('/api/v1/owner/bio', {method:'PUT', body: JSON.stringify({bio: $('azBio').value})}).then(function(){ toast('✓ Bio imehifadhiwa'); }).catch(function(){ toast('❌ Haikuhifadhiwa'); }); };
+    } else {
+      var opts = window.azStores().map(function(s){ return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('');
+      $('azTop').innerHTML = '<div class="scard"><b>Admin: tengeneza ufunguo wa duka</b><select id="azSid">' + opts + '</select><button class="az-b" id="azMake">Tengeneza</button><input id="azNew" readonly placeholder="Ufunguo utaonekana hapa"></div>';
+      $('azMake').onclick = function(){
+        if (!confirm('Ufunguo wa zamani wa duka hili utaacha kufanya kazi. Endelea?')) return;
+        call('/api/v1/store-keys/' + $('azSid').value, {method:'POST'}).then(function(d){ $('azNew').value = d.key; }).catch(function(){ toast('❌ Imeshindikana'); });
+      };
     }
+    load();
+  };
+
+  function login(){
+    var k = $('azKey').value.trim(); if (!k) return;
+    toast('⏳ Inahakiki...');
+    var get = function(p, hd){ return fetch(api() + p, {headers: hd, cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); };
+    var done = function(){ var app = $('app'); app.innerHTML = ''; window.azPicker(app); };
+    get('/api/v1/owner/me', {'X-Store-Key': k}).then(function(d){ localStorage.setItem('az.storeKey', k); localStorage.setItem('az.storeId', d.store_id); done(); })
+      .catch(function(){ get('/api/v1/auth/check', {'X-Admin-Key': k}).then(function(){ sessionStorage.setItem('angaza.key', k); sessionStorage.setItem('angaza.staff','1'); done(); })
+        .catch(function(){ toast('❌ Ufunguo si sahihi au server haipatikani'); }); });
   }
 
-  function injectTrustFilters(){
-    if (location.hash.indexOf('directory') === -1) return;
-    var chips = document.querySelector('.chips');
-    if (!chips || document.getElementById('trustChip80')) return;
-    var b = document.createElement('button');
-    b.id = 'trustChip80';
-    b.className = 'trust-chip';
-    b.textContent = state.lang==='zh'?'信任分 80+':state.lang==='sw'?'Trust 80+':'Trust 80+';
-    b.onclick = function(){
-      b.classList.toggle('on');
-      document.querySelectorAll('.store-card, .shop-card, .store-item, .card-store').forEach(function(c){
-        var badge = c.querySelector('.trust-badge');
-        var score = badge ? parseInt((badge.textContent||'').replace(/[^0-9]/g,''),10) : 0;
-        c.style.display = (b.classList.contains('on') && score < 80) ? 'none' : '';
-      });
-    };
-    chips.appendChild(b);
+  var NEXT = {confirmed:['packing','📦 Anza'], packing:['ready','✅ Tayari'], ready:['completed','🏁 Maliza']};
+  function load(){
+    if (!$('azList') || !(ownerKey() || adminKey())) return;
+    var base = ownerKey() ? '/api/v1/owner/orders' : '/api/v1/orders';
+    call(base).then(function(d){
+      var el = $('azList'); if (!el) return;
+      el.innerHTML = d.items.length ? d.items.map(function(o){
+        var n = NEXT[o.status];
+        return '<div class="scard"><b>' + esc(o.id) + '</b> · ' + esc(o.status) + '<br><small>' + esc(o.store_id) + ' · TSh ' + esc(o.total) + ' · ' + esc(o.payment) + '<br>📞 ' + esc(o.phone) + ' · ' + esc(new Date(o.created_at).toLocaleString()) + '</small><div>' +
+          o.items.map(function(i){ return esc(i.name) + ' ×' + esc(i.qty); }).join(', ') + '</div>' +
+          (n ? '<button class="az-b" data-id="' + esc(o.id) + '" data-s="' + n[0] + '">' + n[1] + '</button>' : '') + '</div>';
+      }).join('') : '<div class="scard">Hakuna oda bado</div>';
+      el.querySelectorAll('[data-id]').forEach(function(btn){ btn.onclick = function(){
+        call(base + '/' + btn.dataset.id + '?status=' + btn.dataset.s, {method:'PATCH'}).then(load).catch(function(){ toast('❌ Imeshindikana'); });
+      }; });
+    }).catch(function(e){ if($('azList')) $('azList').textContent = 'Imeshindikana (' + e.message + '). Itajaribu tena.'; });
+  }
+  setInterval(load, 20000);
+
+  /* ---- Camera: frame, kuboresha na kupamba picha ---- */
+  var FRAMES = {gold:['#FFD700','Dhahabu'], red:['#ff1e2d','Nyekundu'], green:['#0A8A4B','Kijani'], blue:['#0057B8','Bluu'], none:['','Bila frame']};
+  function studio(videoId, blockId, gallery){
+    var v = $(videoId), block = $(blockId); if (!v || !block) return;
+    var wrap = document.createElement('div'); wrap.className = 'az-cam';
+    v.parentNode.insertBefore(wrap, v); wrap.appendChild(v); wrap.insertAdjacentHTML('beforeend', '<i></i><i></i><i></i><i></i>');
+    var t = document.createElement('details'); t.className = 'az-tools';
+    t.innerHTML = '<summary>✨ Boresha na kupamba picha</summary>' +
+      [['b','Mwanga'],['c','Contrast'],['s','Rangi']].map(function(x){ return '<label>' + x[1] + '<input type="range" min="50" max="160" value="100" data-k="' + x[0] + '"></label>'; }).join('') +
+      '<select>' + Object.keys(FRAMES).map(function(k){ return '<option value="' + k + '">Frame: ' + FRAMES[k][1] + '</option>'; }).join('') + '</select>' +
+      '<input type="text" maxlength="40" placeholder="Andika juu ya picha (mf. Ofa leo!)">' +
+      (gallery ? '<label>Picha ya gallery<input type="file" accept="image/*"></label>' : '') +
+      '<button type="button" data-a="snap">📸 Piga picha</button><button type="button" data-a="save" hidden>💾 Hifadhi</button><canvas hidden></canvas>';
+    block.appendChild(t);
+    var cv = t.querySelector('canvas'), sel = t.querySelector('select'), txt = t.querySelector('[type=text]'), src = null;
+    function filter(){ var g = function(k){ return t.querySelector('[data-k=' + k + ']').value + '%'; }; return 'brightness(' + g('b') + ') contrast(' + g('c') + ') saturate(' + g('s') + ')'; }
+    function draw(){
+      v.style.filter = filter(); if (!src) return;
+      var x = cv.getContext('2d'), W = cv.width, H = cv.height, m = Math.round(W * .03), col = FRAMES[sel.value][0];
+      x.filter = filter(); x.drawImage(src, 0, 0, W, H); x.filter = 'none';
+      if (col) { x.strokeStyle = col; x.lineWidth = m; x.strokeRect(m/2, m/2, W-m, H-m); x.lineWidth = m/5; x.strokeRect(m*1.6, m*1.6, W-m*3.2, H-m*3.2); }
+      if (txt.value) { x.font = 'bold ' + Math.round(W*.06) + 'px sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(0, H-W*.15, W, W*.11); x.fillStyle = '#fff'; x.fillText(txt.value, W/2, H-W*.07, W*.9); }
+    }
+    function use(img, w, h){ var k = Math.min(1, 1280 / Math.max(w, h)); var c = document.createElement('canvas'); c.width = cv.width = Math.round(w*k); c.height = cv.height = Math.round(h*k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); src = c; cv.hidden = false; t.querySelector('[data-a=save]').hidden = false; draw(); }
+    t.addEventListener('input', draw);
+    t.querySelector('[data-a=snap]').onclick = function(){ if (!v.videoWidth) { toast('Washa camera au jiunge na live kwanza'); return; } use(v, v.videoWidth, v.videoHeight); };
+    t.querySelector('[data-a=save]').onclick = function(){ var a = document.createElement('a'); a.download = 'angaza-' + Date.now() + '.jpg'; a.href = cv.toDataURL('image/jpeg', .92); a.click(); };
+    var f = t.querySelector('[type=file]');
+    if (f) f.onchange = function(){ if (!f.files[0]) return; var i = new Image(); i.onload = function(){ use(i, i.width, i.height); URL.revokeObjectURL(i.src); }; i.src = URL.createObjectURL(f.files[0]); };
   }
 
-  function run(){ injectLiveStrip(); injectTrustFilters(); }
-  window.addEventListener('hashchange', function(){ setTimeout(run, 250); });
-  setInterval(run, 800);
+  /* ---- Storefront: camera mbili na bio ---- */
+  window.azCanHost = function(){ var sid = azStore(); return !!sid && (ownerId() === sid || !!adminKey()); };
+  var bios = {};
+  function tick(){
+    var sid = azStore(), host = $('angazaHostLiveBlock'), view = $('angazaViewerLiveBlock'), start = $('btnStartLive');
+    var can = window.azCanHost();
+    [host, view].forEach(function(el){ if (el && el.style.display !== (sid ? 'block' : 'none')) el.style.display = sid ? 'block' : 'none'; });
+    if (start) { start.disabled = !can; start.style.opacity = can ? 1 : .45; start.title = can ? '' : 'Mwenye duka aingie kwenye Picker kwanza'; }
+    if (!sid) return;
+    if (!(sid in bios)) { bios[sid] = ''; fetch(api() + '/api/v1/profile/' + sid).then(function(r){ return r.json(); }).then(function(d){ bios[sid] = d.bio || ''; }).catch(function(){ delete bios[sid]; }); }
+    var el = document.querySelectorAll('.seller-bio-card .bio-text')[1];
+    if (el && bios[sid] && el.textContent !== bios[sid]) el.textContent = bios[sid];
+  }
+  studio('hostVideo', 'angazaHostLiveBlock', true);
+  studio('viewerVideo', 'angazaViewerLiveBlock', false);
+  setInterval(tick, 500);
+  if (location.hash.indexOf('#/picker') === 0) { $('app').innerHTML = ''; window.azPicker($('app')); }
 })();
 </script>
 
+<!-- AZ_AI_UI_V1 -->
+<style>
+#azBtn{position:fixed;left:12px;bottom:150px;z-index:900;background:#D4AF6A;color:#1A1407;border:0;border-radius:22px;padding:11px 16px;font-weight:800}
+#azBox{position:fixed;left:12px;right:12px;bottom:90px;z-index:950;max-width:420px;max-height:70vh;overflow:auto;background:#121A2C;color:#F5F2EA;border:1px solid #D4AF6A;border-radius:16px;padding:14px}
+#azBox input,#azBox select,#azBox textarea,#azBox button{width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border-radius:10px;border:1px solid #555;background:#0A0F1C;color:#F5F2EA;font-size:16px}
+#azBox button{background:#D4AF6A;color:#1A1407;font-weight:800}
+#azOut{margin-top:10px;white-space:pre-wrap}
+</style>
+<script>
+(function(){
+  var btn=document.createElement('button'), box=document.createElement('div');
+  btn.id='azBtn'; box.id='azBox'; box.hidden=true;
+  document.body.append(btn, box);
+  function mode(){ var h=location.hash; return h.indexOf('#/operator')===0?'price':h.indexOf('#/store/')===0?'tr':''; }
+  function sync(){ var m=mode(); btn.hidden=!m; box.hidden=true; btn.textContent=m==='price'?'💰 Bei':'🌐 Tafsiri'; }
+  function $(id){ return document.getElementById(id); }
+  async function send(path, data){
+    var out=$('azOut'); out.textContent='Subiri...';
+    var base=localStorage.getItem('angaza.apiBase')||'https://angaza-api-fswt.onrender.com';
+    var head={'Content-Type':'application/json'}, key=sessionStorage.getItem('angaza.key');
+    if(path==='price' && key) head['X-Admin-Key']=key;
+    try{
+      var r=await fetch(base+'/api/v1/ai/'+path,{method:'POST',headers:head,body:JSON.stringify(data)});
+      var j=await r.json();
+      if(!r.ok) throw new Error(typeof j.detail==='string'?j.detail:'Angalia ulichoandika');
+      out.textContent=path==='price'?'Uza: TSh '+j.price_tsh.toLocaleString()+'\nGharama: TSh '+j.cost_tsh.toLocaleString()+'\nFaida: TSh '+j.profit_tsh.toLocaleString():j.text;
+    }catch(e){ out.textContent='❌ '+e.message; }
+  }
+  btn.onclick=function(){
+    if(!box.hidden){ box.hidden=true; return; }
+    box.innerHTML=(mode()==='price'
+      ?'<b>💰 Hesabu bei</b><input id="azCost" type="number" placeholder="Bei ya kununua"><select id="azCur"><option value="CNY">Yuan (CNY)</option><option value="TSH">TSh</option></select><input id="azShip" type="number" placeholder="Usafirishaji (TSh)"><input id="azPct" type="number" placeholder="Faida %" value="20">'
+      :'<b>🌐 Tafsiri</b><textarea id="azText" rows="3" maxlength="500" placeholder="Andika ujumbe"></textarea><select id="azTo"><option value="zh">中文</option><option value="en">English</option><option value="sw">Kiswahili</option></select>')
+      +'<button id="azGo">Sawa</button><div id="azOut"></div>';
+    box.hidden=false;
+    box.insertAdjacentHTML('afterbegin','<button id="azX">✕ Funga</button>');
+    $('azX').onclick=function(){ box.hidden=true; };
+    $('azGo').onclick=function(){
+      if(mode()==='price') send('price',{cost:+$('azCost').value,currency:$('azCur').value,shipping_tsh:+$('azShip').value,margin_pct:+$('azPct').value});
+      else send('translate',{text:$('azText').value,to:$('azTo').value});
+    };
+  };
+  window.addEventListener('hashchange', sync); sync();
+})();
+</script>
+<!-- AZ_CAM_V1 -->
+<script>
+(function(){
+  var md=navigator.mediaDevices; if(!md||!md.getUserMedia) return;
+  var orig=md.getUserMedia.bind(md);
+  function face(){ return localStorage.getItem('angaza.cam')||'environment'; }
+  md.getUserMedia=function(c){
+    if(c&&c.video){ c=Object.assign({},c); c.video=Object.assign({}, c.video===true?{}:c.video, {facingMode:face()}); }
+    return orig(c);
+  };
+  var b=document.createElement('button');
+  b.style.cssText='position:fixed;left:12px;bottom:210px;z-index:900;background:#fff;color:#111;border:2px solid #D4AF6A;border-radius:22px;padding:10px 14px;font-weight:800';
+  function label(){ b.textContent=face()==='user'?'🤳 Mbele':'📷 Nyuma'; }
+  function show(){ b.hidden=!/^#\/(operator|store\/)/.test(location.hash); }
+  b.onclick=function(){
+    localStorage.setItem('angaza.cam', face()==='user'?'environment':'user'); label();
+    alert('Kama camera imewashwa, izime kisha iwashe tena.');
+  };
+  document.body.appendChild(b); label(); show();
+  window.addEventListener('hashchange', show);
+})();
+</script>
+<!-- AZ_LIVE_V1 -->
+<script>
+(function(){
+  var orig = window.azCanHost || function(){ return false; };
+  window.azCanHost = function(){ return true; };
+  document.addEventListener('click', async function(e){
+    var b = e.target.closest && e.target.closest('#btnStartLive');
+    if (!b || orig() || sessionStorage.getItem('angaza.staff') === '1') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var k = (prompt('Password ya muuzaji:') || '').trim(); if (!k) return;
+    sessionStorage.setItem('angaza.key', k);
+    try {
+      var base = localStorage.getItem('angaza.apiBase') || 'https://angaza-api-fswt.onrender.com';
+      var r = await fetch(base + '/api/v1/auth/check', {cache:'no-store'});
+      if (!r.ok) throw new Error(r.status === 401 ? 'Password si sahihi' : 'HTTP ' + r.status);
+      sessionStorage.setItem('angaza.staff', '1'); b.click();
+    } catch(err) { sessionStorage.removeItem('angaza.key'); alert(err.message); }
+  }, true);
+})();
+</script>
+<!-- AZ_SELF_V1 -->
+<script>
+(function(){
+  var md=navigator.mediaDevices; if(!md||!md.getUserMedia) return;
+  var orig=md.getUserMedia.bind(md), box, timer;
+  function close(){ clearInterval(timer); if(box) box.remove(); box=null; }
+  function show(s){
+    close();
+    box=document.createElement('div');
+    box.style.cssText='position:fixed;top:12px;left:12px;right:12px;z-index:2000;background:#000;border:3px solid #D4AF6A;border-radius:16px;overflow:hidden';
+    box.innerHTML='<video autoplay muted playsinline style="width:100%;height:42vh;object-fit:cover;display:block"></video><button style="position:absolute;top:8px;right:8px;padding:8px 12px;border:0;border-radius:18px;font-weight:800">✕ Ficha</button>';
+    document.body.appendChild(box);
+    var v=box.querySelector('video'); v.srcObject=s; v.play().catch(function(){});
+    box.querySelector('button').onclick=close;
+    timer=setInterval(function(){ if(s.getVideoTracks().every(function(t){ return t.readyState==='ended'; })) close(); },700);
+  }
+  md.getUserMedia=function(c){
+    return orig(c).then(function(s){ if(c&&c.video&&/^#\/(operator|store\/)/.test(location.hash)) show(s); return s; },
+      function(e){ alert('Camera imekataa: '+e.name); throw e; });
+  };
+})();
+</script>
+<!-- AZ_SHOW_V1 -->
+<script>
+document.addEventListener('click', function(e){
+  if (!(e.target.closest && e.target.closest('#btnStartLive'))) return;
+  setTimeout(async function(){
+    var v = document.getElementById('hostVideo');
+    if (!v || v.srcObject) return;
+    try {
+      v.srcObject = await navigator.mediaDevices.getUserMedia({video:{facingMode:localStorage.getItem('angaza.cam')||'user'}});
+      v.muted = true; v.play();
+    } catch(err) { alert('Camera: ' + err.name + ' - ' + err.message); }
+  }, 1500);
+}, true);
+</script>
+<!-- AZ_BOTTOM_V1 -->
+<script>
+(function(){
+  var s = document.getElementById('angazaLiveSection'), c = document.getElementById('angazaHostLiveBlock');
+  if (s && c) { s.appendChild(c); c.style.marginTop = '12px'; s.style.paddingBottom = '130px'; }
+})();
+</script>
 </body>
 </html>
 
