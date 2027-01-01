@@ -5385,6 +5385,28 @@ section:has(#pbSellerName) button, div:has(#pbSellerName) button {
 #azBox input,#azBox select,#azBox textarea,#azBox button{width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border-radius:10px;border:1px solid #555;background:#0A0F1C;color:#F5F2EA;font-size:16px}
 #azBox button{background:#D4AF6A;color:#1A1407;font-weight:800}
 #azOut{margin-top:10px;white-space:pre-wrap}
+
+/* PHASE5_ALL5_LIVE_V1 */
+/* In-Stream Product Overlay */
+.live-shop-overlay{position:absolute;right:10px;bottom:10px;background:linear-gradient(160deg,#12151f,#08090d);border:1.5px solid #FFD700;border-radius:14px;padding:8px 10px;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.7);z-index:10;max-width:160px}
+.live-shop-overlay img{width:100%;height:70px;object-fit:cover;border-radius:8px;margin-bottom:6px}
+.live-shop-overlay .lso-name{font-size:11px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-shop-overlay .lso-price{font-size:12px;color:#FFD700;font-weight:900;margin:2px 0}
+.live-shop-overlay button{width:100%;background:linear-gradient(90deg,#00b34a,#00e676);color:#001a0a;border:0;border-radius:99px;padding:5px 0;font-weight:900;font-size:11px;cursor:pointer}
+
+/* AI Caption Bar */
+.ai-caption-bar{background:rgba(8,9,13,.85);border:1px solid rgba(255,215,0,.35);border-radius:10px;padding:6px 10px;margin-top:8px;color:#FFD700;font-size:12px;font-weight:800;text-align:center;min-height:24px}
+
+/* Replay section */
+.replay-section{margin:14px;padding:14px;background:#0d1018;border:1px solid rgba(255,215,0,.3);border-radius:18px;color:#fff}
+.replay-section h3{color:#FFD700;margin:0 0 8px;font-size:16px}
+.replay-card{display:flex;gap:10px;align-items:center;background:#12151f;border:1px solid rgba(255,215,0,.2);border-radius:12px;padding:8px;margin-bottom:8px;text-decoration:none;color:#fff}
+.replay-card img{width:80px;height:56px;object-fit:cover;border-radius:8px}
+.replay-card .rc-info{flex:1}
+.replay-card .rc-title{font-size:13px;font-weight:900}
+.replay-card .rc-meta{font-size:11px;color:#FFD700}
+.replay-card button{background:linear-gradient(90deg,#ff1e2d,#ff8800);color:#fff;border:0;border-radius:99px;padding:6px 12px;font-weight:900;font-size:11px;cursor:pointer}
+
 </style>
 <script>
 (function(){
@@ -5540,6 +5562,153 @@ document.addEventListener('click', function(e){
   <input id="translateInput" placeholder="Tafsiri (Kiswahili ↔ English)..." style="background:#12151f;color:#fff;border:1px solid rgba(255,215,0,.35);border-radius:10px;padding:8px 10px;width:100%;box-sizing:border-box;margin:8px 0">
   <button class="cam-btn alt" onclick="window.pbTranslate && window.pbTranslate()" style="background:#12151f;color:#FFD700;border:1px solid #FFD700;border-radius:99px;padding:10px 20px;font-weight:900;cursor:pointer">🌐 Tafsiri</button>
 </div>
+
+
+<script>
+(function(){
+  /* PHASE5_ALL5_LIVE_V1 */
+  function getStores(){ try { return (typeof STORES !== 'undefined' ? STORES : (window.STORES || [])); } catch(e){ return window.STORES || []; } }
+  function getState(){ try { return (typeof state !== 'undefined' ? state : (window.state || {})); } catch(e){ return window.state || {}; } }
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  // === 1. TURN Server (Cloudflare Calls / Metered) ===
+  window.getIceServers = function(){
+    return [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+    ];
+  };
+  // Patch RTCPeerConnection ya awali kutumia TURN
+  var OrigPC = window.RTCPeerConnection;
+  if (OrigPC && !OrigPC._patched) {
+    window.RTCPeerConnection = function(config){
+      config = config || {};
+      config.iceServers = window.getIceServers();
+      return new OrigPC(config);
+    };
+    window.RTCPeerConnection.prototype = OrigPC.prototype;
+    window.RTCPeerConnection._patched = true;
+  }
+
+  // === 2. AI Auto-Caption (Whisper / Web Speech API fallback) ===
+  var speechRec = null;
+  window.startAICaption = function(){
+    var bar = document.getElementById('aiCaptionBar');
+    if (!bar) return;
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      speechRec = new SR();
+      speechRec.continuous = true;
+      speechRec.interimResults = true;
+      speechRec.lang = (getState().lang === 'zh' ? 'zh-CN' : getState().lang === 'en' ? 'en-US' : 'sw-TZ');
+      speechRec.onresult = function(e){
+        var txt = '';
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          txt += e.results[i][0].transcript;
+        }
+        bar.textContent = '🎙️ ' + txt;
+      };
+      speechRec.onerror = function(){ bar.textContent = '🎙️ AI caption: hakuna ruhusa ya mic'; };
+      speechRec.start();
+    } else {
+      bar.textContent = '🎙️ AI caption: browser haiungi mkono (tumia Chrome)';
+    }
+  };
+  window.stopAICaption = function(){
+    if (speechRec) { try { speechRec.stop(); } catch(e){} speechRec = null; }
+  };
+
+  // === 3. In-Stream Checkout Overlay ===
+  window.pinProductOverlay = function(storeId, shelfIdx, itemIdx){
+    var stores = getStores();
+    var st = stores.find(function(s){ return s.id === storeId; });
+    if (!st) return;
+    var shelf = st.shelves[shelfIdx] || st.shelves[0];
+    var it = shelf.items[itemIdx] || shelf.items[0];
+    if (!it) return;
+    var stage = document.querySelector('.live-stage, #camHostBox, #camViewerBox');
+    if (!stage) return;
+    var old = stage.querySelector('.live-shop-overlay');
+    if (old) old.remove();
+    var ov = document.createElement('div');
+    ov.className = 'live-shop-overlay';
+    ov.innerHTML = '<img src="' + esc(it.img || '') + '" alt="">' +
+      '<div class="lso-name">' + esc(it.n[getState().lang] || it.n.sw || '') + '</div>' +
+      '<div class="lso-price">TSh ' + (it.p || 0).toLocaleString() + '</div>' +
+      '<button onclick="location.hash=\'#/store/' + storeId + '\'">Nunua Sasa</button>';
+    stage.appendChild(ov);
+  };
+
+  // === 4. Push Notifications ===
+  window.requestPushPermission = function(){
+    if (!('Notification' in window)) { console.log('Push: browser haiungi mkono'); return; }
+    if (Notification.permission === 'granted') { console.log('Push: tayari'); return; }
+    Notification.requestPermission().then(function(p){
+      if (p === 'granted') {
+        console.log('Push: imeruhusiwa');
+        new Notification('ANGAZA Live', { body: 'Utapata taarifa duka linapokuwa live!', icon: '/angaza/icons/icon-192.png' });
+      }
+    });
+  };
+  // Trigger push permission kwenye order ya kwanza
+  var origPlace = window.placeOrder;
+  if (typeof origPlace === 'function' && !origPlace._pushPatched) {
+    window.placeOrder = function(){
+      window.requestPushPermission();
+      return origPlace.apply(this, arguments);
+    };
+    window.placeOrder._pushPatched = true;
+  }
+
+  // === 5. Replay with Shoppable Links ===
+  window.injectReplaySection = function(){
+    if (location.hash.indexOf('store/') === -1) return;
+    if (document.getElementById('replaySectionV1')) return;
+    var h = location.hash.match(/#\/store\/([^\/?#]+)/);
+    var id = h ? h[1] : null;
+    var st = getStores().find(function(s){ return s.id === id; });
+    if (!st) return;
+    var sec = document.createElement('div');
+    sec.id = 'replaySectionV1';
+    sec.className = 'replay-section';
+    sec.innerHTML = '<h3>📼 Live Replay — Shoppable</h3>' +
+      '<div class="replay-card">' +
+        '<img src="' + esc((st.banners && st.banners[0]) || '') + '" alt="">' +
+        '<div class="rc-info">' +
+          '<div class="rc-title">' + esc(st.name) + ' — Live Replay</div>' +
+          '<div class="rc-meta">Bonyeza kuona bidhaa zilizopachikwa</div>' +
+        '</div>' +
+        '<button onclick="location.hash=\'#/store/' + id + '\'">Tazama</button>' +
+      '</div>';
+    var sf = document.querySelector('.sf-band, .sf-top');
+    if (sf && sf.parentElement) {
+      sf.parentElement.insertBefore(sec, sf.nextSibling);
+    }
+  };
+
+  function run(){
+    window.injectReplaySection();
+    if (location.hash.indexOf('store/') !== -1) {
+      var bar = document.getElementById('aiCaptionBar');
+      if (!bar) {
+        var stage = document.querySelector('.live-stage, #camHostBox');
+        if (stage) {
+          bar = document.createElement('div');
+          bar.id = 'aiCaptionBar';
+          bar.className = 'ai-caption-bar';
+          bar.textContent = '🎙️ AI Caption: bonyeza ANZA LIVE kuanza';
+          stage.parentElement.appendChild(bar);
+        }
+      }
+    }
+  }
+  window.addEventListener('hashchange', function(){ setTimeout(run, 300); });
+  setInterval(run, 1200);
+})();
+</script>
 
 </body>
 </html>
