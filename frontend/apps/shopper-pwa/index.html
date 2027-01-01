@@ -5385,6 +5385,20 @@ section:has(#pbSellerName) button, div:has(#pbSellerName) button {
 #azBox input,#azBox select,#azBox textarea,#azBox button{width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border-radius:10px;border:1px solid #555;background:#0A0F1C;color:#F5F2EA;font-size:16px}
 #azBox button{background:#D4AF6A;color:#1A1407;font-weight:800}
 #azOut{margin-top:10px;white-space:pre-wrap}
+
+/* PHASE3_CLEAN_V2 */
+.live-now-strip{display:flex;gap:10px;overflow-x:auto;padding:8px 14px 12px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.live-now-strip::-webkit-scrollbar{display:none}
+.live-now-card{flex:0 0 150px;scroll-snap-align:start;background:linear-gradient(160deg,#12151f,#08090d);border:1.5px solid rgba(255,30,45,.45);border-radius:16px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.6);position:relative;text-decoration:none;color:#fff}
+.live-now-card img{width:100%;height:90px;object-fit:cover;display:block}
+.live-now-card .lnc-badge{position:absolute;top:6px;left:6px;background:linear-gradient(90deg,#ff1e2d,#ff8800);color:#fff;font-size:9px;font-weight:900;padding:2px 8px;border-radius:99px;box-shadow:0 0 10px rgba(255,30,45,.8);animation:lncPulse 1.4s infinite}
+@keyframes lncPulse{0%,100%{opacity:1}50%{opacity:.6}}
+.live-now-card .lnc-info{padding:8px 10px}
+.live-now-card .lnc-name{font-size:12px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-now-card .lnc-meta{font-size:10px;color:#FFD700;font-weight:700;margin-top:2px}
+.trust-chip{display:inline-block;background:rgba(255,215,0,.12);color:#FFD700;border:1px solid rgba(255,215,0,.4);border-radius:99px;padding:4px 10px;font-size:11px;font-weight:800;margin-right:6px;cursor:pointer}
+.trust-chip.on{background:linear-gradient(90deg,#ff1e2d,#ff8800);color:#fff;border-color:#FFD700}
+
 </style>
 <script>
 (function(){
@@ -5508,6 +5522,66 @@ document.addEventListener('click', function(e){
   if (s && c) { s.appendChild(c); c.style.marginTop = '12px'; s.style.paddingBottom = '130px'; }
 })();
 </script>
+
+<script>
+(function(){
+  /* PHASE3_CLEAN_V2 */
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function injectLiveStrip(){
+    if (location.hash && location.hash !== '' && location.hash !== '#/') return;
+    if (document.getElementById('liveNowStripV2')) return;
+    var sec = document.createElement('section');
+    sec.className = 'sec fu';
+    sec.id = 'liveNowStripV2';
+    var title = (state.lang==='zh'?'正在直播':state.lang==='sw'?'LIVE SASA':'LIVE NOW');
+    var seeAll = (state.lang==='zh'?'查看全部 →':state.lang==='sw'?'Tazama Zote →':'See All →');
+    sec.innerHTML = '<div class="sec-head"><h2>' + title + '</h2><a href="#/directory?m=tz">' + seeAll + '</a></div><div class="live-now-strip"></div>';
+    var strip = sec.querySelector('.live-now-strip');
+    var liveStores = STORES.filter(function(s){return s.live;}).slice(0,6);
+    liveStores.forEach(function(s){
+      var img = (s.banners && s.banners[0]) || IMG.shop[0];
+      var score = s.rating ? Math.round(s.rating * 20) : 80;
+      var a = document.createElement('a');
+      a.className = 'live-now-card';
+      a.href = '#/store/' + s.id;
+      a.innerHTML = '<img src="' + esc(img) + '" alt="' + esc(s.name) + '">' +
+        '<span class="lnc-badge">LIVE</span>' +
+        '<div class="lnc-info"><div class="lnc-name">' + esc(s.name) + '</div>' +
+        '<div class="lnc-meta">' + (state.lang === 'zh' ? '信任分 ' : 'Trust ') + score + '</div></div>';
+      strip.appendChild(a);
+    });
+    var target = document.querySelector('.markets');
+    if (target && target.parentElement && target.parentElement.parentElement) {
+      target.parentElement.parentElement.insertBefore(sec, target.parentElement);
+    }
+  }
+
+  function injectTrustFilters(){
+    if (location.hash.indexOf('directory') === -1) return;
+    var chips = document.querySelector('.chips');
+    if (!chips || document.getElementById('trustChip80V2')) return;
+    var b = document.createElement('button');
+    b.id = 'trustChip80V2';
+    b.className = 'trust-chip';
+    b.textContent = state.lang==='zh'?'信任分 80+':state.lang==='sw'?'Trust 80+':'Trust 80+';
+    b.onclick = function(){
+      b.classList.toggle('on');
+      document.querySelectorAll('.store-card, .shop-card, .store-item, .card-store').forEach(function(c){
+        var badge = c.querySelector('.trust-badge');
+        var score = badge ? parseInt((badge.textContent||'').replace(/[^0-9]/g,''),10) : 0;
+        c.style.display = (b.classList.contains('on') && score < 80) ? 'none' : '';
+      });
+    };
+    chips.appendChild(b);
+  }
+
+  function run(){ injectLiveStrip(); injectTrustFilters(); }
+  window.addEventListener('hashchange', function(){ setTimeout(run, 250); });
+  setInterval(run, 800);
+})();
+</script>
+
 </body>
 </html>
 
