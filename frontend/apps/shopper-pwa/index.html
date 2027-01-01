@@ -2653,13 +2653,13 @@ window.checkPin = async function(){
   try {
     const base = localStorage.getItem('angaza.apiBase') || window.API_BASE;
     const res = await fetch(base + '/api/v1/auth/check', {cache:'no-store'});
-    if(!res.ok) throw new Error('no');
+    if(!res.ok) throw new Error('HTTP '+res.status);
     sessionStorage.setItem('angaza.staff', '1');
     toast('🔓 Umeingia');
     render();
   } catch(e) {
     sessionStorage.removeItem('angaza.key');
-    toast('❌ Ufunguo si sahihi au server haipatikani');
+    toast('❌ '+e.message+' | urefu '+val.length+' | '+(localStorage.getItem('angaza.apiBase')||window.API_BASE));
   }
 };
 
