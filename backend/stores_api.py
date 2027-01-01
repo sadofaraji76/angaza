@@ -25,7 +25,7 @@ def key_ok(key: str) -> bool:
     return len(admin) >= 16 and secrets.compare_digest(key.encode(), admin.encode())
 
 PUBLIC_GET = re.compile(r"/api/v1/(health|push/vapid-public-key|stores(/[^/]+)?)")
-PUBLIC_POST = {"/api/v1/orders", "/api/v1/push/subscribe", "/api/v1/sms/webhook"}
+PUBLIC_POST = {"/api/v1/orders", "/api/v1/push/subscribe", "/api/v1/sms/webhook", "/api/v1/ai/translate"}
 
 @app.middleware("http")
 async def staff_guard(request: Request, call_next):
