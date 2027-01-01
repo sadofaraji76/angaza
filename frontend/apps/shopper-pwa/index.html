@@ -5739,6 +5739,34 @@ body.az-one #angazaHostLiveBlock,body.az-one #angazaViewerLiveBlock{display:none
   }, 700);
 })();
 </script>
+<!-- AZ_LAST_V1 -->
+<script>
+(function(){
+  function on(v){ var s=v&&v.srcObject; return !!s && s.getTracks().some(function(t){ return t.readyState==='live'; }); }
+  function tag(box, id, show, text, css, click){
+    var e=document.getElementById(id);
+    if(!show){ if(e) e.remove(); return; }
+    if(e && e.parentNode===box) return;
+    if(e) e.remove();
+    e=document.createElement('button'); e.id=id; e.textContent=text;
+    e.style.cssText='position:absolute;z-index:6;border:0;border-radius:18px;padding:7px 12px;font-weight:900;font-size:12px;'+css;
+    if(click) e.onclick=click;
+    box.appendChild(e);
+  }
+  function goods(){
+    var st=(typeof STORES!=='undefined'?STORES:[]).find(function(s){ return location.hash.indexOf('/store/'+s.id)>=0; });
+    if(!st) return;
+    var n=st.shelves[0].items[0].n, names=[n.sw,n.en,n.zh];
+    var el=[].find.call(document.querySelectorAll('#app b,#app h3,#app h4,#app strong,#app div'), function(x){ return !x.children.length && names.indexOf(x.textContent.trim())>=0; });
+    if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); else window.scrollTo({top:0,behavior:'smooth'});
+  }
+  setInterval(function(){
+    var b=document.querySelectorAll('#app .cam-box'); if(b.length<2) return;
+    tag(b[0],'azOn', on(document.getElementById('hostVideo')), '🔴 UNARUSHA SASA', 'left:8px;top:8px;background:#E5484D;color:#fff');
+    tag(b[1],'azBuy', on(document.getElementById('viewerVideo')), '🛒 Angalia bidhaa', 'right:8px;bottom:8px;background:#D4AF6A;color:#1A1407', goods);
+  }, 800);
+})();
+</script>
 </body>
 </html>
 
