@@ -5327,6 +5327,28 @@ section:has(#pbSellerName) button, div:has(#pbSellerName) button {
   window.addEventListener('hashchange', sync); sync();
 })();
 </script>
+<!-- AZ_CAM_V1 -->
+<script>
+(function(){
+  var md=navigator.mediaDevices; if(!md||!md.getUserMedia) return;
+  var orig=md.getUserMedia.bind(md);
+  function face(){ return localStorage.getItem('angaza.cam')||'environment'; }
+  md.getUserMedia=function(c){
+    if(c&&c.video){ c=Object.assign({},c); c.video=Object.assign({}, c.video===true?{}:c.video, {facingMode:face()}); }
+    return orig(c);
+  };
+  var b=document.createElement('button');
+  b.style.cssText='position:fixed;left:12px;bottom:210px;z-index:900;background:#fff;color:#111;border:2px solid #D4AF6A;border-radius:22px;padding:10px 14px;font-weight:800';
+  function label(){ b.textContent=face()==='user'?'🤳 Mbele':'📷 Nyuma'; }
+  function show(){ b.hidden=!/^#\/(operator|store\/)/.test(location.hash); }
+  b.onclick=function(){
+    localStorage.setItem('angaza.cam', face()==='user'?'environment':'user'); label();
+    alert('Kama camera imewashwa, izime kisha iwashe tena.');
+  };
+  document.body.appendChild(b); label(); show();
+  window.addEventListener('hashchange', show);
+})();
+</script>
 </body>
 </html>
 
