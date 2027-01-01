@@ -5456,7 +5456,7 @@ section:has(#pbSellerName) button, div:has(#pbSellerName) button {
     return orig(c);
   };
   var b=document.createElement('button');
-  b.style.cssText='position:fixed;left:12px;bottom:210px;z-index:900;background:#fff;color:#111;border:2px solid #D4AF6A;border-radius:22px;padding:10px 14px;font-weight:800';
+  b.id='azCamBtn'; b.style.cssText='position:fixed;left:12px;bottom:210px;z-index:900;background:#fff;color:#111;border:2px solid #D4AF6A;border-radius:22px;padding:10px 14px;font-weight:800';
   function label(){ b.textContent=face()==='user'?'🤳 Mbele':'📷 Nyuma'; }
   function show(){ b.hidden=!/^#\/(operator|store\/)/.test(location.hash); }
   b.onclick=function(){
@@ -5718,6 +5718,25 @@ body.az-one #angazaHostLiveBlock,body.az-one #angazaViewerLiveBlock{display:none
     e.preventDefault(); e.stopImmediatePropagation();
     document.getElementById(id).click();
   }, true);
+})();
+</script>
+<!-- AZ_CLEAN_V1 -->
+<style>
+#app .cam-box #azCamBtn{position:absolute!important;left:auto!important;right:8px;top:8px;bottom:auto!important;z-index:5;padding:6px 10px!important;font-size:12px}
+#azBtn{padding:8px 11px!important;font-size:12px!important}
+.scard .sinfo b,.pcard b{font-weight:900!important}
+.scard .sinfo small,.pcard small{color:#C5CEDD!important}
+</style>
+<script>
+(function(){
+  var cam;
+  setInterval(function(){
+    var n=document.getElementById('pbSellerName');
+    if(n && n.parentElement) n.parentElement.style.display='none';
+    cam=cam||document.getElementById('azCamBtn');
+    var box=document.querySelector('#app .cam-box');
+    if(cam){ var to=box||document.body; if(cam.parentNode!==to) to.appendChild(cam); }
+  }, 700);
 })();
 </script>
 </body>
