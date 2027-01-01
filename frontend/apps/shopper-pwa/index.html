@@ -2660,7 +2660,7 @@ window.checkPin = async function(){
     render();
   } catch(e) {
     sessionStorage.removeItem('angaza.key');
-    toast('❌ '+e.message+' | urefu '+val.length+' | '+(localStorage.getItem('angaza.apiBase')||window.API_BASE));
+    toast(e.message==='HTTP 401' ? '❌ Ufunguo si sahihi' : '❌ Imeshindikana: '+e.message);
   }
 };
 
@@ -4394,13 +4394,10 @@ if ('serviceWorker' in navigator) {
     out.style.display = 'block';
     out.textContent = 'Inatafsiri...';
     try {
-      const r = await fetch('https://angaza-phase-a-api.onrender.com/api/ai/translate', {
-        method: 'POST',
-        headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ text: t, from: 'sw', to: 'en' })
-      });
+      const base = localStorage.getItem('angaza.apiBase') || 'https://angaza-api-fswt.onrender.com';
+      const r = await fetch(base + '/api/v1/ai/translate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text: t.slice(0,500), to:'en'})});
       const d = await r.json();
-      out.innerHTML = '<strong>EN:</strong> ' + d.translated + '<div style="font-size:11px;color:#666">' + d.source + '</div>';
+      out.textContent = r.ok ? 'EN: ' + d.text : (d.detail || 'Imeshindikana');
     } catch(e) {
       out.textContent = 'Kosa: ' + e.message;
     }
