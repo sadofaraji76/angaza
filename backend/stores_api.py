@@ -238,6 +238,13 @@ def create_order(o: OrderItem):
         raise HTTPException(400, "bad_total")
     c = get_conn()
     for it in o.items:
+        name = it.get("name")
+        if not it.get("pid") and name:
+            row = c.execute(q("SELECT id, price FROM products WHERE store_id=? AND cny=0 AND (name_sw=? OR name_en=? OR name_zh=?)"), (o.store_id, name, name, name)).fetchone()
+            if row:
+                if it["price"] < row["price"]:
+                    c.close(); raise HTTPException(409, "price_changed")
+                it["pid"] = row["id"]
         if it.get("pid"):
             row = c.execute(q("SELECT stock FROM products WHERE id=?"), (it["pid"],)).fetchone()
             if row:

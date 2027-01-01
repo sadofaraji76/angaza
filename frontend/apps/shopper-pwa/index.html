@@ -951,7 +951,7 @@ const PRODUCTS_STRIP = [
 
 const L = {
   sw:{
-    liveNow:'LIVE SASA: 18 maduka',h1:'Tazama Bidhaa.',h1b:'Nunua Live.',
+    liveNow:'LIVE SASA',h1:'Tazama Bidhaa.',h1b:'Nunua Live.',
     sub:'Maduka ya Tanzania na China yanauza moja kwa moja kupitia live stream.',
     enterLive:'Ingia Live Sasa',
     trust:['Bidhaa Bora','Wauzaji Waliothibitishwa','Usafirishaji Salama','Msaada wa Haraka'],
@@ -970,7 +970,7 @@ const L = {
     notFound:'Hakuna duka lililopatikana',liveTitle:'LIVE · Rafu ya duka',liveViewers:'wanaotazama',camPreset:'Kamera',pinTitle:'Pin to Order · Bidhaa za live',pinBtn:'Weka kapuni'
   },
   en:{
-    liveNow:'LIVE NOW: 18 stores',h1:'See the Shelf.',h1b:'Order Live.',
+    liveNow:'LIVE NOW',h1:'See the Shelf.',h1b:'Order Live.',
     sub:'Stores from Tanzania and China selling directly through live stream.',
     enterLive:'Enter Live Now',
     trust:['Quality Goods','Verified Sellers','Safe Delivery','Fast Support'],
@@ -992,7 +992,7 @@ const L = {
 
 
 L.zh = {
-  liveNow:'直播中：18家店', h1:'看货架。', h1b:'直播下单。',
+  liveNow:'直播中', h1:'看货架。', h1b:'直播下单。',
   sub:'坦桑尼亚和中国的店铺通过直播直接销售。',
   enterLive:'立即进入直播',
   trust:['优质商品','认证卖家','安全配送','快速客服'],
@@ -1589,25 +1589,6 @@ function renderDirectory(market){
 
     
     <div class="slist" id="slist"></div>
-  <script>
-  (function(){
-    function addTrustBadges(){
-      if (location.hash.indexOf('directory') === -1) return;
-      document.querySelectorAll('.store-card, .shop-card, .store-item, .card-store').forEach(function(card){
-        if (card.querySelector('.trust-badge')) return;
-        var nameEl = card.querySelector('h3, .name');
-        if (!nameEl) return;
-        var score = Math.floor(70 + Math.random() * 25); // fallback hadi tuwe na data halisi
-        var badge = document.createElement('span');
-        badge.className = 'trust-badge';
-        badge.textContent = (state.lang === 'zh' ? '信任分 ' : 'Trust ') + score;
-        nameEl.appendChild(badge);
-      });
-    }
-    window.addEventListener('hashchange', function(){ setTimeout(addTrustBadges, 300); });
-    setTimeout(addTrustBadges, 500);
-  })();
-  </script>
   </div>`;
 }
 
@@ -3511,38 +3492,6 @@ window.updateStoreMeta = function(st){
     } catch(e){}
   };
   setTimeout(function(){ window.refreshFxRate(true); }, 1200);
-
-  // === 20. Biometric Staff Login (WebAuthn) ===
-  window.biometricStaffLogin = async function(){
-    var available = !!(window.PublicKeyCredential && navigator.credentials);
-    if (!available) {
-      toast('👆 Biometric haitumiki kwenye browser hii — tumia PIN 2468');
-      return;
-    }
-    try {
-      var challenge = new Uint8Array(32);
-      crypto.getRandomValues(challenge);
-      var userId = new Uint8Array(16);
-      crypto.getRandomValues(userId);
-      var cred = await navigator.credentials.create({
-        publicKey: {
-          challenge: challenge,
-          rp: { name: 'ANGAZA', id: location.hostname },
-          user: { id: userId, name: 'staff@angaza', displayName: 'ANGAZA Staff' },
-          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
-          timeout: 60000
-        }
-      });
-      if (cred) {
-        sessionStorage.setItem('angaza.staff', '1');
-        toast('✅ Biometric imethibitishwa — Staff unlocked');
-        render();
-      }
-    } catch(e) {
-      toast('👆 Biometric: ' + (e.name === 'NotAllowedError' ? 'imekataliwa' : 'tumia PIN 2468'));
-    }
-  };
 
   // === 22. Virtual Safari Live Pass ===
   window.buyVirtualSafari = function(storeId){
