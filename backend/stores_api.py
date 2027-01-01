@@ -598,3 +598,51 @@ def owner_update(order_id: str, status: str, request: Request):
     sid = _owner(request)
     if get_order(order_id)["store_id"] != sid: raise HTTPException(404, "not_found")
     return update_order(order_id, status)
+
+
+# AZ_AI_V1: bei na tafsiri (SW/EN/ZH)
+import json as _json, math as _math, os as _os, time as _time, urllib.request as _url
+from typing import Literal as _Lit
+from fastapi import HTTPException as _Err
+from pydantic import BaseModel as _Model, Field as _F
+
+_calls = []
+
+def _ai(system, text):
+    key, url, model = (_os.getenv(k) for k in ("AI_API_KEY", "AI_API_URL", "AI_MODEL"))
+    if not (key and url and model):
+        raise _Err(503, "AI haijawashwa bado")
+    now = _time.time()
+    _calls[:] = [t for t in _calls if now - t < 60]
+    if len(_calls) >= 20:
+        raise _Err(429, "Maombi mengi, subiri kidogo")
+    _calls.append(now)
+    body = {"model": model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}]}
+    req = _url.Request(url, _json.dumps(body).encode(), {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    try:
+        with _url.urlopen(req, timeout=30) as r:
+            return _json.load(r)["choices"][0]["message"]["content"].strip()
+    except Exception:
+        raise _Err(502, "Huduma ya AI imeshindwa")
+
+class _Price(_Model):
+    cost: float = _F(gt=0)
+    currency: _Lit["TSH", "CNY"] = "TSH"
+    shipping_tsh: float = _F(0, ge=0)
+    margin_pct: float = _F(20, ge=0, le=500)
+
+@app.post("/api/v1/ai/price")
+def ai_price(p: _Price):
+    rate = float(_os.getenv("CNY_TSH", "360")) if p.currency == "CNY" else 1
+    total = p.cost * rate + p.shipping_tsh
+    price = _math.ceil(total * (1 + p.margin_pct / 100) / 500) * 500
+    return {"ok": True, "cost_tsh": round(total), "price_tsh": price, "profit_tsh": round(price - total), "rate": rate}
+
+class _Tr(_Model):
+    text: str = _F(min_length=1, max_length=500)
+    to: _Lit["sw", "en", "zh"]
+
+@app.post("/api/v1/ai/translate")
+def ai_translate(p: _Tr):
+    lang = {"sw": "Swahili", "en": "English", "zh": "Simplified Chinese"}[p.to]
+    return {"ok": True, "text": _ai("Translate the user's message into " + lang + ". Reply with the translation only.", p.text)}
