@@ -32,6 +32,12 @@ app.get('/', (req, res) => {
   });
 });
 
+// Maduka yaliyo live sasa
+app.get('/api/lives', (req, res) => {
+  const lives = [...io.sockets.sockets.values()].filter(s => s.data.isHost && s.data.liveId).map(s => s.data.liveId);
+  res.json({ lives: [...new Set(lives)] });
+});
+
 // 2. Health check route
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', service: 'angaza-api', phase: 'A-B-C' });
@@ -92,6 +98,7 @@ io.on('connection', (socket) => {
 
   // Live imekwisha
   socket.on('live:end', ({ liveId }) => {
+    socket.data.isHost = false;
     io.to(liveId).emit('live:ended', { liveId });
     console.log(`⏹ Host ended live: ${liveId}`);
   });

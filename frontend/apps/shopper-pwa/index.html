@@ -5832,6 +5832,32 @@ body:has(#app .hero) .prods .pcard .pcart{background:#D4AF6A!important;color:#1A
   add();
 })();
 </script>
+<!-- AZ_ONAIR_V1 -->
+<style>
+body:not(.az-onair) #app .hero .hero-badge,body:not(.az-onair) #app .hero .live-tag,body:not(.az-onair) #app .hero-visual .hearts,body:not(.az-onair) #app .hero-visual .heart{visibility:hidden!important}
+.voice-fab{width:44px!important;height:44px!important;right:8px!important;bottom:76px!important;font-size:14px!important;border-width:2px!important}
+.voice-fab *{font-size:14px!important}
+</style>
+<script>
+(function(){
+  var on=false, app=document.getElementById('app');
+  function label(){
+    var b=document.querySelector('#app .hero-btn'); if(!b||on) return;
+    var t=b.textContent, n=t.replace(/ Sasa| Now|立即/,'');
+    if(n!==t) b.textContent=n;
+  }
+  function check(){
+    if(document.hidden||!document.querySelector('#app .hero')) return;
+    fetch('https://angaza-phase-a-api.onrender.com/api/lives',{cache:'no-store'})
+      .then(function(r){ return r.ok?r.json():{lives:[]}; })
+      .then(function(d){ on=!!(d.lives&&d.lives.length); document.body.classList.toggle('az-onair',on); label(); })
+      .catch(function(){ on=false; document.body.classList.remove('az-onair'); });
+  }
+  new MutationObserver(label).observe(app,{childList:true,subtree:true});
+  window.addEventListener('hashchange',function(){ setTimeout(check,300); });
+  setInterval(check,20000); check(); label();
+})();
+</script>
 </body>
 </html>
 
