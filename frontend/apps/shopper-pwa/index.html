@@ -5283,6 +5283,50 @@ section:has(#pbSellerName) button, div:has(#pbSellerName) button {
   if (location.hash.indexOf('#/picker') === 0) { $('app').innerHTML = ''; window.azPicker($('app')); }
 })();
 </script>
+
+<!-- AZ_AI_UI_V1 -->
+<style>
+#azBtn{position:fixed;left:12px;bottom:150px;z-index:900;background:#D4AF6A;color:#1A1407;border:0;border-radius:22px;padding:11px 16px;font-weight:800}
+#azBox{position:fixed;left:12px;right:12px;bottom:90px;z-index:950;max-width:420px;max-height:70vh;overflow:auto;background:#121A2C;color:#F5F2EA;border:1px solid #D4AF6A;border-radius:16px;padding:14px}
+#azBox input,#azBox select,#azBox textarea,#azBox button{width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border-radius:10px;border:1px solid #555;background:#0A0F1C;color:#F5F2EA;font-size:16px}
+#azBox button{background:#D4AF6A;color:#1A1407;font-weight:800}
+#azOut{margin-top:10px;white-space:pre-wrap}
+</style>
+<script>
+(function(){
+  var btn=document.createElement('button'), box=document.createElement('div');
+  btn.id='azBtn'; box.id='azBox'; box.hidden=true;
+  document.body.append(btn, box);
+  function mode(){ var h=location.hash; return h.indexOf('#/operator')===0?'price':h.indexOf('#/store/')===0?'tr':''; }
+  function sync(){ var m=mode(); btn.hidden=!m; box.hidden=true; btn.textContent=m==='price'?'💰 Bei':'🌐 Tafsiri'; }
+  function $(id){ return document.getElementById(id); }
+  async function send(path, data){
+    var out=$('azOut'); out.textContent='Subiri...';
+    var base=localStorage.getItem('angaza.apiBase')||'https://angaza-api-fswt.onrender.com';
+    var head={'Content-Type':'application/json'}, key=sessionStorage.getItem('angaza.key');
+    if(path==='price' && key) head['X-Admin-Key']=key;
+    try{
+      var r=await fetch(base+'/api/v1/ai/'+path,{method:'POST',headers:head,body:JSON.stringify(data)});
+      var j=await r.json();
+      if(!r.ok) throw new Error(typeof j.detail==='string'?j.detail:'Angalia ulichoandika');
+      out.textContent=path==='price'?'Uza: TSh '+j.price_tsh.toLocaleString()+'\nGharama: TSh '+j.cost_tsh.toLocaleString()+'\nFaida: TSh '+j.profit_tsh.toLocaleString():j.text;
+    }catch(e){ out.textContent='❌ '+e.message; }
+  }
+  btn.onclick=function(){
+    if(!box.hidden){ box.hidden=true; return; }
+    box.innerHTML=(mode()==='price'
+      ?'<b>💰 Hesabu bei</b><input id="azCost" type="number" placeholder="Bei ya kununua"><select id="azCur"><option value="CNY">Yuan (CNY)</option><option value="TSH">TSh</option></select><input id="azShip" type="number" placeholder="Usafirishaji (TSh)"><input id="azPct" type="number" placeholder="Faida %" value="20">'
+      :'<b>🌐 Tafsiri</b><textarea id="azText" rows="3" maxlength="500" placeholder="Andika ujumbe"></textarea><select id="azTo"><option value="zh">中文</option><option value="en">English</option><option value="sw">Kiswahili</option></select>')
+      +'<button id="azGo">Sawa</button><div id="azOut"></div>';
+    box.hidden=false;
+    $('azGo').onclick=function(){
+      if(mode()==='price') send('price',{cost:+$('azCost').value,currency:$('azCur').value,shipping_tsh:+$('azShip').value,margin_pct:+$('azPct').value});
+      else send('translate',{text:$('azText').value,to:$('azTo').value});
+    };
+  };
+  window.addEventListener('hashchange', sync); sync();
+})();
+</script>
 </body>
 </html>
 
