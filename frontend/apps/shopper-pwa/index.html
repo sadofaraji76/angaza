@@ -5391,6 +5391,20 @@ section:has(#pbSellerName) button, div:has(#pbSellerName) button {
   };
 })();
 </script>
+<!-- AZ_SHOW_V1 -->
+<script>
+document.addEventListener('click', function(e){
+  if (!(e.target.closest && e.target.closest('#btnStartLive'))) return;
+  setTimeout(async function(){
+    var v = document.getElementById('hostVideo');
+    if (!v || v.srcObject) return;
+    try {
+      v.srcObject = await navigator.mediaDevices.getUserMedia({video:{facingMode:localStorage.getItem('angaza.cam')||'user'}});
+      v.muted = true; v.play();
+    } catch(err) { alert('Camera: ' + err.name + ' - ' + err.message); }
+  }, 1500);
+}, true);
+</script>
 </body>
 </html>
 
