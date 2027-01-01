@@ -5059,6 +5059,17 @@ body{background:radial-gradient(circle at 0 0,#2a0a10 0,transparent 40%),radial-
   color: #FFD700 !important;
 }
 
+
+/* REMOVE_HOME_CAM_V1 */
+/* Ficha Live/WebRTC/AI ndani ya #app wakati route ni homepage */
+body:has(a[href="#/"]) #webrtcSection,
+body:has(a[href="#/"]) #liveWebrtcSection,
+body:has(a[href="#/"]) .webrtc-section,
+body:has(a[href="#/"]) .live-intel,
+body:has(a[href="#/"]) #aiPanel {
+  display: none !important;
+}
+
 </style>
 
 <script src="/angaza/shops3d.js"></script>
