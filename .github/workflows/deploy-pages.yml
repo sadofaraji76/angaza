@@ -3,7 +3,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "frontend/**"
+      - "frontend/apps/shopper-pwa/**"
+      - "frontend/pnpm-lock.yaml"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -32,9 +33,9 @@ jobs:
       - name: Install dependencies
         working-directory: frontend
         run: pnpm install --frozen-lockfile
-      - name: Build landing page
+      - name: Build shopper-pwa only
         working-directory: frontend
-        run: pnpm build
+        run: pnpm --filter shopper-pwa build
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
