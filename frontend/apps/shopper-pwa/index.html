@@ -5349,6 +5349,26 @@ section:has(#pbSellerName) button, div:has(#pbSellerName) button {
   window.addEventListener('hashchange', show);
 })();
 </script>
+<!-- AZ_LIVE_V1 -->
+<script>
+(function(){
+  var orig = window.azCanHost || function(){ return false; };
+  window.azCanHost = function(){ return true; };
+  document.addEventListener('click', async function(e){
+    var b = e.target.closest && e.target.closest('#btnStartLive');
+    if (!b || orig() || sessionStorage.getItem('angaza.staff') === '1') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var k = (prompt('Password ya muuzaji:') || '').trim(); if (!k) return;
+    sessionStorage.setItem('angaza.key', k);
+    try {
+      var base = localStorage.getItem('angaza.apiBase') || 'https://angaza-api-fswt.onrender.com';
+      var r = await fetch(base + '/api/v1/auth/check', {cache:'no-store'});
+      if (!r.ok) throw new Error(r.status === 401 ? 'Password si sahihi' : 'HTTP ' + r.status);
+      sessionStorage.setItem('angaza.staff', '1'); b.click();
+    } catch(err) { sessionStorage.removeItem('angaza.key'); alert(err.message); }
+  }, true);
+})();
+</script>
 </body>
 </html>
 
