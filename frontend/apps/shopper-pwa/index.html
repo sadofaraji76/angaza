@@ -5715,33 +5715,6 @@ document.addEventListener('click', function(e){
 .cam-box video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cam-btn{margin:0 8px 10px 0!important}
 </style>
-<!-- AZ_ONEPAIR_V1 -->
-<style>.cam-box video#hostVideo,.cam-box video#viewerVideo{max-height:none!important;height:100%!important;margin:0!important;border:0!important}
-body.az-one #angazaHostLiveBlock,body.az-one #angazaViewerLiveBlock,body.az-one #azCam{display:none!important}</style>
-<script>
-(function(){
-  var vids=[document.getElementById('hostVideo'), document.getElementById('viewerVideo')];
-  setInterval(function(){
-    var box=document.querySelectorAll('.cam-box'), ok=box.length>=2 && vids[0] && vids[1];
-    document.body.classList.toggle('az-one', !!ok);
-    if(!ok) return;
-    vids.forEach(function(v,i){
-      if(v.parentNode===box[i]) return;
-      box[i].querySelectorAll('video').forEach(function(o){ o.style.display='none'; });
-      box[i].appendChild(v);
-    });
-  }, 500);
-  document.addEventListener('click', function(e){
-    var b=e.target.closest && e.target.closest('button');
-    if(!b || !document.body.classList.contains('az-one') || /^btn(StartLive|StopLive|JoinLive)$/.test(b.id)) return;
-    var t=b.textContent, id=/ANZA LIVE \(Host\)/i.test(t)?'btnStartLive':/Simamisha/i.test(t)?'btnStopLive':/Jiunge na Live/i.test(t)?'btnJoinLive':'';
-    if(!id) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    document.getElementById(id).click();
-  }, true);
-})();
-</script>
-<style>/* AZ_NODUP_V1 */ #liveCamPanelV1{display:none!important}</style>
 </body>
 </html>
 
