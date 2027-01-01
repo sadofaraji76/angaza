@@ -5109,7 +5109,27 @@ body:has(a[href="#/"]) #aiPanel {
 })();
 
 </script>
-</body>
+<script>
+/* HIDE_HOME_V2 */
+(function(){
+  function isHome(){ return !location.hash || location.hash === '#/' || location.hash === '#'; }
+  function hide(){
+    if (!isHome()) return;
+    // Ficha kwa maandishi
+    document.querySelectorAll('section, div').forEach(function(el){
+      var txt = (el.textContent || '').trim();
+      if (txt.startsWith('Angaza Live Intelligence') || txt.startsWith('🔴 ANGAZA Live (WebRTC)') || txt.startsWith('🤖 AI Co-Host') || txt.startsWith('🌐 Tafsiri')) {
+        // Ficha container kubwa tu (si kila ndogo)
+        if (el.querySelector('input, button, video, textarea')) {
+          el.style.display = 'none';
+        }
+      }
+    });
+  }
+  window.addEventListener('hashchange', hide);
+  setInterval(hide, 400);
+})();
+</script></body>
 </html>
 
 
