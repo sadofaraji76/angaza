@@ -5369,6 +5369,28 @@ section:has(#pbSellerName) button, div:has(#pbSellerName) button {
   }, true);
 })();
 </script>
+<!-- AZ_SELF_V1 -->
+<script>
+(function(){
+  var md=navigator.mediaDevices; if(!md||!md.getUserMedia) return;
+  var orig=md.getUserMedia.bind(md), box, timer;
+  function close(){ clearInterval(timer); if(box) box.remove(); box=null; }
+  function show(s){
+    close();
+    box=document.createElement('div');
+    box.style.cssText='position:fixed;top:12px;left:12px;right:12px;z-index:2000;background:#000;border:3px solid #D4AF6A;border-radius:16px;overflow:hidden';
+    box.innerHTML='<video autoplay muted playsinline style="width:100%;height:42vh;object-fit:cover;display:block"></video><button style="position:absolute;top:8px;right:8px;padding:8px 12px;border:0;border-radius:18px;font-weight:800">✕ Ficha</button>';
+    document.body.appendChild(box);
+    var v=box.querySelector('video'); v.srcObject=s; v.play().catch(function(){});
+    box.querySelector('button').onclick=close;
+    timer=setInterval(function(){ if(s.getVideoTracks().every(function(t){ return t.readyState==='ended'; })) close(); },700);
+  }
+  md.getUserMedia=function(c){
+    return orig(c).then(function(s){ if(c&&c.video&&/^#\/(operator|store\/)/.test(location.hash)) show(s); return s; },
+      function(e){ alert('Camera imekataa: '+e.name); throw e; });
+  };
+})();
+</script>
 </body>
 </html>
 
