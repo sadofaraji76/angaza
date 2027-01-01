@@ -1507,7 +1507,27 @@ function renderHome(){
     }).join('')}
   </div>
 
+  
   <section class="sec fu">
+    <div class="sec-head">
+      <h2>${state.lang==='sw'?'LIVE SASA':state.lang==='zh'?'正在直播':'LIVE NOW'}</h2>
+      <a href="#/directory?m=tz">${state.lang==='sw'?'Tazama Zote →':state.lang==='zh'?'查看全部 →':'See All →'}</a>
+    </div>
+    <div class="live-now-strip">
+      ${STORES.filter(s => s.live).slice(0, 6).map(s => {
+        const img = (s.banners && s.banners[0]) || IMG.shop[0];
+        return '<a class="live-now-card" href="#/store/' + s.id + '">' +
+          '<img src="' + img + '" alt="' + s.name + '">' +
+          '<span class="lnc-badge">LIVE</span>' +
+          '<div class="lnc-info">' +
+            '<div class="lnc-name">' + s.name + '</div>' +
+            '<div class="lnc-meta">' + (state.lang === 'zh' ? '信任分 ' : 'Trust ') + (s.rating ? Math.round(s.rating * 20) : 80) + '</div>' +
+          '</div>' +
+        '</a>';
+      }).join('')}
+    </div>
+  </section>
+<section class="sec fu">
     <div class="sec-head"><h2>${x.choose}</h2></div>
     <div class="markets">
       <a class="mcard tz" href="#/directory?m=tz">
@@ -1543,7 +1563,7 @@ function renderHome(){
             <img src="${p.img}" alt="${p.n[state.lang]}">
             <b>${p.n[state.lang]}</b>
             <small>${p.s[state.lang]}</small>
-            <button class="pcart" onclick="location.hash='#/store/mama-asha'">🛒</button>
+            <button class="pcart" onclick="location.hash='#/store/mama-asha'">${state.lang==='sw'?'Nunua Live':state.lang==='zh'?'直播购买':'Buy Live'}</button>
           </div>
         `).join('')}
       </div>
@@ -5132,6 +5152,92 @@ section:has(#pbSellerName) button, div:has(#pbSellerName) button {
 .trust-badge{display:inline-block;background:rgba(255,215,0,.15);color:#FFD700;border:1px solid rgba(255,215,0,.4);border-radius:99px;padding:2px 8px;font-size:10px;font-weight:900;margin-left:4px}
 .trust-badge .zh{display:none}
 
+
+/* PHASE2_LIVE_STRIP_HOME_FIX_V1 */
+body[data-route="home"] #phaseB,
+body[data-route="home"] #webrtcSection,
+body[data-route="home"] .live-intel,
+body[data-route="home"] #aiPanel,
+body[data-route="home"] [id*="webrtc"],
+body[data-route="home"] [class*="webrtc"] {
+  display: none !important;
+}
+
+/* Live Now Strip */
+.live-now-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 8px 14px 12px;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+.live-now-strip::-webkit-scrollbar { display: none; }
+.live-now-card {
+  flex: 0 0 150px;
+  scroll-snap-align: start;
+  background: linear-gradient(160deg, #12151f, #08090d);
+  border: 1.5px solid rgba(255, 30, 45, 0.45);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(0,0,0,.6);
+  position: relative;
+  text-decoration: none;
+  color: #fff;
+}
+.live-now-card img {
+  width: 100%;
+  height: 90px;
+  object-fit: cover;
+  display: block;
+}
+.live-now-card .lnc-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background: linear-gradient(90deg, #ff1e2d, #ff8800);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 99px;
+  box-shadow: 0 0 10px rgba(255,30,45,.8);
+  animation: lncPulse 1.4s infinite;
+}
+@keyframes lncPulse { 0%,100%{opacity:1} 50%{opacity:.6} }
+.live-now-card .lnc-info {
+  padding: 8px 10px;
+}
+.live-now-card .lnc-name {
+  font-size: 12px;
+  font-weight: 900;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-now-card .lnc-meta {
+  font-size: 10px;
+  color: #FFD700;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+/* Buy button kwenye product cards */
+.prods .pcard .pcart {
+  width: auto !important;
+  padding: 0 12px !important;
+  height: 30px !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  background: linear-gradient(135deg, #00b34a, #00e676) !important;
+  color: #001a0a !important;
+  border-radius: 99px !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 </style>
 
 <script src="/angaza/shops3d.js"></script>
@@ -5191,7 +5297,19 @@ section:has(#pbSellerName) button, div:has(#pbSellerName) button {
   window.addEventListener('hashchange', hide);
   setInterval(hide, 400);
 })();
-</script></body>
+</script>
+<script>
+(function(){
+  function setRouteAttr(){
+    var h = location.hash || '#/';
+    var route = h.includes('store/') ? 'store' : h.includes('directory') ? 'directory' : h.includes('operator') ? 'operator' : h.includes('account') ? 'account' : h.includes('orders') ? 'orders' : 'home';
+    document.body.setAttribute('data-route', route);
+  }
+  window.addEventListener('hashchange', setRouteAttr);
+  setRouteAttr();
+})();
+</script>
+</body>
 </html>
 
 
