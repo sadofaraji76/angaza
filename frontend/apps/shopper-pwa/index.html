@@ -3,6 +3,7 @@
 <head>
 <script>
 /* AUTH_V1: ufunguo wa wafanyakazi unaenda na kila ombi la API */
+window.motionTimer = null;
 (function(){
   var f = window.fetch.bind(window);
   window.fetch = function(u, o){
