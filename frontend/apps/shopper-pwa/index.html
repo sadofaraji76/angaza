@@ -5399,6 +5399,41 @@ section:has(#pbSellerName) button, div:has(#pbSellerName) button {
 .trust-chip{display:inline-block;background:rgba(255,215,0,.12);color:#FFD700;border:1px solid rgba(255,215,0,.4);border-radius:99px;padding:4px 10px;font-size:11px;font-weight:800;margin-right:6px;cursor:pointer}
 .trust-chip.on{background:linear-gradient(90deg,#ff1e2d,#ff8800);color:#fff;border-color:#FFD700}
 
+
+/* PHASE4_LIVE_BADGES_ANIM_V1 */
+@keyframes livePulseSoft {
+  0%,100% { box-shadow: 0 0 6px rgba(255,30,45,.6); opacity: 1; }
+  50% { box-shadow: 0 0 14px rgba(255,136,0,.9); opacity: .85; }
+}
+.live-status-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: linear-gradient(90deg, #ff1e2d, #ff8800);
+  color: #fff; font-size: 11px; font-weight: 900;
+  padding: 3px 10px; border-radius: 99px;
+  box-shadow: 0 0 10px rgba(255,30,45,.7);
+  animation: livePulseSoft 1.6s ease-in-out infinite;
+}
+.live-status-pill .dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #fff; display: inline-block;
+}
+.live-status-pill.offline {
+  background: rgba(255,255,255,.08); color: #9aa3b2;
+  border: 1px solid rgba(255,255,255,.15);
+  box-shadow: none; animation: none;
+}
+.live-viewers {
+  font-size: 10.5px; font-weight: 800; color: #FFD700; margin-left: 4px;
+}
+
+/* Hover lift kwenye product & store cards */
+.prods .pcard, .store-card, .shop-card, .mcard, .live-now-card {
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.prods .pcard:hover, .store-card:hover, .shop-card:hover, .mcard:hover, .live-now-card:hover {
+  transform: translateY(-3px);
+}
+
 </style>
 <script>
 (function(){
@@ -5579,6 +5614,92 @@ document.addEventListener('click', function(e){
   function run(){ injectLiveStrip(); injectTrustFilters(); }
   window.addEventListener('hashchange', function(){ setTimeout(run, 250); });
   setInterval(run, 800);
+})();
+</script>
+
+
+<script>
+(function(){
+  /* PHASE4_LIVE_BADGES_ANIM_V1 */
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function langLiveWord(){
+    if (state.lang === 'zh') return '直播中';
+    if (state.lang === 'sw') return 'LIVE';
+    return 'LIVE';
+  }
+  function langViewers(n){
+    if (state.lang === 'zh') return n + '人在看';
+    if (state.lang === 'sw') return n + ' wanaotazama';
+    return n + ' watching';
+  }
+
+  function enhanceStoreCards(){
+    if (location.hash.indexOf('directory') === -1) return;
+    document.querySelectorAll('.store-card, .shop-card, .store-item, .card-store').forEach(function(card){
+      if (card.querySelector('.live-status-pill')) return;
+      // Tafuta link au id ya duka
+      var href = card.getAttribute('href') || (card.querySelector('a') && card.querySelector('a').getAttribute('href')) || '';
+      var m = href.match(/#\/store\/([^\/?#]+)/);
+      var storeId = m ? m[1] : null;
+      var st = storeId && STORES.find(function(s){ return s.id === storeId; });
+      if (!st) return;
+      var pill = document.createElement('span');
+      if (st.live) {
+        pill.className = 'live-status-pill';
+        pill.innerHTML = '<span class="dot"></span>' + langLiveWord() + ' <span class="live-viewers">· ' + langViewers(st.viewers || 234) + '</span>';
+      } else {
+        pill.className = 'live-status-pill offline';
+        pill.textContent = state.lang==='zh'?'离线':state.lang==='sw'?'Haiko live':'Offline';
+      }
+      var target = card.querySelector('h3, .name') || card;
+      target.appendChild(document.createTextNode(' '));
+      target.appendChild(pill);
+    });
+  }
+
+  function enhanceLiveNowCards(){
+    if (location.hash && location.hash !== '' && location.hash !== '#/') return;
+    document.querySelectorAll('.live-now-card').forEach(function(card){
+      if (card.querySelector('.live-viewers')) return;
+      var href = card.getAttribute('href') || '';
+      var m = href.match(/#\/store\/([^\/?#]+)/);
+      var storeId = m ? m[1] : null;
+      var st = storeId && STORES.find(function(s){ return s.id === storeId; });
+      if (!st || !st.live) return;
+      var meta = card.querySelector('.lnc-meta');
+      if (meta) {
+        meta.innerHTML = meta.textContent + ' · ' + langViewers(st.viewers || 234);
+      }
+    });
+  }
+
+  function enhanceStoreHeader(){
+    if (location.hash.indexOf('store/') === -1) return;
+    var badges = document.querySelector('.sf-badges');
+    if (!badges || badges.querySelector('.live-status-pill')) return;
+    var h = location.hash.match(/#\/store\/([^\/?#]+)/);
+    var id = h ? h[1] : null;
+    var st = id && STORES.find(function(s){ return s.id === id; });
+    if (!st) return;
+    var pill = document.createElement('span');
+    if (st.live) {
+      pill.className = 'live-status-pill';
+      pill.innerHTML = '<span class="dot"></span>' + langLiveWord() + ' <span class="live-viewers">· ' + langViewers(st.viewers || 234) + '</span>';
+    } else {
+      pill.className = 'live-status-pill offline';
+      pill.textContent = state.lang==='zh'?'当前离线':state.lang==='sw'?'Haiko live sasa':'Offline now';
+    }
+    badges.appendChild(pill);
+  }
+
+  function run(){
+    enhanceStoreCards();
+    enhanceLiveNowCards();
+    enhanceStoreHeader();
+  }
+  window.addEventListener('hashchange', function(){ setTimeout(run, 300); });
+  setInterval(run, 900);
 })();
 </script>
 
