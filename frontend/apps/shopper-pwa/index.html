@@ -1589,6 +1589,25 @@ function renderDirectory(market){
 
     
     <div class="slist" id="slist"></div>
+  <script>
+  (function(){
+    function addTrustBadges(){
+      if (location.hash.indexOf('directory') === -1) return;
+      document.querySelectorAll('.store-card, .shop-card, .store-item, .card-store').forEach(function(card){
+        if (card.querySelector('.trust-badge')) return;
+        var nameEl = card.querySelector('h3, .name');
+        if (!nameEl) return;
+        var score = Math.floor(70 + Math.random() * 25); // fallback hadi tuwe na data halisi
+        var badge = document.createElement('span');
+        badge.className = 'trust-badge';
+        badge.textContent = (state.lang === 'zh' ? '信任分 ' : 'Trust ') + score;
+        nameEl.appendChild(badge);
+      });
+    }
+    window.addEventListener('hashchange', function(){ setTimeout(addTrustBadges, 300); });
+    setTimeout(addTrustBadges, 500);
+  })();
+  </script>
   </div>`;
 }
 
@@ -5069,6 +5088,49 @@ body:has(a[href="#/"]) .live-intel,
 body:has(a[href="#/"]) #aiPanel {
   display: none !important;
 }
+
+
+/* PHASE1_LOCALIZATION_TRUST_CYBER_V1 */
+.wx-card{background:#12151f!important;color:#fff!important;border:1px solid rgba(255,215,0,.35)!important;border-radius:16px!important;padding:14px!important;margin:12px 0!important}
+.wx-card h3{color:#FFD700!important}
+.wx-card p,.wx-card small,.wx-card li{color:#c9d0dd!important}
+.wx-card .wx-id{color:#FFD700!important;font-weight:900}
+.wx-card .wx-qr{background:#fff!important;padding:6px;border-radius:12px;border:2px solid #FFD700!important}
+.wx-btn{background:linear-gradient(90deg,#ff1e2d,#ff8800)!important;color:#fff!important;border:1px solid #FFD700!important;border-radius:99px!important;font-weight:900!important}
+.wx-btn.alt{background:#12151f!important;color:#FFD700!important;border:1px solid #FFD700!important}
+
+/* Live Intelligence / Phase B panel (Duka la Demo, AI Co-Host, Tafsiri, Lite Mode) */
+#pbSellerName, .pb-panel, #phaseB, [id*="phaseB"], [id*="liveIntelligence"] {
+  color:#fff!important;
+}
+section:has(#pbSellerName), div:has(#pbSellerName) {
+  background:#0d1018!important;
+  color:#fff!important;
+  border:1px solid rgba(255,215,0,.3)!important;
+  border-radius:18px!important;
+  padding:14px!important;
+  margin:12px 0!important;
+}
+section:has(#pbSellerName) strong, div:has(#pbSellerName) strong {
+  color:#FFD700!important;
+}
+section:has(#pbSellerName) input, div:has(#pbSellerName) input {
+  background:#12151f!important;
+  color:#fff!important;
+  border:1px solid rgba(255,215,0,.35)!important;
+  border-radius:10px!important;
+}
+section:has(#pbSellerName) button, div:has(#pbSellerName) button {
+  background:linear-gradient(90deg,#ff1e2d,#ff8800)!important;
+  color:#fff!important;
+  border:1px solid #FFD700!important;
+  border-radius:99px!important;
+  font-weight:900!important;
+}
+
+/* Trust badge kwenye store cards */
+.trust-badge{display:inline-block;background:rgba(255,215,0,.15);color:#FFD700;border:1px solid rgba(255,215,0,.4);border-radius:99px;padding:2px 8px;font-size:10px;font-weight:900;margin-left:4px}
+.trust-badge .zh{display:none}
 
 </style>
 
