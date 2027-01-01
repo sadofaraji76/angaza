@@ -5317,6 +5317,8 @@ section:has(#pbSellerName) button, div:has(#pbSellerName) button {
       :'<b>🌐 Tafsiri</b><textarea id="azText" rows="3" maxlength="500" placeholder="Andika ujumbe"></textarea><select id="azTo"><option value="zh">中文</option><option value="en">English</option><option value="sw">Kiswahili</option></select>')
       +'<button id="azGo">Sawa</button><div id="azOut"></div>';
     box.hidden=false;
+    box.insertAdjacentHTML('afterbegin','<button id="azX">✕ Funga</button>');
+    $('azX').onclick=function(){ box.hidden=true; };
     $('azGo').onclick=function(){
       if(mode()==='price') send('price',{cost:+$('azCost').value,currency:$('azCur').value,shipping_tsh:+$('azShip').value,margin_pct:+$('azPct').value});
       else send('translate',{text:$('azText').value,to:$('azTo').value});
