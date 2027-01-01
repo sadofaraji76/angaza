@@ -30,7 +30,7 @@ PUBLIC_POST = {"/api/v1/orders", "/api/v1/push/subscribe", "/api/v1/sms/webhook"
 @app.middleware("http")
 async def staff_guard(request: Request, call_next):
     m, p = request.method, request.url.path
-    public = (m == "OPTIONS" or not p.startswith("/api/")
+    public = (m == "OPTIONS" or not p.startswith("/api/") or p.startswith(("/api/v1/owner/", "/api/v1/profile/"))
               or (m == "GET" and PUBLIC_GET.fullmatch(p))
               or (m == "POST" and p in PUBLIC_POST))
     if not public and not key_ok(request.headers.get("X-Admin-Key", "")):
@@ -536,3 +536,65 @@ async def ws_live(ws: WebSocket, store_id: str):
             await hub.broadcast(store_id, {"store_id": store_id, **data})
     except WebSocketDisconnect:
         hub.leave(store_id, ws)
+
+
+# AZ_OWNER_V1: akaunti ya mwenye duka
+import hashlib
+_c = get_conn()
+_c.execute("CREATE TABLE IF NOT EXISTS store_accounts (store_id TEXT PRIMARY KEY, key_hash TEXT)")
+_c.execute("CREATE TABLE IF NOT EXISTS store_profiles (store_id TEXT PRIMARY KEY, bio TEXT)")
+_c.commit(); _c.close()
+
+def _hash(k): return hashlib.sha256(k.encode()).hexdigest()
+
+def _owner(request: Request) -> str:
+    k = request.headers.get("X-Store-Key", "")
+    c = get_conn()
+    r = c.execute(q("SELECT store_id FROM store_accounts WHERE key_hash=?"), (_hash(k),)).fetchone()
+    c.close()
+    if not k or not r: raise HTTPException(401, "bad_store_key")
+    return r["store_id"]
+
+@app.post("/api/v1/store-keys/{store_id}")
+def make_store_key(store_id: str):
+    key = "DUKA-" + secrets.token_urlsafe(18)
+    c = get_conn()
+    c.execute(q("INSERT INTO store_accounts (store_id,key_hash) VALUES (?,?) ON CONFLICT(store_id) DO UPDATE SET key_hash=excluded.key_hash"), (store_id, _hash(key)))
+    c.commit(); c.close()
+    return {"store_id": store_id, "key": key}
+
+def _bio(store_id):
+    c = get_conn()
+    r = c.execute(q("SELECT bio FROM store_profiles WHERE store_id=?"), (store_id,)).fetchone()
+    c.close()
+    return r["bio"] if r else ""
+
+@app.get("/api/v1/profile/{store_id}")
+def profile(store_id: str):
+    return {"bio": _bio(store_id)}
+
+@app.get("/api/v1/owner/me")
+def owner_me(request: Request):
+    sid = _owner(request)
+    return {"store_id": sid, "bio": _bio(sid)}
+
+class BioIn(BaseModel):
+    bio: str
+
+@app.put("/api/v1/owner/bio")
+def owner_bio(x: BioIn, request: Request):
+    sid = _owner(request)
+    c = get_conn()
+    c.execute(q("INSERT INTO store_profiles (store_id,bio) VALUES (?,?) ON CONFLICT(store_id) DO UPDATE SET bio=excluded.bio"), (sid, x.bio.strip()[:500]))
+    c.commit(); c.close()
+    return {"ok": True}
+
+@app.get("/api/v1/owner/orders")
+def owner_orders(request: Request):
+    return list_orders(store_id=_owner(request), status=None)
+
+@app.patch("/api/v1/owner/orders/{order_id}")
+def owner_update(order_id: str, status: str, request: Request):
+    sid = _owner(request)
+    if get_order(order_id)["store_id"] != sid: raise HTTPException(404, "not_found")
+    return update_order(order_id, status)
