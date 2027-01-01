@@ -4853,8 +4853,130 @@ body{background:radial-gradient(circle at 0 0,#2a0a10 0,transparent 40%),radial-
 .sf-stats b{color:var(--cyber-gold)!important}
 .sf-actions button{background:linear-gradient(90deg,var(--cyber-red),var(--cyber-orange))!important;color:#fff!important;border-radius:99px!important;font-weight:900}
 
+
+/* CYBER_CAM_STORE_V1 — Frames za Camera (Host/Viewer) + Store Cards */
+:root{
+  --cam-bg:#0a0b10;
+  --cam-border:rgba(255,215,0,.45);
+  --cam-red:#ff1e2d;
+  --cam-gold:#FFD700;
+}
+
+/* === FRAMES ZA CAMERA (WebRTC & Live) === */
+.live-box, .webrtc-box, #liveStage, .cam-frame {
+  background: linear-gradient(160deg, #0d1018 0%, #06070a 100%) !important;
+  border: 1.5px solid rgba(255, 215, 0, 0.35) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.75), inset 0 0 24px rgba(255, 30, 45, 0.08) !important;
+  padding: 14px !important;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Video stage ndani ya frame */
+.live-stage, .video-wrap, .cam-viewport {
+  background: #000 !important;
+  border-radius: 16px !important;
+  border: 1.5px solid rgba(255, 215, 0, 0.55) !important;
+  box-shadow: 0 0 22px rgba(255, 136, 0, 0.18) !important;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Live Badge ya juu kushoto kwenye camera */
+.live-tag, .live-badge, .cam-badge {
+  background: linear-gradient(90deg, #ff1e2d, #ff8800) !important;
+  color: #fff !important;
+  font-weight: 900 !important;
+  font-size: 11px !important;
+  padding: 4px 12px !important;
+  border-radius: 99px !important;
+  box-shadow: 0 0 14px rgba(255, 30, 45, 0.85) !important;
+  animation: camPulse 1.4s ease-in-out infinite !important;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+}
+@keyframes camPulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(255,30,45,.8); opacity: 1; }
+  50% { box-shadow: 0 0 22px rgba(255,136,0,1); opacity: 0.85; }
+}
+
+/* Frames za Host na Viewer kwenye WebRTC section */
+.webrtc-host, .webrtc-viewer, .cam-host-card, .cam-viewer-card {
+  background: linear-gradient(160deg, #12151f 0%, #08090d 100%) !important;
+  border: 2px solid var(--cam-red) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 32px rgba(255, 30, 45, 0.28) !important;
+  padding: 14px !important;
+  margin-bottom: 14px !important;
+}
+.webrtc-viewer, .cam-viewer-card {
+  border-color: rgba(0, 230, 118, 0.6) !important;
+  box-shadow: 0 8px 32px rgba(0, 230, 118, 0.2) !important;
+}
+
+/* Button ya ANZA LIVE / Simamisha */
+.webrtc-host button, .cam-host-card button, .btn-live-start {
+  background: linear-gradient(90deg, #ff1e2d, #ff8800) !important;
+  color: #fff !important;
+  border: 1px solid var(--cam-gold) !important;
+  border-radius: 99px !important;
+  padding: 10px 22px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.5px;
+  box-shadow: 0 0 18px rgba(255, 30, 45, 0.6) !important;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.webrtc-host button:hover, .cam-host-card button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 26px rgba(255, 136, 0, 0.9) !important;
+}
+
+/* === STORE CARDS (Maduka) === */
+.store-card, .shop-card, .store-item, .card-store, .mcard {
+  background: linear-gradient(160deg, #12151f 0%, #08090d 100%) !important;
+  border: 1.5px solid rgba(255, 215, 0, 0.35) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.7) !important;
+  overflow: hidden !important;
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease !important;
+  position: relative;
+}
+.store-card:hover, .shop-card:hover, .store-item:hover, .card-store:hover, .mcard:hover {
+  transform: translateY(-4px) !important;
+  border-color: var(--cam-gold) !important;
+  box-shadow: 0 14px 38px rgba(255, 30, 45, 0.35) !important;
+}
+.store-card h3, .shop-card h3, .store-card .name, .shop-card .name {
+  color: #fff !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.3px;
+}
+.store-card p, .shop-card p, .store-card .desc, .shop-card .desc {
+  color: #b8c0ce !important;
+}
+.store-card .initials, .shop-card .initials, .store-card .avatar, .shop-card .avatar {
+  background: linear-gradient(135deg, #ff1e2d, #ff8800) !important;
+  color: #fff !important;
+  font-weight: 900 !important;
+  border: 1.5px solid var(--cam-gold) !important;
+  box-shadow: 0 0 12px rgba(255, 136, 0, 0.4) !important;
+}
+/* Badge ya "Live" kwenye store card */
+.store-card .live, .shop-card .live {
+  background: linear-gradient(90deg, #ff1e2d, #ff8800) !important;
+  color: #fff !important;
+  font-weight: 900 !important;
+  border-radius: 99px !important;
+  padding: 2px 10px !important;
+  box-shadow: 0 0 10px rgba(255, 30, 45, 0.8) !important;
+}
+
 </style>
 
+<script src="/angaza/shops3d.js"></script>
 </body>
 </html>
 
