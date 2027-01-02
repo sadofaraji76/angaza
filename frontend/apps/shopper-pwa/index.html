@@ -4454,6 +4454,10 @@ if ('serviceWorker' in navigator) {
   <div id="angazaHostLiveBlock" style="display:none;border:2px solid #ff1e2d;border-radius:12px;padding:12px;background:#161923;color:#fff;margin-bottom:12px;box-shadow:0 0 18px rgba(255,30,45,.35)">
     <h3 style="margin:0 0 8px;color:#fff">🎥 Muuzaji — Anza Live (Host)</h3>
     <video id="hostVideo" autoplay muted playsinline style="width:100%;max-height:240px;background:#000;border-radius:8px;margin-bottom:8px"></video>
+    <div id="azCamPick" style="display:flex;gap:8px;margin-bottom:10px">
+      <button type="button" data-cam="environment" onclick="azPickCam('environment')">📷 Camera ya Nyuma</button>
+      <button type="button" data-cam="user" onclick="azPickCam('user')">🤳 Camera ya Mbele</button>
+    </div>
     <button id="btnStartLive" style="padding:10px 18px;background:linear-gradient(90deg,#ff1e2d,#ff8800);color:#fff;border:0;border-radius:8px;font-weight:700">🔴 Anza Live</button>
     <button id="btnStopLive" style="display:none;padding:10px 18px;background:#555;color:#fff;border:0;border-radius:8px;font-weight:700">⏹ Maliza Live</button>
     <span id="viewerCount" style="margin-left:10px;font-weight:700;display:none"></span>
@@ -4533,6 +4537,29 @@ if ('serviceWorker' in navigator) {
     btnStop.style.display = 'none';
     viewerCount.style.display = 'none';
   });
+
+  /* AZ_CAM2_V1 */
+  function azMarkCam() {
+    const now = localStorage.getItem('angaza.cam') || 'environment';
+    document.querySelectorAll('#azCamPick button').forEach(b => b.classList.toggle('on', b.dataset.cam === now));
+  }
+  let azBusy = false;
+  window.azPickCam = async function (face) {
+    if (azBusy) return;
+    localStorage.setItem('angaza.cam', face); azMarkCam();
+    if (!hostStream) return;
+    azBusy = true;
+    try {
+      const old = hostStream.getVideoTracks()[0];
+      if (old) { old.stop(); hostStream.removeTrack(old); }
+      const track = (await navigator.mediaDevices.getUserMedia({ video: true })).getVideoTracks()[0];
+      hostStream.addTrack(track);
+      hostVideo.srcObject = hostStream;
+      hostPeers.forEach(pc => pc.getSenders().forEach(x => { if (x.track && x.track.kind === 'video') x.replaceTrack(track); }));
+    } catch (e) { alert('Camera haikubadilika: ' + e.message); }
+    azBusy = false;
+  };
+  azMarkCam();
 
   function createHostPeer(viewerId) {
     const pc = new RTCPeerConnection(ICE_CONFIG);
@@ -5953,6 +5980,11 @@ if (el.parentElement && el.parentElement.querySelector(q) && !el.querySelector(q
 .hdr .brand-sub{color:#D4AF6A!important;font-size:8.5px!important;letter-spacing:1.2px!important;white-space:nowrap;margin-top:3px}
 .sf-top .logo{display:inline-flex;align-items:center;gap:6px}
 .sf-top .logo::before{content:"";width:24px;height:24px;border-radius:6px;background:url(/angaza/favicon.svg) center/cover;border:1px solid rgba(212,175,106,.45)}
+</style>
+<style>/* AZ_CAM2_CSS */
+#azCamBtn{display:none!important}
+#azCamPick button{flex:1;padding:10px 6px!important;border-radius:12px!important;border:1.5px solid #D4AF6A!important;background:#12151f!important;color:#D4AF6A!important;font-size:13px}
+#azCamPick button.on{background:#D4AF6A!important;color:#1A1407!important}
 </style>
 </body>
 </html>
