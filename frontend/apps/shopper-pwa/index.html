@@ -1676,6 +1676,7 @@ function renderStore(id) {
       <li>Paste ID → Add → Tuma ujumbe kuhusu oda yako.</li>
     </ol>
   
+</div>` : ''}
   <!-- STORE_LIVE_FRAME_V1 -->
   <div id="liveCamPanelV1" style="margin:14px 14px 96px;padding:16px;background:linear-gradient(160deg,#0d1018,#06070a);border:1.5px solid rgba(255,215,0,.35);border-radius:22px;color:#fff">
     <h2 style="color:#FFD700;font-size:18px;margin:0 0 10px;font-weight:900">🔴 ANGAZA LIVE (WEBRTC)</h2>
@@ -1708,7 +1709,6 @@ function renderStore(id) {
     <input id="translateInput" placeholder="Tafsiri (Kiswahili ↔ English)..." style="background:#12151f;color:#fff;border:1px solid rgba(255,215,0,.35);border-radius:10px;padding:8px 10px;width:100%;box-sizing:border-box;margin:8px 0">
     <button class="cam-btn alt" onclick="window.pbTranslate && window.pbTranslate()" style="background:#12151f;color:#FFD700;border:1px solid #FFD700;border-radius:99px;padding:10px 20px;font-weight:900;cursor:pointer">🌐 Tafsiri</button>
   </div>
-</div>` : ''}
 
   <div class="sf-stats">
     ${st.stats.map(s => `<div><b>${s[0]}</b><small>${state.lang==='zh'&&s[3]?s[3]:(state.lang==='sw'?s[1]:s[2])}</small></div>`).join('')}
@@ -5986,6 +5986,19 @@ if (el.parentElement && el.parentElement.querySelector(q) && !el.querySelector(q
 #azCamPick button{flex:1;padding:10px 6px!important;border-radius:12px!important;border:1.5px solid #D4AF6A!important;background:#12151f!important;color:#D4AF6A!important;font-size:13px}
 #azCamPick button.on{background:#D4AF6A!important;color:#1A1407!important}
 </style>
+<!-- AZ_FREMU_V1 -->
+<script>
+(function(){
+  var p = document.getElementById('azCamPick'), start = document.getElementById('btnStartLive');
+  if (!p || !start) return;
+  var home = start.parentNode;
+  setInterval(function(){
+    var box = document.querySelector('#app .cam-box');
+    if (box) { if (box.nextElementSibling !== p) box.after(p); }
+    else if (p.parentNode !== home) home.insertBefore(p, start);
+  }, 500);
+})();
+</script>
 </body>
 </html>
 
