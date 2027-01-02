@@ -5920,7 +5920,6 @@ window.angazaAnswer = function(id, q){
         if (box.textContent.length < 160) hide(box);
       }
       // LIVE ionekane tu video ikiwa hewani
-      if (t === 'LIVE') hide(el.closest('.live-badge') || el, !live);
     });
 
     if (!live) {
@@ -5955,10 +5954,32 @@ window.angazaAnswer = function(id, q){
       if (!staff && t.indexOf('AI Co-Host') >= 0) el.textContent = 'Uliza bei ya bidhaa';
     });
   }
+  function extra(){
+    if (!/^#\/store\//.test(location.hash)) return;
+    var staff = sessionStorage.getItem('angaza.staff') === '1';
+    var live = isLive();
+    document.querySelectorAll('body span, body div, body b, body strong').forEach(function(el){
+      var t = el.textContent.replace(/[●•\s]/g, '');
+      if (t === 'LIVE') hide(el, !live);
+    });
+    var walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = walk.nextNode())) {
+      var tag = n.parentElement && n.parentElement.tagName;
+      if (tag === 'SCRIPT' || tag === 'STYLE') continue;
+      if (!live && n.nodeValue.indexOf('Bidhaa za live') >= 0)
+        n.nodeValue = n.nodeValue.replace('Bidhaa za live', 'Bidhaa za rafu');
+      if (n.nodeValue.indexOf('Angaza Lite Mode') >= 0) {
+        var el = n.parentElement;
+        while (el.parentElement && el.parentElement !== document.body &&
+               !el.parentElement.querySelector('[id="pbAskInput"]')) el = el.parentElement;
+        if (!el.querySelector('[id="pbAskInput"]')) hide(el, !staff);
+      }
+    }
+  }
   var waiting = false;
   function later(){
     if (waiting) return; waiting = true;
-    setTimeout(function(){ waiting = false; try { run(); } catch(e){ console.warn('design', e); } }, 60);
+    setTimeout(function(){ waiting = false; try { run(); extra(); } catch(e){ console.warn('design', e); } }, 60);
   }
   new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('hashchange', later);
