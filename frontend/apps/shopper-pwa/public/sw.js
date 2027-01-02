@@ -1,5 +1,5 @@
-const CACHE_VERSION = 'angaza-cyber-svg-v79';
-const CACHE = 'angaza-pwa-v79';
+const CACHE_VERSION = 'angaza-cyber-svg-v90';
+const CACHE = 'angaza-pwa-v90';
 
 const CORE = [
   '/angaza/',
