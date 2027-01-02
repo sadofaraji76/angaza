@@ -1883,7 +1883,7 @@ function renderStore(id) {
     <div class="pay-pills">
       ${st.pays.map(p => `<span>${typeof p==='string'?p:p[state.lang]}</span>`).join('')}
     </div>
-    <p class="pay-note">${st.delivery[state.lang]}<br>${x.payNote}</p>
+    <p class="pay-note"><span class="an-note"><span><b>🚚</b><span>${st.delivery[state.lang]}</span></span><span><b>🔒</b><span>${x.payNote}</span></span></span></p>
   </div>
 
   <div class="cart-bar">
@@ -5868,6 +5868,14 @@ window.angazaAnswer = function(id, q){
   return head + sh.sw + ': ' + sh.items.map(line).join('; ');
 };
 </script>
+<style id="angaza-note">
+*:has(> .an-note){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+.an-note{display:block;margin-top:14px;padding:14px 16px;border-radius:14px;background:#f3faf6;border:1px solid #cfe9dc;text-align:left}
+.an-note>span{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.55;font-weight:500;color:#1f3a2e!important}
+.an-note>span+span{margin-top:10px;padding-top:10px;border-top:1px dashed #cfe9dc}
+.an-note b{flex:none;font-size:15px}
+.an-note span span{color:#1f3a2e!important;-webkit-text-fill-color:#1f3a2e!important;text-shadow:none!important}
+</style>
 </body>
 </html>
 
