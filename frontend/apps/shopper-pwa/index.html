@@ -5876,6 +5876,96 @@ window.angazaAnswer = function(id, q){
 .an-note b{flex:none;font-size:15px}
 .an-note span span{color:#1f3a2e!important;-webkit-text-fill-color:#1f3a2e!important;text-shadow:none!important}
 </style>
+<script id="angaza-design-v6">
+(function(){
+  /* ANGAZA_DESIGN_V6 */
+  var css = document.createElement('style');
+  css.textContent = '.ax-hide{display:none!important}';
+  document.head.appendChild(css);
+
+  function hide(el, yes){ if (el) el.classList.toggle('ax-hide', yes !== false); }
+  function leaves(){
+    return Array.prototype.filter.call(document.body.querySelectorAll('*'), function(el){
+      return !el.children.length && !/^(SCRIPT|STYLE)$/.test(el.tagName);
+    });
+  }
+  function isLive(){
+    return Array.prototype.some.call(document.querySelectorAll('video'), function(v){
+      return v.srcObject && !v.paused && v.readyState >= 2;
+    });
+  }
+  function run(){
+    var store = /^#\/store\//.test(location.hash);
+    var staff = sessionStorage.getItem('angaza.staff') === '1';
+    var live = isLive();
+
+    // floating "Tafsiri" ni ya wafanyakazi tu
+    document.querySelectorAll('button, body > div').forEach(function(el){
+      var t = el.textContent.trim();
+      if (t.length > 14 || t.indexOf('Tafsiri') < 0) return;
+      if (el.dataset.axf !== '1' && getComputedStyle(el).position !== 'fixed') return;
+      el.dataset.axf = '1'; hide(el, !staff);
+    });
+    if (!store) return;
+
+    leaves().forEach(function(el){
+      var t = el.textContent.trim();
+      if (!t || t.length > 90) return;
+      // 1. takwimu zisizo na data
+      if (/^\d+ (wateja|customers|位顾客)$/.test(t) || /^★ ?[\d.]+ ?\/ ?5$/.test(t) ||
+          /Rafu ilisasishwa|Shelf updated|货架更新/.test(t)) hide(el);
+      if (/TIN/.test(t)) {
+        var box = el;
+        while (box.parentElement && box.textContent.indexOf('%') < 0) box = box.parentElement;
+        if (box.textContent.length < 160) hide(box);
+      }
+      // LIVE ionekane tu video ikiwa hewani
+      if (t === 'LIVE') hide(el.closest('.live-badge') || el, !live);
+    });
+
+    if (!live) {
+      var walk = document.createTreeWalker(document.getElementById('app') || document.body, NodeFilter.SHOW_TEXT);
+      var n;
+      while ((n = walk.nextNode())) {
+        var v = n.nodeValue;
+        var out = v.replace(/LIVE\s*·\s*/, '').replace(/\s*·?\s*👁\s*\d*\s*(wanaotazama|watching|viewers|人观看)?/, '');
+        if (/👁|LIVE\s*·/.test(v) && out !== v) n.nodeValue = out;
+      }
+    }
+
+    // 2. kadi inayorudia jina la duka
+    leaves().forEach(function(el){
+      if (!/^(Karibu dukani kwangu|Welcome to my store)/.test(el.textContent.trim())) return;
+      var card = el.parentElement;
+      if (card && card.querySelector('img') && card.textContent.length < 420) hide(card);
+    });
+
+    // 3. vitu vya kiufundi kwa wafanyakazi tu
+    function cardOf(el){
+      while (el.parentElement && el.parentElement !== document.body &&
+             !el.parentElement.querySelector('[id="pbAskInput"]')) el = el.parentElement;
+      return el;
+    }
+    document.querySelectorAll('[id="pbTransInput"]').forEach(function(el){ hide(cardOf(el), !staff); });
+    document.querySelectorAll('[id="pbSellerName"]').forEach(function(el){ hide(cardOf(el), !staff); });
+    leaves().forEach(function(el){
+      var t = el.textContent.trim();
+      if (t.indexOf('Angaza Lite Mode') >= 0) hide(cardOf(el), !staff);
+      if (!staff && t.indexOf('Angaza Live Intelligence') >= 0) el.textContent = '💬 Uliza Duka';
+      if (!staff && t.indexOf('AI Co-Host') >= 0) el.textContent = 'Uliza bei ya bidhaa';
+    });
+  }
+  var waiting = false;
+  function later(){
+    if (waiting) return; waiting = true;
+    setTimeout(function(){ waiting = false; try { run(); } catch(e){ console.warn('design', e); } }, 60);
+  }
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('hashchange', later);
+  setInterval(later, 1500);
+  later();
+})();
+</script>
 </body>
 </html>
 
