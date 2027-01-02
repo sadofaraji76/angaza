@@ -4401,6 +4401,13 @@ if ('serviceWorker' in navigator) {
     if (!q) return;
     const out = document.getElementById('pbAskOut');
     out.style.display = 'block';
+    /* ANGAZA_ASK_V5 */
+    var hm = location.hash.match(/^#\/store\/([^\/?]+)/);
+    if (hm) {
+      try { out.textContent = window.angazaAnswer(hm[1], q); }
+      catch(e) { out.textContent = 'Imeshindwa kusoma bidhaa za duka hili: ' + e.message; }
+      return;
+    }
     out.textContent = 'Inafikiri...';
     try {
       const r = await fetch(`${API}/api/ai/co-host`, {
@@ -5838,61 +5845,28 @@ var r = parseRoute();
 })();
 </script>
 <script id="angaza-ai-v4">
-(function(){
-  /* ANGAZA_AI_V4 */
-  var STOP = ['bei','gani','kiasi','shilingi','ngapi','iko','ipo','kuna','mna','una','naomba','nataka','the','how','much','price','what','for'];
+window.angazaAnswer = function(id, q){
+  var st = getStore(id), low = q.toLowerCase();
   function money(n){ return 'TSh ' + Number(n).toLocaleString(); }
-  function answer(st, q){
-    var low = q.toLowerCase();
-    if (/delivery|usafiri|kuletewa|mnaleta/.test(low)) return st.delivery.sw;
-    if (/lipa|malipo|m-?pesa|payment/.test(low)) return 'Njia za malipo: ' + st.pays.map(function(p){ return typeof p === 'string' ? p : p.sw; }).join(', ');
-    var words = low.split(/[^a-z0-9]+/).filter(function(w){ return w.length > 2 && STOP.indexOf(w) < 0; });
-    var all = [];
-    st.shelves.forEach(function(sh){ sh.items.forEach(function(it){
-      var names = (it.n.sw + ' ' + it.n.en).toLowerCase().split(/[^a-z0-9]+/);
-      var score = words.filter(function(w){ return names.indexOf(w) >= 0; }).length;
-      all.push({ it: it, score: score });
-    }); });
-    var best = Math.max.apply(null, all.map(function(a){ return a.score; }).concat(0));
-    var line = function(a){ return a.it.n.sw + ': ' + money(a.it.p); };
-    if (best > 0) return all.filter(function(a){ return a.score === best; }).map(line).join('; ');
-    if (words.length) return 'Sijapata bidhaa hiyo ' + st.name + '. Andika jina la bidhaa, au uliza "bei gani" kuona orodha.';
-    var shelf = st.shelves[state.shelf] || st.shelves[0];
-    return shelf.sw + ' — ' + shelf.items.map(function(it){ return line({ it: it }); }).join('; ');
-  }
-  window.addEventListener('click', function(e){
-    var btn = e.target.closest && e.target.closest('button');
-    if (!btn || btn.textContent.trim() !== 'Uliza') return;
-    var row = btn.parentElement, input = row && row.querySelector('input');
-    if (typeof parseRoute !== 'function') return;
-var r = parseRoute();
-    if (!input || input.id !== 'aiQuestion' || r.name !== 'store') return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    var q = input.value.trim(); if (!q) return;
-    var box = row.parentElement.querySelector('.ai-v4');
-    if (!box) {
-      var old = row.nextElementSibling;
-      if (old) old.style.display = 'none';
-      box = document.createElement('div');
-      box.className = 'ai-v4';
-      box.style.cssText = 'margin-top:8px;padding:10px;border-radius:10px;background:#12151f;color:#fff;font-size:13px';
-      row.insertAdjacentElement('afterend', box);
-    }
-    var st = getStore(r.id);
-    box.textContent = st.name + ': ' + answer(st, q);
-  }, true);
-  setInterval(function(){
-    if (typeof parseRoute !== 'function') return;
-var r = parseRoute(); if (r.name !== 'store') return;
-    var name = getStore(r.id).name;
-    document.querySelectorAll('#pbSellerName').forEach(function(el){
-      if (el.textContent !== name) el.textContent = name;
-    });
-    document.querySelectorAll('.ai-v4').forEach(function(el){
-      if (el.textContent.indexOf(name + ':') !== 0) el.textContent = name + ': uliza bei ya bidhaa.';
-    });
-  }, 1500);
-})();
+  function line(it){ return it.n.sw + ': ' + money(it.p); }
+  var head = st.name + ' — ';
+  if (/delivery|usafiri|kuletewa|mnaleta/.test(low)) return head + st.delivery.sw;
+  if (/lipa|malipo|pesa|payment/.test(low))
+    return head + 'Malipo: ' + st.pays.map(function(x){ return typeof x === 'string' ? x : x.sw; }).join(', ');
+  var stop = ['bei','gani','kiasi','shilingi','ngapi','iko','ipo','kuna','mna','una','naomba','nataka','how','much','price','what','the','for'];
+  var words = low.split(/[^a-z0-9]+/).filter(function(w){ return w.length > 2 && stop.indexOf(w) < 0; });
+  var best = 0, found = [];
+  st.shelves.forEach(function(sh){ sh.items.forEach(function(it){
+    var names = (it.n.sw + ' ' + it.n.en).toLowerCase().split(/[^a-z0-9]+/);
+    var n = words.filter(function(w){ return names.indexOf(w) >= 0; }).length;
+    if (n > best) { best = n; found = []; }
+    if (n && n === best) found.push(it);
+  }); });
+  if (found.length) return head + found.map(line).join('; ');
+  if (words.length) return head + 'sijapata bidhaa hiyo. Uliza "bei gani" kuona orodha.';
+  var sh = st.shelves[state.shelf] || st.shelves[0];
+  return head + sh.sw + ': ' + sh.items.map(line).join('; ');
+};
 </script>
 </body>
 </html>
