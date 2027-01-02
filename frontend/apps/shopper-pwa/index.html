@@ -1275,6 +1275,7 @@ function shortPrice(store, item){
   return store.market === 'cn' ? `¥${item.cny}` : `TSh ${fmt(item.p)}`;
 }
 
+/* ANGAZA_BRIDGE */ ;(function(m){Object.keys(m).forEach(function(n){if(!(n in window))Object.defineProperty(window,n,{configurable:true,get:m[n]});});})({parseRoute:function(){return parseRoute},getStore:function(){return getStore},state:function(){return state},saveCart:function(){return saveCart},render:function(){return render},toast:function(){return toast}});
 function parseRoute(){
   const h = location.hash || '#/';
   if(h.startsWith('#/directory')){
@@ -5719,7 +5720,8 @@ body:not(.az-onair) #app .hero .hero-badge,body:not(.az-onair) #app .hero .live-
 
   function overlay(){
     var old = document.querySelector('.lso');
-    var r = parseRoute();
+    if (typeof parseRoute !== 'function') return;
+var r = parseRoute();
     var stage = document.querySelector('.live-stage');
     var pins = state.livePinned || [];
     var p = pins[pins.length - 1];
@@ -5862,7 +5864,8 @@ body:not(.az-onair) #app .hero .hero-badge,body:not(.az-onair) #app .hero .live-
     var btn = e.target.closest && e.target.closest('button');
     if (!btn || btn.textContent.trim() !== 'Uliza') return;
     var row = btn.parentElement, input = row && row.querySelector('input');
-    var r = parseRoute();
+    if (typeof parseRoute !== 'function') return;
+var r = parseRoute();
     if (!input || input.id !== 'aiQuestion' || r.name !== 'store') return;
     e.preventDefault(); e.stopImmediatePropagation();
     var q = input.value.trim(); if (!q) return;
@@ -5879,7 +5882,8 @@ body:not(.az-onair) #app .hero .hero-badge,body:not(.az-onair) #app .hero .live-
     box.textContent = st.name + ': ' + answer(st, q);
   }, true);
   setInterval(function(){
-    var r = parseRoute(); if (r.name !== 'store') return;
+    if (typeof parseRoute !== 'function') return;
+var r = parseRoute(); if (r.name !== 'store') return;
     var name = getStore(r.id).name;
     document.querySelectorAll('#pbSellerName').forEach(function(el){
       if (el.textContent !== name) el.textContent = name;
