@@ -1417,7 +1417,7 @@ function updateDirectoryList(market){
       : `<span style="color:#9CA3AF">${x.offline}</span>`;
     const jumla = s.wholesale ? `<span class="jumla">${x.jumla}</span>` : '';
     return `
-      <a class="azk" href="#/store/${s.id}">
+      <a class="azk" href="#/store/${s.id}" style="--c:${s.color || ['#FFD166','#4ADE80','#F472B6','#60A5FA','#FB923C','#C4B5FD'][STORES.indexOf(s)%6]}">
         <div class="azk-top">
           <i>${s.ini}</i>
           <div><b>${s.name}</b><small>${s.sub ? (s.sub[state.lang]||s.sub.sw||s.sub.en) : s.city+' · '+cat}</small></div>
@@ -5948,6 +5948,13 @@ if (el.parentElement && el.parentElement.querySelector(q) && !el.querySelector(q
 .azk-pic{position:relative;height:118px;margin:0 10px 10px;border-radius:16px;overflow:hidden;border:2px solid #E5383B;background:#1b1f2b}
 .azk-pic img{width:100%;height:100%;object-fit:cover;display:block}
 .azk-pic span{position:absolute;right:8px;bottom:8px;background:#FFD700;color:#1A1407;font-weight:800;font-size:12px;padding:7px 14px;border-radius:99px}
+</style>
+<style>/* AZ_RANGI_V1 */
+#app a.azk{border-bottom-color:var(--c)!important}
+#app .azk-top b{color:var(--c)!important;-webkit-text-fill-color:var(--c)!important}
+#app .azk-top i{background:var(--c)!important;color:#10141f!important;-webkit-text-fill-color:#10141f!important}
+#app .azk-pic{border-color:var(--c)!important}
+#app .azk-pic span{background:var(--c)!important;color:#10141f!important;-webkit-text-fill-color:#10141f!important}
 </style>
 </body>
 </html>
