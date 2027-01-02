@@ -1417,7 +1417,7 @@ function updateDirectoryList(market){
       : `<span style="color:#9CA3AF">${x.offline}</span>`;
     const jumla = s.wholesale ? `<span class="jumla">${x.jumla}</span>` : '';
     return `
-      <a class="azk" href="#/store/${s.id}" style="--c:${s.color || ['#FFD166','#4ADE80','#F472B6','#60A5FA','#FB923C','#C4B5FD'][STORES.indexOf(s)%6]}">
+      <a class="azk" href="#/store/${s.id}" style="--c:${s.color || 'hsl('+[...s.id].reduce((a,c)=>(a*37+c.charCodeAt(0))%360,11)+',85%,68%)'}">
         <div class="azk-top">
           <i>${s.ini}</i>
           <div><b>${s.name}</b><small>${s.sub ? (s.sub[state.lang]||s.sub.sw||s.sub.en) : s.city+' · '+cat}</small></div>
