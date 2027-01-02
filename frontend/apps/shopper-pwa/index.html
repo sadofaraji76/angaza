@@ -654,7 +654,7 @@ const IMG = {
   charger:'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=300&q=80',
   earbuds:'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=300&q=80',
   bulb:'https://images.unsplash.com/photo-1550985616-10810253b84d?auto=format&fit=crop&w=300&q=80',
-  cook:'https://images.unsplash.com/photo-1584990347449-a2d4c2c9c0a6?auto=format&fit=crop&w=300&q=80',
+  cook:'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=300&q=80',
   cup:'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=300&q=80',
   clock:'https://images.unsplash.com/photo-1563861826100-9cb868fdbe1c?auto=format&fit=crop&w=300&q=80',
   school:'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=300&q=80',
@@ -1436,7 +1436,7 @@ function updateDirectoryList(market){
           
           ${s.hours ? '<em>🕗 '+(s.hours[state.lang]||s.hours.en||s.hours.sw)+'</em>' : ''}${jumla}
         </div>
-        <div class="azk-pic">${s.banners && s.banners[0] ? '<img loading="lazy" alt="" src="'+s.banners[0]+'">' : ''}<span>${x.enter}</span></div>
+        <div class="azk-pic">${s.banners && s.banners[0] ? '<img loading="lazy" alt="" data-next="'+s.banners.slice(1).join('|')+'" onerror="var a=this.dataset.next.split(String.fromCharCode(124)),u=a.shift();this.dataset.next=a.join(String.fromCharCode(124));u?this.src=u:this.remove()" src="'+s.banners[0]+'">' : ''}<span>${x.enter}</span></div>
       </a>`;
   }).join('');
 }
