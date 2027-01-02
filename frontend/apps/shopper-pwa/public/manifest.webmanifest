@@ -7,24 +7,24 @@
   "scope": "/angaza/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#08090d",
-  "theme_color": "#08090d",
+  "background_color": "#0C1322",
+  "theme_color": "#0C1322",
   "lang": "sw",
   "icons": [
     {
-      "src": "/angaza/icons/icon-192.png",
+      "src": "/angaza/icons/angaza-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/angaza/icons/icon-512.png",
+      "src": "/angaza/icons/angaza-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/angaza/icons/icon-512.png",
+      "src": "/angaza/icons/angaza-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -37,7 +37,7 @@
       "url": "/angaza/#/",
       "icons": [
         {
-          "src": "/angaza/icons/icon-192.png",
+          "src": "/angaza/icons/angaza-192.png",
           "sizes": "192x192"
         }
       ]
@@ -48,7 +48,7 @@
       "url": "/angaza/#/directory?m=tz",
       "icons": [
         {
-          "src": "/angaza/icons/icon-192.png",
+          "src": "/angaza/icons/angaza-192.png",
           "sizes": "192x192"
         }
       ]
@@ -59,7 +59,7 @@
       "url": "/angaza/#/directory?m=cn",
       "icons": [
         {
-          "src": "/angaza/icons/icon-192.png",
+          "src": "/angaza/icons/angaza-192.png",
           "sizes": "192x192"
         }
       ]
@@ -70,7 +70,7 @@
       "url": "/angaza/#/directory?m=hosp",
       "icons": [
         {
-          "src": "/angaza/icons/icon-192.png",
+          "src": "/angaza/icons/angaza-192.png",
           "sizes": "192x192"
         }
       ]
@@ -81,7 +81,7 @@
       "url": "/angaza/#/orders",
       "icons": [
         {
-          "src": "/angaza/icons/icon-192.png",
+          "src": "/angaza/icons/angaza-192.png",
           "sizes": "192x192"
         }
       ]
@@ -92,7 +92,7 @@
       "url": "/angaza/#/operator",
       "icons": [
         {
-          "src": "/angaza/icons/icon-192.png",
+          "src": "/angaza/icons/angaza-192.png",
           "sizes": "192x192"
         }
       ]

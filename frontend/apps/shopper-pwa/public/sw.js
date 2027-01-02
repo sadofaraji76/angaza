@@ -1,12 +1,12 @@
-const CACHE_VERSION = 'angaza-cyber-svg-v90';
-const CACHE = 'angaza-pwa-v90';
+const CACHE_VERSION = 'angaza-cyber-svg-v91';
+const CACHE = 'angaza-pwa-v91';
 
 const CORE = [
   '/angaza/',
   '/angaza/index.html',
   '/angaza/manifest.webmanifest',
-  '/angaza/icons/icon-192.png',
-  '/angaza/icons/icon-512.png'
+  '/angaza/icons/angaza-192.png',
+  '/angaza/icons/angaza-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -111,8 +111,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || 'ANGAZA', {
       body: data.body || '',
-      icon: '/angaza/icons/icon-192.png',
-      badge: '/angaza/icons/icon-192.png',
+      icon: '/angaza/icons/angaza-192.png',
+      badge: '/angaza/icons/angaza-192.png',
       data: {
         url: data.url || '/angaza/'
       }

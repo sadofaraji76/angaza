@@ -25,13 +25,15 @@ window.motionTimer = null;
 <meta property="og:description" content="Maduka ya Tanzania, China na Hospitality live. Ona rafu, agiza live, lipa kwa M-Pesa au dukani.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sadofaraji76.github.io/angaza/">
-<meta property="og:image" content="https://sadofaraji76.github.io/angaza/icons/icon-512.png">
+<meta property="og:image" content="https://sadofaraji76.github.io/angaza/icons/angaza-512.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ANGAZA">
 
 <meta name="theme-color" content="#04392B">
 <link rel="manifest" href="/angaza/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/angaza/favicon.svg">
+<link rel="apple-touch-icon" href="/angaza/icons/angaza-192.png">
 <style>
 :root{
   --green:#066B3A;--green-dark:#044D29;--green-bright:#0A8A4B;--green-soft:#E6F6EE;
@@ -1443,24 +1445,7 @@ function renderHome(){
     <div class="hdr-top">
       
 <div class="brand">
-  <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="64" height="64" rx="14" fill="#08090d"/>
-  <defs>
-    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#ff1e2d" stop-opacity="0.4"/>
-      <stop offset="100%" stop-color="#08090d" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFD700"/>
-      <stop offset="100%" stop-color="#FF8800"/>
-    </linearGradient>
-  </defs>
-  <circle cx="32" cy="32" r="30" fill="url(#glow)"/>
-  <path d="M32 10 L46 54 H38 L32 36 L26 54 H18 L32 10 Z" fill="url(#goldGrad)" stroke="#fff" stroke-width="0.5"/>
-  <path d="M22 34 Q32 26 42 34 Q32 42 22 34 Z" fill="#08090d" stroke="#FFD700" stroke-width="1.2"/>
-  <circle cx="32" cy="34" r="3" fill="url(#goldGrad)"/>
-  <circle cx="46" cy="18" r="5" fill="#ff1e2d" stroke="#fff" stroke-width="1.2"/>
-</svg>
+  <svg xmlns="http://www.w3.org/2000/svg" width="46" height="46" viewBox="152 152 720 720"><rect x="152" y="152" width="720" height="720" rx="170" fill="#0C1322"/><g transform="translate(512 512) scale(.76) translate(-512 -510)"><path fill="#D4AF6A" d="M214 806 L397 313 C420 250 458 214 512 214 C566 214 604 250 627 313 L810 806 L668 806 L632 568 C620 490 576 438 512 418 C448 438 404 490 392 568 L356 806 Z"/><path fill="#FFF1CC" stroke="#FFF1CC" stroke-width="30" stroke-linejoin="round" d="M470 590 L586 659 L470 728 Z"/><circle cx="736" cy="272" r="60" fill="#FF233D"/></g></svg>
   <div>
     <div style="font-size:22px;font-weight:900;letter-spacing:2px;color:#fff;line-height:1">ANGAZA</div>
     <div class="brand-sub">LIVE COMMERCE</div>
@@ -3694,18 +3679,18 @@ window.updateStoreMeta = function(st){
           if(reg && reg.showNotification){
             reg.showNotification(title || 'ANGAZA', {
               body: body || '',
-              icon: '/angaza/icons/icon-192.png',
-              badge: '/angaza/icons/icon-192.png',
+              icon: '/angaza/icons/angaza-192.png',
+              badge: '/angaza/icons/angaza-192.png',
               data: { url: url || '/angaza/' }
             }).catch(function(){});
             return;
           }
-          new Notification(title || 'ANGAZA', { body: body || '', icon: '/angaza/icons/icon-192.png' });
+          new Notification(title || 'ANGAZA', { body: body || '', icon: '/angaza/icons/angaza-192.png' });
         }).catch(function(){
-          try { new Notification(title || 'ANGAZA', { body: body || '', icon: '/angaza/icons/icon-192.png' }); } catch(e){}
+          try { new Notification(title || 'ANGAZA', { body: body || '', icon: '/angaza/icons/angaza-192.png' }); } catch(e){}
         });
       } else {
-        new Notification(title || 'ANGAZA', { body: body || '', icon: '/angaza/icons/icon-192.png' });
+        new Notification(title || 'ANGAZA', { body: body || '', icon: '/angaza/icons/angaza-192.png' });
       }
     } catch(e){}
   };
@@ -5955,6 +5940,12 @@ if (el.parentElement && el.parentElement.querySelector(q) && !el.querySelector(q
 #app .azk-top i{background:var(--c)!important;color:#10141f!important;-webkit-text-fill-color:#10141f!important}
 #app .azk-pic{border-color:var(--c)!important}
 #app .azk-pic span{background:var(--c)!important;color:#10141f!important;-webkit-text-fill-color:#10141f!important}
+</style>
+<style>/* AZ_LOGO_V1 */
+.hdr .brand svg{flex:0 0 auto;border-radius:11px;box-shadow:0 0 0 1px rgba(212,175,106,.5)}
+.hdr .brand-sub{color:#D4AF6A!important;font-size:8.5px!important;letter-spacing:1.2px!important;white-space:nowrap;margin-top:3px}
+.sf-top .logo{display:inline-flex;align-items:center;gap:6px}
+.sf-top .logo::before{content:"";width:24px;height:24px;border-radius:6px;background:url(/angaza/favicon.svg) center/cover;border:1px solid rgba(212,175,106,.45)}
 </style>
 </body>
 </html>
